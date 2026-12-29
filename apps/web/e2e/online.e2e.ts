@@ -11,7 +11,7 @@ const confirm = (page: Page, name: string) =>
 /** Creates a room as Ivory and returns the link the page shows. */
 async function invite(page: Page): Promise<string> {
   await page.goto('/#/morris');
-  for (const name of [/^(By link|По ссылке)$/, /^(Ivory|Светлые)/]) {
+  for (const name of [/^(Friend online|Друг по сети)/, /^(Ivory|Светлые)/]) {
     await page.getByRole('radio', { name }).press('Space');
   }
   await button(page, /^(Create a link|Создать ссылку)$/).click();
@@ -234,7 +234,7 @@ test('nothing connects outside online play', async ({ browser }) => {
   page.on('websocket', (s) => requests.push(s.url()));
   for (const path of ['', 'morris', 'games', 'settings', 'morris/learn/1']) await page.goto(`/#/${path}`);
   await page.goto('/#/morris');
-  await page.getByRole('radio', { name: 'By link' }).press('Space');
+  await page.getByRole('radio', { name: 'Friend online' }).press('Space');
   await page.waitForLoadState('networkidle');
   expect(lab.loads).toBe(0);
   expect(requests.filter((url) => /RoomScreen|transport/.test(url) || !url.startsWith(new URL(page.url()).origin))).toEqual([]);
@@ -278,7 +278,7 @@ for (const [size, locale, theme] of [
       await page.screenshot({ path: `test-results/screens/online-${size}-${locale}-${name}.png`, fullPage: true });
     };
     await host.goto('/#/morris');
-    await host.getByRole('radio', { name: /^(By link|По ссылке)$/ }).press('Space');
+    await host.getByRole('radio', { name: /^(Friend online|Друг по сети)/ }).press('Space');
     await shoot(host, '1-setup');
     lab.cut(host);
     const link = await invite(host);

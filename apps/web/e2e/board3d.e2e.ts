@@ -30,7 +30,7 @@ for (const [name, viewport, still] of [
     test('the 3D board takes presses and gives way to the keyboard', async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      await start(page, [/Two players/]);
+      await start(page, [/One device/]);
       const canvas = page.locator('.stage-3d canvas');
       await expect(canvas).toHaveCSS('opacity', '1', { timeout: 30_000 });
       const box = await canvas.boundingBox();

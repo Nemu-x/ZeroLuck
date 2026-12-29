@@ -24,7 +24,7 @@ test('a full game against the computer', async ({ page }) => {
 
 test('a full two-player game, its replay, and a refresh', async ({ page }) => {
   const { moves, outcome } = await selfPlay([4, 1]);
-  await start(page, [/Two players/]);
+  await start(page, [/One device/]);
   const half = Math.floor(moves.length / 2);
   for (const code of moves.slice(0, half)) await press(page, code);
   await page.reload();
@@ -46,7 +46,7 @@ test('a full two-player game, its replay, and a refresh', async ({ page }) => {
 });
 
 test('the board can be played from the keyboard', async ({ page }) => {
-  await start(page, [/Two players/]);
+  await start(page, [/One device/]);
   await page.locator('.point[tabindex="0"]').focus();
   await expect(point(page, 'a7')).toBeFocused();
   await page.keyboard.press('ArrowRight');
@@ -71,7 +71,7 @@ test('leaving a thinking computer and coming back', async ({ page }) => {
 });
 
 test('resign, restart and clear', async ({ page }) => {
-  await start(page, [/Two players/]);
+  await start(page, [/One device/]);
   await point(page, 'a7').click();
   await page.getByRole('button', { name: 'Restart' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Restart' }).click();
