@@ -17,25 +17,64 @@ export type MorrisMove =
   | { readonly type: 'capture'; readonly at: number };
 
 /**
- * Boards draw and report clicks. They never decide what is legal: the app owns
- * selection and derives `targets` from the engine.
+ * What every board gets, whatever the game. Boards draw and report clicks. They
+ * never decide what is legal: the app owns selection and derives `targets` from
+ * the engine. `V` is the game's view and `M` its decoded move.
  */
-export interface MorrisBoardProps {
-  readonly view: MorrisView;
+export interface BoardProps<V, M> {
+  readonly view: V;
   readonly player: Side;
+  /** The point or cell picked up so far, if any. */
   readonly selected: number | null;
   /** Points that are meaningful to click now. Empty when input is not allowed. */
   readonly targets: ReadonlySet<number>;
   /** Mark `targets` visibly. When false they stay clickable but unmarked. */
   readonly showHints: boolean;
-  readonly lastMove: MorrisMove | null;
-  /** Points of mills closed by the last action. */
-  readonly closedMill: readonly number[];
+  readonly lastMove: M | null;
   readonly winner: Side | null;
   readonly flipped: boolean;
   readonly reducedMotion: boolean;
   readonly onPoint: (point: number) => void;
 }
+
+export interface MorrisBoardProps extends BoardProps<MorrisView, MorrisMove> {
+  /** Points of mills closed by the last action. */
+  readonly closedMill: readonly number[];
+}
+
+export interface BaghChalView {
+  /** 25 points, row by row from a1 (bottom left): 0 empty, 1 goat, 2 tiger. */
+  readonly points: readonly number[];
+  /** Goats that have not entered yet, of 20. */
+  readonly reserve: number;
+  /** Goats taken so far. The fifth wins the game for the tigers. */
+  readonly captured: number;
+  /** Points of tigers that cannot move right now. */
+  readonly trapped: readonly number[];
+}
+
+export type BaghChalMove =
+  | { readonly type: 'place'; readonly to: number }
+  | { readonly type: 'step'; readonly from: number; readonly to: number }
+  /** The captured goat stood on `over`. */
+  | { readonly type: 'jump'; readonly from: number; readonly to: number; readonly over: number };
+
+/** Goats are the first player, tigers the second. */
+export type BaghChalBoardProps = BoardProps<BaghChalView, BaghChalMove>;
+
+export interface GomokuView {
+  /** 225 cells, row by row from the top left (a15): 0 empty, 1 first, 2 second player. */
+  readonly cells: readonly number[];
+  /** Cells of the winning line, empty until the game is won. */
+  readonly winning: readonly number[];
+}
+
+export interface GomokuMove {
+  readonly type: 'place';
+  readonly to: number;
+}
+
+export type GomokuBoardProps = BoardProps<GomokuView, GomokuMove>;
 
 /** Topology order matches the engine: rings of eight, clockwise from top-left. */
 export const MORRIS_MILLS: readonly (readonly [number, number, number])[] = [

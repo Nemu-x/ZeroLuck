@@ -15,6 +15,7 @@ Only things that exist and were checked are listed as done.
 - Online play by invite link: draw offers, undo, rematch, reconnecting, resuming after a reload, history and statistics of its own
 - Browser tests in Chromium, with online games over a simulated network
 - One whole game in the app over real WebRTC and public relays, between two browser contexts on one machine
+- Rules engines and AI for Bagh-Chal and Gomoku, not in the app yet
 
 ## Not done yet
 
