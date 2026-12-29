@@ -1,5 +1,5 @@
 import { createTranslate, type MessageKey } from '@zeroluck/localization';
-import { Component, type ReactNode, Suspense, use, useEffect, useMemo, useRef } from 'react';
+import { Component, lazy, type ReactNode, Suspense, use, useEffect, useMemo, useRef } from 'react';
 import { GameScreen } from '../screens/GameScreen';
 import { GamesScreen } from '../screens/GamesScreen';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -13,10 +13,14 @@ import { href, parseRoute, type Route, useHash } from './router';
 import { engineReady } from './services';
 import { localeOf, useReducedMotion, useSettings } from './settings';
 
+// Everything about online play loads only when a room is opened.
+const RoomScreen = lazy(() => import('../screens/RoomScreen'));
+
 const TITLES: Readonly<Record<Route['name'], MessageKey>> = {
   home: 'app.slogan',
   setup: 'morris.name',
   game: 'morris.name',
+  room: 'morris.name',
   rules: 'rules.title',
   learn: 'learn.title',
   games: 'games.title',
@@ -46,6 +50,19 @@ function Screen({ route }: { route: Route }) {
       return (
         <WithEngine>
           <GameScreen key={route.id} id={route.id} />
+        </WithEngine>
+      );
+    case 'room':
+      if (!route.invite) {
+        return (
+          <Page back={href.home}>
+            <Message title={t('room.badLink')} text={t('room.badLink.text')} />
+          </Page>
+        );
+      }
+      return (
+        <WithEngine>
+          <RoomScreen key={route.invite.roomId} invite={route.invite} />
         </WithEngine>
       );
     case 'learn':

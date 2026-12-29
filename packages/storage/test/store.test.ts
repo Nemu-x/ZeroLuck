@@ -90,6 +90,8 @@ test('watch reports changes until stopped', async () => {
 
 test('rejects malformed records', () => {
   expect(parseRecord(game('ok'))).toEqual(game('ok'));
+  const online = game('online', { seats: [{ kind: 'remote' }, { kind: 'human' }] });
+  expect(parseRecord(online)).toEqual(online);
   const bad = [
     { id: '../x' },
     { moves: [-1] },
@@ -98,6 +100,8 @@ test('rejects malformed records', () => {
     { seats: [{ kind: 'human' }, { kind: 'computer', level: 9 }] },
     { result: { winner: 2, reason: 'pieces' } },
     { result: { winner: 0, reason: '<b>' } },
+    { seats: [{ kind: 'remote' }, { kind: 'remote' }] },
+    { seats: [{ kind: 'computer', level: 1 }, { kind: 'remote' }] },
     { updatedAt: Number.NaN },
     { variant: 'house' },
   ];
@@ -111,9 +115,11 @@ test('statistics count each level from the human side', () => {
     game('won', { result: { winner: 0, reason: 'pieces' } }),
     game('lost', { result: { winner: 0, reason: 'blocked' }, seats: asSecond }),
     game('drawn', { result: { winner: null, reason: 'quiet' }, seats: asSecond }),
+    game('online', { result: { winner: 0, reason: 'resign' }, seats: [{ kind: 'remote' }, { kind: 'human' }] }),
     game('two', { result: { winner: 1, reason: 'resign' }, seats: [{ kind: 'human' }, { kind: 'human' }] }),
   ]);
   expect(stats.levels[1]).toEqual({ won: 1, lost: 0, drawn: 0 });
   expect(stats.levels[4]).toEqual({ won: 0, lost: 1, drawn: 1 });
+  expect(stats.online).toEqual({ won: 0, lost: 1, drawn: 0 });
   expect(stats.shared).toBe(1);
 });

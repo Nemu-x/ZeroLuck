@@ -1,4 +1,5 @@
 import type { GameRecord, Seat } from '@zeroluck/storage';
+import type { TableState } from '../ui/table';
 import { type Notice, tap } from './input';
 import { rebuild, type Timeline } from './timeline';
 
@@ -19,14 +20,7 @@ export interface GameDeps {
   readonly pace?: number;
 }
 
-export interface GameState {
-  readonly record: GameRecord;
-  readonly plies: Timeline['plies'];
-  readonly positions: Timeline['positions'];
-  readonly selected: number | null;
-  readonly notice: Notice | null;
-  /** The person at this device may act now. */
-  readonly canAct: boolean;
+export interface GameState extends TableState {
   readonly thinking: boolean;
   readonly computerFailed: boolean;
 }
