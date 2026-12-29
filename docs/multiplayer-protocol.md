@@ -1,0 +1,95 @@
+# Multiplayer protocol
+
+Version 1. The code is in `packages/network`. What it cannot do is in [multiplayer-limitations.md](multiplayer-limitations.md).
+
+Two browsers talk directly over WebRTC. Each runs its own copy of the rules engine. Only moves and match actions are sent, never positions, and both sides check everything they receive.
+
+## Layers
+
+| Layer | File | Job |
+| --- | --- | --- |
+| Transport | `transport.ts` | Carries text between the peers of a room. May lose, repeat or reorder it |
+| `TrysteroTransport` | `trystero.ts` | WebRTC, with public Nostr relays for signaling |
+| `InMemoryTransport` | `memory.ts` | Tests, with loss, duplication, delay, reordering and drops |
+| `MatchSession` | `session.ts` | The match. Knows nothing about WebRTC or any particular game |
+| Messages | `messages.ts` | Strict runtime schemas and size limits |
+
+A game plugs in as a `GameDefinition`: `gameId`, `rulesetVersion` and `create(variant)`. The wasm `Engine` is a valid adapter as it is.
+
+## Invitation
+
+`createInvite()` makes a 128-bit room id and a 256-bit secret with Web Crypto. Both go in the URL fragment (`#room=…&key=…`), which browsers do not send to the web server. The secret is the Trystero password, so relays see only encrypted connection offers and a hashed room topic.
+
+## Establishing a link
+
+Every message has `v` (protocol version) and `t` (type). Unknown or missing fields make a message invalid.
+
+1. Each side sends `hello`: role, a fresh nonce, an attempt number, `gameId`, `rulesetVersion`, `matchId`, and whether it is already paired. It repeats until a link exists. A `hello` with an older attempt number is ignored.
+2. Each side answers with `hello-ack`, echoing the other's nonce and adding a proof of identity.
+3. The two nonces together name the link. Messages naming another link are ignored, so nothing left over from an earlier connection can be mistaken for current.
+
+Another `v` in a `hello`, another `gameId`, `rulesetVersion`, unknown variant or a different starting position ends the match with status `version-mismatch` and a typed reason. Future versions must keep `v` and `t: "hello"`. Once a match is paired, a foreign `v` is only shown as a hint, because it cannot be proven to come from the opponent.
+
+### Pairing
+
+1. Host → `config`: match id, variant, side setting, SHA-256 of the host's seed, the host's player secret.
+2. Guest → `ready`: the guest's seed, player secret and the hash of its starting position.
+3. Host → `start`: the host's seed, the resulting side and the position hash.
+
+For a random side, one bit of each seed is combined. The host is bound to its seed before it sees the guest's, and the guest checks the seed and the side in `start`. Sides swap on every rematch.
+
+### Coming back
+
+The proof in `hello-ack` is an HMAC with the player's own secret over the match id, both transport peer ids and both nonces. The opponent received that secret during pairing. Naming the peer ids stops a third peer from relaying one player's proof as its own. A valid proof replaces an older connection of the same player, and anyone else is told `seat-taken`.
+
+`export()` returns plain JSON and `MatchSession.restore()` takes it back. Subscribers run before messages are sent, so an app that saves inside its subscriber never sends something it would forget after a reload.
+
+## Reliable messages
+
+After the link exists, these carry a sequence number per sender: `config`, `ready`, `start`, `sync`, `synced`, `move`, `offer`, `answer`, `commit`, `resign`, `result`.
+
+The receiver accepts only the next number. It answers each with `ack`, which holds the ply and state hash after processing, and is therefore also the move confirmation. Repeats get the same `ack` again. Unconfirmed messages are sent again after one second. `ping`, `pong`, `ack` and `error` are not numbered. A link that is silent for 20 seconds is given up.
+
+## Moves
+
+`move` holds the match id, round, ply, move code, the hash before and the hash after. The receiver accepts it only if all of these hold: the game is running, it is the sender's turn, ply and previous hash match, the engine accepts the code, and the resulting hash matches. Otherwise the position stays as it was. Several moves in a row by one player are normal when a turn has several actions.
+
+## Resynchronizing
+
+After a reconnect, a rejected message or an unexpected hash, the peers make a new link and both send `sync` with their whole move list. Each side merges the two lists by the same rules and then compares `synced` fingerprints.
+
+- One list must be the beginning of the other. Extra moves are replayed in a fresh engine and must all have been made by the peer's side.
+- An extra undo, draw or rematch counts only if this player had accepted it.
+- Anything else ends the match as `desync`. A state from the peer is never taken over unchecked.
+
+## Resigning, draws, undo and rematch
+
+Such actions can cross moves on the way. One rule keeps both sides equal: whoever resigns or accepts an offer makes no more moves until the other side settles it. The other side then knows every move and has the last word.
+
+- `offer` (draw, undo or rematch) → `answer` → `commit` from the player who offered.
+- `resign` → `result` from the opponent.
+- An offer lapses when the player who received it moves. A late acceptance gets `commit` with `applied: false`.
+- If two offers cross, the host's stands. Two crossing draw or rematch offers count as agreement.
+- Two crossing resignations are a draw. A move that ends the game beats a resignation it crosses.
+- When a round ends, both send `result`. A difference leads to a resynchronization.
+
+## Protection against a hostile peer
+
+| Limit | Value |
+| --- | --- |
+| Message size | 2048 characters, `sync` 131072 |
+| Moves per round | 8192 |
+| Message rate per peer | 40 per second, bursts of 80 |
+| Peers tracked | 8 |
+| Violations before the match is stopped | 50 points: junk 1, broken protocol 5, forced relink 2 |
+| Self-started resynchronizations per round | 10 |
+
+## States
+
+`creating`, `connecting`, `waiting`, `negotiating`, `connected`, `ready`, `synchronizing`, `playing`, `reconnecting`, `disconnected`, `version-mismatch`, `failed`. A finished round stays in `playing`, with `outcome` set, so that a rematch is possible. `failed` with a transport reason such as `signaling-unavailable` can be retried with `reconnect()`.
+
+## Tests
+
+`pnpm test` runs the protocol against a small game and the real Morris engine, including random runs with faults, drops and reloads. These use the in-memory transport and prove nothing about real networks.
+
+`pnpm --filter @zeroluck/network smoke:webrtc` plays between two headless Chromium contexts over real WebRTC and public relays. It is not part of `pnpm test`.

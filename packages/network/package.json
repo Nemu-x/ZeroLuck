@@ -1,0 +1,23 @@
+{
+  "name": "@zeroluck/network",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./trystero": "./src/trystero.ts",
+    "./memory": "./src/memory.ts"
+  },
+  "scripts": {
+    "smoke:webrtc": "node scripts/webrtc-smoke.mjs"
+  },
+  "dependencies": {
+    "trystero": "0.27.0"
+  },
+  "devDependencies": {
+    "@zeroluck/engine": "workspace:*",
+    "playwright-core": "1.66.1",
+    "vite": "^8.4.6"
+  }
+}
