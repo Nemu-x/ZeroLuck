@@ -13,11 +13,13 @@ Only things that exist and were checked are listed as done.
 - 3D board, with a flat board for keyboards, screen readers and devices without WebGL
 - Peer-to-peer match package, tested over real WebRTC between two browser contexts on one machine
 - Browser tests in Chromium
+- Five Morris levels, each measured to beat the one below at shortened thinking times, see `docs/ai-benchmarks.md`
 
 ## Not done yet
 
 - Online play in the app; connections between different networks are untested
 - Offline mode
-- The five levels are plain search limits; their strength is unmeasured
+- AI strength on phones, against people and against a solved database is unmeasured
+- Master against Expert at full thinking time rests on only 32 games at a fifth of that time
 - Real phones, Firefox, Safari and real screen readers are untested
 - Property-based tests, benchmarks, security workflows, community files

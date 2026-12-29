@@ -12,7 +12,8 @@ test('decoded moves and mills agree with the engine', () => {
   let mills = 0;
   while (game.outcome === 'ongoing') {
     const mover = game.player + 1;
-    const code = game.search(2, 5_000, 1_000).best as number;
+    // Uneven sides, so that mills do close.
+    const code = game.search(game.player === 0 ? 4 : 1, 5_000, 1_000).best as number;
     const move = decodeMorrisMove(code);
     game.apply(code);
     const view = parseMorrisView(game.view());

@@ -20,8 +20,8 @@ interface Job {
 const startWorker = (): WorkerLike =>
   new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 
-/** Time a worker may take on top of its search budget before it counts as hung. */
-const GRACE_MS = 10_000;
+/** Far beyond the longest thinking time: a worker silent for this long hangs. */
+const HUNG_MS = 20_000;
 
 /**
  * Runs one search at a time. A search blocks its worker, so cancelling means
@@ -41,7 +41,7 @@ export class AiClient {
   think(game: string, state: Uint8Array, level: Level): Promise<number> {
     this.cancel();
     return new Promise((resolve, reject) => {
-      const request = { id: ++this.#lastId, game, state, limits: LEVELS[level] };
+      const request = { id: ++this.#lastId, game, state, level: LEVELS[level] };
       this.#job = { request, retries: 1, timer: undefined, resolve, reject };
       this.#send(this.#job);
     });
@@ -70,7 +70,7 @@ export class AiClient {
 
   #send(job: Job): void {
     clearTimeout(job.timer);
-    job.timer = setTimeout(() => this.#crashed('timeout'), job.request.limits.ms + GRACE_MS);
+    job.timer = setTimeout(() => this.#crashed('timeout'), HUNG_MS);
     try {
       this.#worker ??= this.#connect();
       this.#worker.postMessage(job.request);

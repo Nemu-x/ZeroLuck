@@ -71,7 +71,7 @@ test('restarts a worker that never answers', async () => {
   vi.useFakeTimers();
   const { worker, think } = setup();
   const move = think();
-  vi.advanceTimersByTime(12_000);
+  vi.advanceTimersByTime(20_000);
   worker(1).answer({ id: 1, move: 4 });
   expect(await move).toBe(4);
   vi.useRealTimers();
