@@ -65,7 +65,13 @@ impl Playable for BaghChal {
                 s.salt = 0x51_4d50_4c45;
             }
         };
-        alpha_beta::play(self, &profile(level, self.current_player()), adjust, clock, memory)
+        alpha_beta::play(
+            self,
+            &profile(level, self.current_player()),
+            adjust,
+            clock,
+            memory,
+        )
     }
 
     fn think(

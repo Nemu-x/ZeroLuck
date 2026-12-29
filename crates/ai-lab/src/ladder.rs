@@ -12,6 +12,7 @@ use std::time::Instant;
 pub const HELP: &str = "\
 Players: beginner casual advanced expert master   the published levels
          newcomer      sees what is on the board now, otherwise plays anywhere
+         learner       Gomoku only: a newcomer who also answers rows of three
          random        any legal move
          search:D:N    a search of depth D with at most N nodes";
 
@@ -21,6 +22,7 @@ const MAX_ACTIONS: usize = 2_000;
 pub enum Contestant {
     Level(Level),
     Newcomer,
+    Learner,
     Random,
     Search(Limits),
 }
@@ -33,6 +35,7 @@ impl Contestant {
         let unknown = || format!("unknown player {text}");
         match text {
             "newcomer" => Ok(Self::Newcomer),
+            "learner" => Ok(Self::Learner),
             "random" => Ok(Self::Random),
             _ => {
                 let limits = text.strip_prefix("search:").ok_or_else(unknown)?;
@@ -51,7 +54,8 @@ impl Contestant {
         let any = |list: &[u32]| list[(roll % list.len() as u64) as usize];
         match self {
             Self::Random => any(&game.legal()),
-            Self::Newcomer => any(&newcomer(id, game)),
+            Self::Newcomer => any(&newcomer(id, game, false)),
+            Self::Learner => any(&newcomer(id, game, true)),
             Self::Search(limits) => game.think(limits, &mut || false).best.unwrap_or(u32::MAX),
             Self::Level(level) => {
                 let start = Instant::now();
@@ -70,13 +74,13 @@ impl Contestant {
 
 /// The moves someone who has just read the rules might make: they see what can be
 /// won or lost at once, and nothing further. A crude model, not a real person.
-fn newcomer(id: &str, game: &dyn Session) -> Vec<u32> {
+fn newcomer(id: &str, game: &dyn Session, answers_threes: bool) -> Vec<u32> {
     let legal = game.legal();
     let me = game.player();
     let good: Vec<u32> = match id {
         "gomoku" => {
             let view = game.view();
-            let score = |cell: u32| line_through(&view, cell as usize, me);
+            let score = |cell: u32| line_through(&view, cell as usize, me, answers_threes);
             let top = legal.iter().map(|c| score(*c)).max().unwrap_or(0);
             legal.iter().copied().filter(|c| score(*c) == top).collect()
         }
@@ -101,7 +105,7 @@ fn newcomer(id: &str, game: &dyn Session) -> Vec<u32> {
 
 /// How far along a line of five the cell is: finishing and blocking a five first,
 /// then the longest own line that still has room.
-fn line_through(view: &[u8], cell: usize, me: Player) -> u32 {
+fn line_through(view: &[u8], cell: usize, me: Player, answers_threes: bool) -> u32 {
     let (row, col) = ((cell / 15) as i32, (cell % 15) as i32);
     let mine = me as u8 + 1;
     let mut best = 0;
@@ -120,6 +124,8 @@ fn line_through(view: &[u8], cell: usize, me: Player) -> u32 {
             best = best.max(match (own, other) {
                 (4, 0) => 100,
                 (0, 4) => 90,
+                (3, 0) if answers_threes => 80,
+                (0, 3) if answers_threes => 70,
                 (n, 0) => n,
                 _ => 0,
             });
