@@ -58,8 +58,8 @@ export function SetupScreen() {
           onChange={setOpponent}
           choices={[
             { value: 'computer', label: t('setup.computer') },
-            { value: 'shared', label: t('setup.shared') },
-            { value: 'online', label: t('setup.online') },
+            { value: 'online', label: t('setup.online'), hint: t('setup.online.hint') },
+            { value: 'shared', label: t('setup.shared'), hint: t('setup.shared.hint') },
           ]}
         />
         {opponent === 'computer' && (

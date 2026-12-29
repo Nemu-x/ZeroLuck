@@ -21,7 +21,7 @@ test('a real game over WebRTC and public relays', async ({ browser }) => {
   };
 
   await host.goto('/#/morris');
-  await host.getByRole('radio', { name: 'By link' }).press('Space');
+  await host.getByRole('radio', { name: 'Friend online' }).press('Space');
   await host.getByRole('radio', { name: /^Ivory/ }).press('Space');
   await host.getByRole('button', { name: 'Create a link' }).click();
   await guest.goto(await host.getByRole('textbox').inputValue());
