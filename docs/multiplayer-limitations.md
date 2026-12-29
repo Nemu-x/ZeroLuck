@@ -1,0 +1,36 @@
+# Multiplayer limitations
+
+ZeroLuck has no game server. That keeps it free and private from us, and it has costs.
+
+## Fair play
+
+- **There is no real anti-cheat.** Illegal moves are rejected, but nobody can tell whether your opponent uses an engine or follows someone's advice.
+- A player can modify their own copy, stall, or leave when losing. The match has no clock and no referee, and nothing is recorded elsewhere.
+- A host who dislikes a random side can close the room and open a new one.
+
+## Privacy
+
+- **Your opponent may learn your IP address**, and you may learn theirs. Direct connections work that way.
+- Relay operators and STUN servers also see your IP address and when you connect. The default STUN servers belong to third parties. Relays cannot read the encrypted connection offers without the invite.
+- With your own TURN server and `relayOnly`, the opponent sees the server's address instead. The TURN operator then sees yours.
+- **The invite link is the key to the room.** Whoever has it can take the free seat before your friend does. After the match has started, only the two players can return to it.
+- The saved session in the browser holds the secret that proves who you are. Someone with access to the browser profile can use it.
+
+## Connections that fail
+
+- **Some networks block direct connections.** Strict company firewalls, mobile carriers and some home routers need a TURN server. ZeroLuck includes none and no credentials, because a shared one costs money and can be abused. You can supply your own.
+- **Public relays can be slow, overloaded or gone.** Without a relay two players cannot find each other. A match already running does not need them, but reconnecting does. Other Nostr relays can be set with `signalingUrls`.
+- MQTT is a possible fallback: pass `joinRoom` from `@trystero-p2p/mqtt` 0.27.0 to `TrysteroTransport`. Both players need the same strategy. The package is not installed, and this path has not been tested.
+- Both players must be online at the same time. Correspondence play is not supported.
+- A browser may slow down or suspend a background tab, especially on phones. The match then reconnects when the tab is active again.
+- Opening the same saved match in two tabs makes them compete for the seat.
+
+## What has been tested
+
+| Situation | Status |
+| --- | --- |
+| Protocol with simulated loss, reordering, drops and hostile messages | Automated tests |
+| Real WebRTC, two headless Chromium contexts on one computer, public Nostr relays | Passed on 2026-12-30, including a page reload and a refused third peer |
+| Two different networks | Not tested |
+| TURN, `relayOnly`, MQTT | Not tested with a real server |
+| Firefox, Safari, mobile browsers | Not tested |
