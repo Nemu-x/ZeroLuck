@@ -2,7 +2,7 @@
 //! the evaluation. Everything here is a compile-time constant.
 
 use crate::POINTS;
-use crate::eval::{NINE_WEIGHTS, Weights};
+use crate::eval::{NINE_WEIGHTS, TWELVE_WEIGHTS, Weights};
 use std::fmt::Debug;
 
 /// Side points of every ring. Their lines to the next ring are on every board.
@@ -84,10 +84,11 @@ const fn points_with(neighbours: u32, adjacent: &[u32; POINTS]) -> u32 {
 mod sealed {
     pub trait Sealed {}
     impl Sealed for super::Nine {}
+    impl Sealed for super::Twelve {}
 }
 
 /// One Morris game. Sealed: the shared rules are only tested for the games here.
-pub trait Variant: sealed::Sealed + Copy + Debug + Eq + 'static {
+pub trait Variant: sealed::Sealed + Copy + Debug + Eq + Send + Sync + 'static {
     const ID: &'static str;
     const RULESET_VERSION: &'static str;
     /// First byte of a serialized state. Differs between the games, so that no
@@ -134,4 +135,31 @@ impl Variant for Nine {
     const GOOD_POINTS: [u32; 2] = [points_with(4, &ADJACENT), points_with(3, &ADJACENT)];
     const CROWDED: u32 = 13;
     const WEIGHTS: &'static Weights = &NINE_WEIGHTS;
+}
+
+/// Twelve Men's Morris: the corners of the rings are joined too, and those four
+/// lines are mills like any other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Twelve;
+
+const CORNERS: u32 = 0x0055_5555;
+const TWELVE_MILLS: [u32; 20] = mills(SIDES | CORNERS);
+const TWELVE_ADJACENT: [u32; POINTS] = adjacent(SIDES | CORNERS);
+
+impl Variant for Twelve {
+    const ID: &'static str = "twelve-mens-morris";
+    const RULESET_VERSION: &'static str = "1.0";
+    const FORMAT: u8 = 12;
+    const PIECES: u8 = 12;
+    const SPOKES: u32 = SIDES | CORNERS;
+    const ADJACENT: &'static [u32; POINTS] = &TWELVE_ADJACENT;
+    type Mills = [u32; 20];
+    const MILLS: Self::Mills = TWELVE_MILLS;
+    type Lines = [u32; 3];
+    const LINES: &'static [Self::Lines; POINTS] = &lines(&TWELVE_MILLS);
+    /// The middle ring, where every point has four neighbours, and the corners,
+    /// which belong to three mills instead of two.
+    const GOOD_POINTS: [u32; 2] = [points_with(4, &TWELVE_ADJACENT), CORNERS];
+    const CROWDED: u32 = 17;
+    const WEIGHTS: &'static Weights = &TWELVE_WEIGHTS;
 }

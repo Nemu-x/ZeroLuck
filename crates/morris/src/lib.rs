@@ -1,4 +1,4 @@
-//! Nine Men's Morris, ZeroLuck standard ruleset 1.0.
+//! Nine Men's Morris and Twelve Men's Morris, ZeroLuck standard rulesets 1.0.
 //!
 //! * A mill closed by an action grants exactly one capture, even if two close at once.
 //! * A piece in a mill may be captured only if every opposing piece is in a mill.
@@ -6,6 +6,10 @@
 //! * A player with an empty reserve loses with two pieces or with no legal move.
 //! * Draw: third occurrence of a position, or 100 turns in a row without a capture
 //!   once both reserves are empty.
+//!
+//! Twelve Men's Morris ([`TwelveMorris`]) adds four lines joining the corners of the
+//! rings, which also count as mills, and gives each player twelve pieces. If those
+//! fill the board, nobody could ever move, and the game is a draw.
 //!
 //! Points are numbered clockwise from the top-left corner: outer ring 0-7,
 //! middle ring 8-15, inner ring 16-23.
@@ -16,7 +20,7 @@ mod variant;
 pub use eval::{FEATURES, Weights};
 use game_core::{Game, GameError, Outcome, Player, mix};
 use std::marker::PhantomData;
-pub use variant::{ADJACENT, MILLS, Nine, Variant};
+pub use variant::{ADJACENT, MILLS, Nine, Twelve, Variant};
 
 pub const POINTS: usize = 24;
 pub const PIECES: u8 = Nine::PIECES;
@@ -66,6 +70,8 @@ pub struct MorrisGame<V> {
 
 /// Nine Men's Morris.
 pub type Morris = MorrisGame<Nine>;
+/// Twelve Men's Morris.
+pub type TwelveMorris = MorrisGame<Twelve>;
 
 pub struct Undo {
     core: Core,
@@ -82,12 +88,17 @@ fn bits(mut set: u32) -> impl Iterator<Item = u8> {
     })
 }
 
-/// All points of `pieces` that belong to a closed mill of Nine Men's Morris.
-pub fn milled(pieces: u32) -> u32 {
-    Morris::milled(pieces)
-}
-
 impl<V: Variant> MorrisGame<V> {
+    /// Points joined to each point by a line.
+    pub const ADJACENT: &'static [u32; POINTS] = V::ADJACENT;
+    /// Whether all pieces together take up the whole board.
+    const CAN_FILL: bool = V::PIECES as usize * 2 >= POINTS;
+
+    /// The lines of three, as sets of points.
+    pub fn mills() -> impl Iterator<Item = u32> {
+        V::MILLS.into_iter()
+    }
+
     /// All points of `pieces` that belong to a closed mill.
     pub fn milled(pieces: u32) -> u32 {
         V::MILLS
@@ -246,7 +257,8 @@ impl<V: Variant> Game for MorrisGame<V> {
                 return undo;
             }
         };
-        if milled(self.core.pieces[me]) & (1 << landed) != 0 && self.core.pieces[1 - me] != 0 {
+        if Self::milled(self.core.pieces[me]) & (1 << landed) != 0 && self.core.pieces[1 - me] != 0
+        {
             self.core.capturing = true;
         } else {
             self.end_turn();
@@ -266,6 +278,9 @@ impl<V: Variant> Game for MorrisGame<V> {
         let me = self.core.side;
         if self.reserve(me) == 0 && self.pieces(me).count_ones() < 3 {
             return Outcome::Win(me.other(), "pieces");
+        }
+        if Self::CAN_FILL && self.empty() == 0 {
+            return Outcome::Draw("full");
         }
         if !self.can_move(me) {
             return Outcome::Win(me.other(), "blocked");

@@ -21,9 +21,9 @@ fn rates(s: &Stats) -> [f64; 5] {
 }
 
 /// Engine names come from the command line parser, so they need no escaping.
-pub fn json(mode: &str, opening_plies: usize, entries: &[Entry]) -> String {
+pub fn json(game: &str, mode: &str, opening_plies: usize, entries: &[Entry]) -> String {
     let mut out = format!(
-        "{{\n  \"game\": \"morris\",\n  \"mode\": \"{mode}\",\n  \"openingPlies\": {opening_plies},\n  \"matches\": ["
+        "{{\n  \"game\": \"{game}\",\n  \"mode\": \"{mode}\",\n  \"openingPlies\": {opening_plies},\n  \"matches\": ["
     );
     for (i, e) in entries.iter().enumerate() {
         let r = &e.result;
@@ -60,9 +60,9 @@ pub fn json(mode: &str, opening_plies: usize, entries: &[Entry]) -> String {
     out
 }
 
-pub fn markdown(mode: &str, opening_plies: usize, entries: &[Entry]) -> String {
+pub fn markdown(game: &str, mode: &str, opening_plies: usize, entries: &[Entry]) -> String {
     let mut out = format!(
-        "Nine Men's Morris, {mode}, openings of {opening_plies} placements, each played twice with sides swapped.\n\n\
+        "Game `{game}`, {mode}, openings of {opening_plies} placements, each played twice with sides swapped.\n\n\
          | First | Second | Games | W / D / L | Score of first (95%) | Verdict |\n\
          | --- | --- | --- | --- | --- | --- |\n"
     );

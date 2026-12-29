@@ -24,7 +24,7 @@ pub type Weights = [[i32; FEATURES]; 7];
 /// Nine Men's Morris. First fitted to the results of
 /// self-play games, then adjusted by a stochastic search over paired games. Rows
 /// are only meaningful as a whole: features overlap, so single signs can surprise.
-pub(crate) static NINE_WEIGHTS: Weights = [
+pub(crate) const NINE_WEIGHTS: Weights = [
     [
         93, -27, 22, 42, 30, -5, 33, 1, 32, 0, 4, 48, 19, 40, -15, -7,
     ],
@@ -47,6 +47,9 @@ pub(crate) static NINE_WEIGHTS: Weights = [
         18, 24, 224, -65, 150, 32, 7, -7, -18, 24, -7, -34, -45, 39, -23, -26,
     ],
 ];
+
+/// Twelve Men's Morris.
+pub(crate) static TWELVE_WEIGHTS: Weights = NINE_WEIGHTS;
 
 /// The set shifted along each of the four directions of the board.
 fn steps<V: Variant>(s: u32) -> [u32; 4] {

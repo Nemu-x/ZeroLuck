@@ -8,7 +8,7 @@ use ai_core::Level;
 use arena::{openings, parallel, play, play_match};
 use engine::{Engine, Mode};
 use game_core::{Game, Outcome};
-use morris::Morris;
+use morris::{MorrisGame, Nine, Twelve, Variant};
 use std::process::ExitCode;
 
 const USAGE: &str = "\
@@ -17,6 +17,7 @@ Usage: ai-lab match FIRST SECOND [options]   paired games between two engines
        ai-lab bench [ENGINE...] [options]    search fixed positions, default depth 8
        ai-lab dump ENGINE [options]          self-play positions as CSV, to fit weights
 
+  --game ID         morris (default) or twelve-mens-morris
   --pairs N         openings, each played twice (default 50)
   --plies N         placements per opening (default 4)
   --skip N          leave out the first N openings (default 0)
@@ -29,6 +30,7 @@ Usage: ai-lab match FIRST SECOND [options]   paired games between two engines
   --md FILE         also write the result as Markdown";
 
 struct Args {
+    game: String,
     names: Vec<String>,
     pairs: usize,
     plies: usize,
@@ -41,6 +43,7 @@ struct Args {
 
 fn parse(args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut a = Args {
+        game: Nine::ID.to_owned(),
         names: vec![],
         pairs: 50,
         plies: 4,
@@ -64,6 +67,7 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Args, String> {
             _ => Err(bad()),
         };
         match arg.as_str() {
+            "--game" => a.game = value,
             "--pairs" => a.pairs = whole()?.max(1),
             "--plies" => a.plies = whole()?.min(8),
             "--skip" => a.skip = whole()?,
@@ -90,23 +94,26 @@ fn describe(mode: Mode) -> String {
 }
 
 /// Returns false if an engine broke the rules.
-fn tournament(args: &Args, matches: &[(String, String)]) -> Result<bool, String> {
+fn tournament<V: Variant>(args: &Args, matches: &[(String, String)]) -> Result<bool, String> {
     let mode = args.mode.unwrap_or(Mode::Nodes(20_000));
-    let mut list = openings(args.skip + args.pairs, args.plies);
+    let mut list = openings::<V>(args.skip + args.pairs, args.plies);
     if list.len() < args.skip + args.pairs {
         return Err(format!("only {} different openings exist", list.len()));
     }
     list.drain(..args.skip);
     let mut entries = Vec::new();
     for (first, second) in matches {
-        let (a, b) = (Engine::parse(first, mode)?, Engine::parse(second, mode)?);
+        let (a, b) = (
+            Engine::<V>::parse(first, mode)?,
+            Engine::<V>::parse(second, mode)?,
+        );
         entries.push(report::Entry {
             first: a.name.clone(),
             second: b.name.clone(),
             result: play_match(&a, &b, &list, args.threads),
         });
     }
-    let text = report::markdown(&describe(mode), args.plies, &entries);
+    let text = report::markdown(V::ID, &describe(mode), args.plies, &entries);
     println!("{text}");
     let write = |path: &Option<String>, text: &str| match path {
         Some(p) => std::fs::write(p, text).map_err(|e| format!("{p}: {e}")),
@@ -115,7 +122,7 @@ fn tournament(args: &Args, matches: &[(String, String)]) -> Result<bool, String>
     write(&args.md, &text)?;
     write(
         &args.json,
-        &report::json(&describe(mode), args.plies, &entries),
+        &report::json(V::ID, &describe(mode), args.plies, &entries),
     )?;
     Ok(entries
         .iter()
@@ -123,12 +130,12 @@ fn tournament(args: &Args, matches: &[(String, String)]) -> Result<bool, String>
 }
 
 /// Positions from placing to the endgame, taken from one fixed game per opening.
-fn bench_positions(count: usize) -> Vec<Morris> {
+fn bench_positions<V: Variant>(count: usize) -> Vec<MorrisGame<V>> {
     let guide = Engine::parse("full", Mode::Nodes(2_000)).expect("a known engine");
     let mut out = Vec::new();
-    for (i, opening) in openings(count, 4).iter().enumerate() {
+    for (i, opening) in openings::<V>(count, 4).iter().enumerate() {
         let mut seen = Vec::new();
-        let mut watch = |g: &Morris| {
+        let mut watch = |g: &MorrisGame<V>| {
             if !g.capturing() {
                 seen.push(g.clone());
             }
@@ -140,7 +147,7 @@ fn bench_positions(count: usize) -> Vec<Morris> {
     out
 }
 
-fn bench(args: &Args) -> Result<(), String> {
+fn bench<V: Variant>(args: &Args) -> Result<(), String> {
     let mode = args.mode.unwrap_or(Mode::Nodes(u64::MAX));
     let names = if args.names.is_empty() {
         [
@@ -156,7 +163,7 @@ fn bench(args: &Args) -> Result<(), String> {
     } else {
         args.names.clone()
     };
-    let positions = bench_positions(args.pairs);
+    let positions = bench_positions::<V>(args.pairs);
     println!(
         "{} positions\n\n| Engine | Nodes | Seconds | Nodes/s | Average depth | Table hits |\n| --- | --- | --- | --- | --- | --- |",
         positions.len()
@@ -183,14 +190,14 @@ fn bench(args: &Args) -> Result<(), String> {
 
 /// Lines of `result,phase,features...`, seen from the player on move. The result
 /// is 1 for a win, 0.5 for a draw and 0 for a loss.
-fn dump(args: &Args) -> Result<(), String> {
+fn dump<V: Variant>(args: &Args) -> Result<(), String> {
     let mode = args.mode.unwrap_or(Mode::Nodes(2_000));
     let name = args.names.first().map_or("full", String::as_str);
     let engine = Engine::parse(name, mode)?;
-    let list = openings(args.skip + args.pairs, args.plies);
+    let list = openings::<V>(args.skip + args.pairs, args.plies);
     let games = parallel(list.len().saturating_sub(args.skip), args.threads, |i| {
         let mut seen = Vec::new();
-        let mut watch = |g: &Morris| {
+        let mut watch = |g: &MorrisGame<V>| {
             // Long shuffling would fill the data with near copies.
             let bytes = g.serialize();
             let quiet = u16::from_le_bytes([bytes[14], bytes[15]]);
@@ -221,17 +228,25 @@ fn run() -> Result<bool, String> {
     let mut argv = std::env::args().skip(1);
     let command = argv.next().unwrap_or_default();
     let args = parse(argv)?;
-    match (command.as_str(), args.names.as_slice()) {
-        ("match", [a, b]) => tournament(&args, &[(a.clone(), b.clone())]),
+    match args.game.as_str() {
+        Nine::ID => run_game::<Nine>(&command, &args),
+        Twelve::ID => run_game::<Twelve>(&command, &args),
+        other => Err(format!("unknown game {other}")),
+    }
+}
+
+fn run_game<V: Variant>(command: &str, args: &Args) -> Result<bool, String> {
+    match (command, args.names.as_slice()) {
+        ("match", [a, b]) => tournament::<V>(args, &[(a.clone(), b.clone())]),
         ("levels", []) => {
             let ladder: Vec<_> = Level::ALL
                 .windows(2)
                 .map(|w| (w[1].name().to_owned(), w[0].name().to_owned()))
                 .collect();
-            tournament(&args, &ladder)
+            tournament::<V>(args, &ladder)
         }
-        ("bench", _) => bench(&args).map(|()| true),
-        ("dump", _) => dump(&args).map(|()| true),
+        ("bench", _) => bench::<V>(args).map(|()| true),
+        ("dump", _) => dump::<V>(args).map(|()| true),
         _ => Err(format!("{USAGE}\n\n{}", engine::HELP)),
     }
 }
