@@ -1,0 +1,69 @@
+name: AI tournament
+on:
+  workflow_dispatch:
+    inputs:
+      pairs:
+        description: Openings per node-limited match, each played twice
+        default: '500'
+      timed_pairs:
+        description: Openings per match with the real time budgets, for each job
+        default: '6'
+  schedule:
+    - cron: '17 3 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: ai-tournament-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  RUST_VERSION: 1.94.1
+  PAIRS: ${{ inputs.pairs || '500' }}
+  TIMED_PAIRS: ${{ inputs.timed_pairs || '6' }}
+jobs:
+  play:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Reproducible: limited by nodes only.
+          - { name: levels-nodes, args: 'levels --node-scale 0.05 --pairs $PAIRS' }
+          - { name: full-vs-draft, args: 'match full draft --nodes 50000 --pairs $PAIRS' }
+          - { name: evaluation-new-vs-old, args: 'match full full,eval=v1 --nodes 50000 --pairs $PAIRS' }
+          - { name: advanced-vs-shallow, args: 'match advanced shallow --node-scale 1 --pairs $PAIRS' }
+          - { name: beginner-vs-greedy, args: 'match beginner greedy --node-scale 1 --pairs $PAIRS' }
+          # Real thinking times. Two threads, so that games do not share a core.
+          - { name: advanced-vs-casual-timed, args: 'match advanced casual --time-scale 1 --threads 2 --pairs $TIMED_PAIRS' }
+          - { name: expert-vs-advanced-timed, args: 'match expert advanced --time-scale 1 --threads 2 --pairs $TIMED_PAIRS' }
+          - { name: master-vs-expert-timed-1, args: 'match master expert --time-scale 1 --threads 2 --pairs $TIMED_PAIRS' }
+          - { name: master-vs-expert-timed-2, args: 'match master expert --time-scale 1 --threads 2 --pairs $TIMED_PAIRS --skip 1000' }
+          - { name: master-vs-expert-timed-3, args: 'match master expert --time-scale 1 --threads 2 --pairs $TIMED_PAIRS --skip 2000' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: rustup toolchain install $RUST_VERSION --profile minimal && rustup default $RUST_VERSION
+      - run: cargo build --release --locked -p ai-lab
+      - name: Play
+        env:
+          ARGS: ${{ matrix.args }}
+          NAME: ${{ matrix.name }}
+        run: |
+          for value in "$PAIRS" "$TIMED_PAIRS"; do
+            [[ "$value" =~ ^[0-9]{1,5}$ ]] || { echo "not a number: $value"; exit 1; }
+          done
+          args="${ARGS//'$PAIRS'/$PAIRS}"
+          args="${args//'$TIMED_PAIRS'/$TIMED_PAIRS}"
+          read -ra argv <<< "$args"
+          target/release/ai-lab "${argv[@]}" --json "$NAME.json" --md "$NAME.md"
+      - name: Show the result
+        if: always()
+        env:
+          NAME: ${{ matrix.name }}
+        run: |
+          for f in "$NAME.md" "$NAME.json"; do
+            if [ -f "$f" ]; then
+              { [[ "$f" == *.json ]] && echo '```json'; cat "$f"; [[ "$f" == *.json ]] && echo '```'; echo; } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done

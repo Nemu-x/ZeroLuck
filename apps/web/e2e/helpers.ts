@@ -42,7 +42,7 @@ export const savedMoves = (page: Page): Promise<number[]> =>
 /** Starts a game from the setup page. */
 export async function start(page: Page, options: readonly RegExp[]): Promise<void> {
   await page.goto('/#/morris');
-  for (const name of options) await page.getByRole('radio', { name }).check({ force: true });
+  for (const name of options) await page.getByRole('radio', { name }).press('Space');
   await page.getByRole('button', { name: /^(Start game|Начать партию)$/ }).click();
   await expect(page).toHaveURL(/#\/morris\/game\//);
 }

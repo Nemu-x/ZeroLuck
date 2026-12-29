@@ -1,0 +1,67 @@
+# AI architecture
+
+The AI is ordinary game-tree search written in Rust. It runs on the player's device, in a Web Worker, and uses the same rules engine as the interface. There is no neural network, no server and no randomness. It is not perfect: Nine Men's Morris is solved, this program does not use the solution, and it can lose.
+
+Measured results are in [ai-benchmarks.md](ai-benchmarks.md).
+
+| Path | What it holds |
+| --- | --- |
+| `crates/ai-core/src/lib.rs` | Search, independent of the game |
+| `crates/ai-core/src/table.rs` | Transposition table |
+| `crates/ai-core/src/level.rs` | Difficulty levels |
+| `crates/morris/src/eval.rs` | Morris evaluation, move ordering hints |
+| `crates/morris/tests/ai.rs` | Tactical suite and behaviour tests |
+| `crates/ai-lab` | Tournaments and benchmarks (native, not shipped) |
+
+## Search
+
+Iterative deepening alpha-beta with principal variation search, aspiration windows, killer and history ordering, late move reductions and a quiescence search over mill-closing moves. Each technique is a switch in `Features`, so `ai-lab` can measure it.
+
+Decisions that are easy to get wrong:
+
+- **A turn can take two actions.** Closing a mill keeps the same player on move for the capture. The score is negated only when the player changes, and only a finished turn costs depth. A turn is never evaluated halfway.
+- **Repetition.** Inside the search the first repetition already scores as a draw. The side that is ahead avoids it and the side that is behind looks for it. The check comes before the table lookup, so a stored score cannot hide a repetition at the node itself.
+- **Quiet-move limit.** Once the counter reaches 60, it becomes part of the table key (`search_key`), because the same board has another value close to the 100-turn draw. From there on the evaluation also fades towards zero, so a side that is ahead prefers progress. Depth is capped at 40, so an entry stored before the switch cannot reach past the limit.
+- **Known approximation.** A draw score found through a repetition depends on the path that led to it, and the table does not record paths. This "graph history interaction" is accepted, as in most chess programs.
+- **Proven scores.** Scores beyond `PROVEN` are only produced by the rules, never by the evaluation. They count from the node when stored in the table. Reductions cannot create a false one: a reduced search that finds a loss for every reply has still found it. Tests compare short proven scores with an exhaustive search.
+- **Memory.** The table takes 16 bytes per entry: 32 MB for master, 16 MB for expert, less below.
+- **Determinism.** With depth and node limits, the same position and the same table give the same answer. The clock exists only in the `stop` callback, which is asked every 1024 nodes and between iterations. The first iteration ignores it, so there is always a searched move.
+
+## Evaluation
+
+A weighted sum of 16 features: pieces, closed mills, threats, forks, double and running mills, open pairs, blocked pieces, mobility, valuable points, who is on move, threats that cannot be blocked, and being nearly out of moves. There are seven sets of weights: early and late placing, moving on a crowded and on an open board, and flying by the player on move, by the opponent or by both.
+
+The weights were made in two steps:
+
+1. A logistic regression on the results of self-play games. `ai-lab dump` writes such data.
+2. A stochastic search (SPSA): change all weights a little in random directions, play paired games between the two versions, move towards the winner. It used about 100,000 fast games at 1,200 to 2,500 nodes per move. The final weights are the average of the last seven checkpoints. This tuner was a throwaway tool and is not in the repository.
+
+The features overlap, so a single weight says little on its own.
+
+## Levels
+
+Defined once in `level.rs`. The interface passes only a name and, to save battery, a time scale.
+
+| Level | Depth in turns | Node limit | Time limit, soft to hard | Evaluation | Weaker move on purpose |
+| --- | --- | --- | --- | --- | --- |
+| beginner | 1 | 5,000 | 30 to 100 ms | simple | in half of the positions |
+| casual | 2 | 30,000 | 150 to 400 ms | full, no quiescence | in 30% of the positions |
+| advanced | 4 | 200,000 | 0.5 to 1.2 s | full | never |
+| expert | 10 | 3,000,000 | 1.5 to 3 s | full | never |
+| master | 40 | 20,000,000 | 3 to 8 s | full | never |
+
+No new iteration starts after the soft limit, and the hard limit cuts the search. **These are ceilings.** Up to expert the depth usually ends the search far earlier, often within a tenth of a second, so the interface should add its own pause if an instant answer feels wrong. The depth caps are deliberate: they keep a level equally strong on a fast and on a slow device.
+
+A weaker move is chosen from the moves that score only slightly below the best one. Which positions get one follows from the position itself, so games can be replayed exactly. A move that the level sees losing by force is never chosen.
+
+## Solved databases: research note
+
+Checked in December 2026.
+
+- Ralph Gasser showed in 1993 that the game is a draw, with endgame databases of about 10^10 positions and an 18-ply search ([Solving Nine Men's Morris](https://library2.msri.org/books/Book29/files/gasser.pdf)).
+- Gábor E. Gévay and Gábor Danner computed strong and "ultra-strong" solutions, which also tell better draws from worse ones ([paper](https://arxiv.org/abs/1408.0032)). They report 27 billion states for the standard game and a longest distance to a win of 206.
+- **Size.** The standard ultra-strong database is 12 GB compressed and 78 GB unpacked, distributed as a torrent ([project page](https://www.inf.u-szeged.hu/~danner/mills)). That rules it out for a website that works offline.
+- **Licence.** The project page puts the Malom source code under GPLv3. We found no separate licence statement for the database files. [Sanmill](https://github.com/calcitem/Sanmill), which can use a perfect database, is AGPL-3.0. ZeroLuck is MIT, so no code from either may be copied, and shipping the data would need the authors' permission first.
+- **Rules.** The paper follows Gasser: a mill, even a double one, takes exactly one piece, and repetition is a draw. That matches ruleset 1.0. The draw after 100 quiet turns has no counterpart there, so some long database wins could be draws here. The exact handling of flying and blocked players must be checked against the source before any comparison.
+
+Reasonable next steps are to use the database offline as a referee, counting how often the AI turns a won or drawn position into a worse one, or to compute our own small endgame tables (for example three against three) from the ZeroLuck rules, which avoids the licence question.

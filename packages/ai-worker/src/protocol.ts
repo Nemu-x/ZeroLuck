@@ -1,10 +1,9 @@
-import type { SearchLimits } from './levels';
-
 export interface ThinkRequest {
   readonly id: number;
   readonly game: string;
   readonly state: Uint8Array;
-  readonly limits: SearchLimits;
+  /** One of the names in `LEVELS`. */
+  readonly level: string;
 }
 
 export type ThinkResponse =

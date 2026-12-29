@@ -122,6 +122,8 @@ main:focus-visible { outline: none; }
 .segments input:focus-visible + .segment { outline: 3px solid var(--accent); outline-offset: 2px; }
 .side-choice { display: flex; align-items: center; gap: 8px; }
 .piece-icon { width: 30px; height: 31px; flex: none; overflow: visible; }
+/* Keeps a focused control clear of the fixed bar. */
+html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 .setup-actions { position: fixed; inset: auto 0 0; z-index: 2; justify-content: space-between; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .switch input { appearance: none; position: relative; width: 48px; height: 28px; margin: 0; flex: none; border-radius: 14px; border: 2px solid var(--control); cursor: pointer; transition: background 0.15s; }

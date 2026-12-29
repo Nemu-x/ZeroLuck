@@ -5,11 +5,11 @@ const ready = initEngine();
 const reply = (message: ThinkResponse) => self.postMessage(message);
 
 self.onmessage = async ({ data }: MessageEvent<ThinkRequest>) => {
-  const { id, game, state, limits } = data;
+  const { id, game, state, level } = data;
   try {
     await ready;
     const engine = Engine.fromBytes(game, state);
-    const result = engine.search(limits.depth, limits.nodes, limits.ms);
+    const result = engine.searchLevel(level);
     const move = result.best;
     result.free();
     engine.free();
