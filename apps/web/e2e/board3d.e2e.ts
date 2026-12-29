@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { point, savedMoves, start } from './helpers';
+import { visitor } from './origin';
 
 /** Share of ivory-bright pixels in a strip that runs down from a point of the page. */
 async function ivory(page: Page, x: number, y: number): Promise<number> {
@@ -19,22 +20,12 @@ async function ivory(page: Page, x: number, y: number): Promise<number> {
   }, shot.toString('base64'));
 }
 
-const settings = (reduceMotion: boolean) => ({
-  cookies: [],
-  origins: [
-    {
-      origin: 'http://localhost:4917',
-      localStorage: [{ name: 'zeroluck.settings', value: JSON.stringify({ board: 'low', reduceMotion }) }],
-    },
-  ],
-});
-
 for (const [name, viewport, still] of [
   ['desktop', { width: 1440, height: 900 }, true],
   ['phone', { width: 390, height: 844 }, false],
 ] as const) {
   test.describe(name, () => {
-    test.use({ viewport, storageState: settings(still) });
+    test.use({ viewport, storageState: visitor({ board: 'low', reduceMotion: still }) });
 
     test('the 3D board takes presses and gives way to the keyboard', async ({ page }) => {
       const errors: string[] = [];

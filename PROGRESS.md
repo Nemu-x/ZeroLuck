@@ -12,11 +12,14 @@ Only things that exist and were checked are listed as done.
 - Web app: play against the computer or on one device, saves, replays, tutorial, English and Russian
 - 3D board, with a flat board for keyboards, screen readers and devices without WebGL
 - Peer-to-peer match package, tested over real WebRTC between two browser contexts on one machine
-- Browser tests in Chromium
+- Online play by invite link: draw offers, undo, rematch, reconnecting, resuming after a reload, history and statistics of its own
+- Browser tests in Chromium, with online games over a simulated network
+- One whole game in the app over real WebRTC and public relays, between two browser contexts on one machine
 
 ## Not done yet
 
-- Online play in the app; connections between different networks are untested
+- Online play between different networks and on real phones is untested
+- TURN servers cannot be set in the app
 - Offline mode
 - The five levels are plain search limits; their strength is unmeasured
 - Real phones, Firefox, Safari and real screen readers are untested

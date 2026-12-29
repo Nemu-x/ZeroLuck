@@ -119,6 +119,8 @@ export interface Question {
   readonly text: string;
   readonly action: string;
   readonly run: () => void;
+  /** Nothing is lost by saying yes. */
+  readonly harmless?: boolean;
 }
 
 export function Confirm({ question, onClose }: { question: Question | null; onClose: () => void }) {
@@ -132,7 +134,7 @@ export function Confirm({ question, onClose }: { question: Question | null; onCl
         </button>
         <button
           type="button"
-          className="button danger"
+          className={question?.harmless ? 'button primary' : 'button danger'}
           onClick={() => {
             onClose();
             question?.run();

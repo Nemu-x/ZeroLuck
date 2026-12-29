@@ -31,7 +31,7 @@ export interface Ply {
   readonly notation: string;
 }
 
-function parseOutcome(text: string): GameResult | null {
+export function parseOutcome(text: string): GameResult | null {
   const [kind, a = '', b = ''] = text.split(':');
   if (kind === 'win') return { winner: a === '0' ? 0 : 1, reason: b };
   if (kind === 'draw') return { winner: null, reason: a };
@@ -100,11 +100,15 @@ export function rebuild(record: GameRecord): Timeline | null {
   const timeline = Timeline.replay(record.variant, record.moves);
   if (!timeline) return null;
   const byRules = timeline.current.result;
-  const { result } = record;
-  const honest = byRules
-    ? result?.winner === byRules.winner && result.reason === byRules.reason
-    : result === null || (result.reason === 'resign' && result.winner !== null);
-  return honest ? timeline : null;
+  const { result, seats } = record;
+  if (byRules) {
+    return result?.winner === byRules.winner && result.reason === byRules.reason ? timeline : null;
+  }
+  const online = seats.some((s) => s.kind === 'remote');
+  // Online games are kept once they are over: nobody could continue them from here.
+  if (!result) return online ? null : timeline;
+  const agreed = online && ['agreement', 'mutual-resignation'].includes(result.reason);
+  return (result.winner === null ? agreed : result.reason === 'resign') ? timeline : null;
 }
 
 export interface Turn {

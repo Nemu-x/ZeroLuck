@@ -8,16 +8,19 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:webrtc": "playwright test --config playwright.webrtc.config.ts"
   },
   "dependencies": {
     "@zeroluck/ai-worker": "workspace:*",
     "@zeroluck/board-morris-3d": "workspace:*",
     "@zeroluck/engine": "workspace:*",
     "@zeroluck/localization": "workspace:*",
+    "@zeroluck/network": "workspace:*",
     "@zeroluck/storage": "workspace:*",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

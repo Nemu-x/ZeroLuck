@@ -4,7 +4,7 @@
 
 An open-source home for strategy board games with perfect information, played in the browser against a local AI or a friend. No accounts, no ads, no game server.
 
-> **Status: early development.** Nine Men's Morris can be played against the computer or by two people on one device. Online play is not connected yet. See [PROGRESS.md](PROGRESS.md) for what works and [ROADMAP.md](ROADMAP.md) for what comes next.
+> **Status: early development.** Nine Men's Morris can be played against the computer, by two people on one device, or with a friend by invite link. Online play has only been tried between browsers on one computer so far, and [some networks will block it](docs/multiplayer-limitations.md). See [PROGRESS.md](PROGRESS.md) for what works and [ROADMAP.md](ROADMAP.md) for what comes next.
 
 Website: https://zeroluck.nemux.dev
 

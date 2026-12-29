@@ -1,8 +1,26 @@
 import { initEngine } from '@zeroluck/engine';
-import { type GameRecord, GameStore, type Library, type Seat } from '@zeroluck/storage';
-import { useEffect, useState } from 'react';
+import { createInvite, type Invite } from '@zeroluck/network/invite';
+import {
+  type GameRecord,
+  GameStore,
+  type Library,
+  type Room,
+  RoomStore,
+  type Seat,
+} from '@zeroluck/storage';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+
+function disk(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
 
 export const store = new GameStore();
+export const rooms = new RoomStore(disk());
+export const useRooms = (): readonly Room[] => useSyncExternalStore(rooms.subscribe, rooms.list);
 
 let engine: Promise<unknown> | undefined;
 /** Loads the rules engine once. Suspend on it with `use`. */
@@ -17,7 +35,7 @@ export function useLibrary(): Library | null {
 
 export type GameSetup = Pick<GameRecord, 'variant' | 'seats'>;
 
-const newId = () =>
+export const newId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 export async function createGame({ variant, seats }: GameSetup): Promise<string> {
@@ -36,6 +54,22 @@ export async function createGame({ variant, seats }: GameSetup): Promise<string>
     updatedAt: now,
   });
   return id;
+}
+
+/** Prepares a room to invite a friend to. Nothing connects until its page opens. */
+export function createRoom(hosting: NonNullable<Room['hosting']>): Invite {
+  const invite = createInvite();
+  rooms.save({
+    v: 1,
+    ...invite,
+    hosting,
+    session: null,
+    game: null,
+    round: 0,
+    archived: false,
+    updatedAt: Date.now(),
+  });
+  return invite;
 }
 
 export const computerIn = (seats: GameRecord['seats']): Extract<Seat, { kind: 'computer' }> | null =>
