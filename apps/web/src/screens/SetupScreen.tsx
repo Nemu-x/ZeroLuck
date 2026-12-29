@@ -91,6 +91,11 @@ export function SetupScreen() {
           </>
         )}
         {opponent === 'online' && (
+          <p className="fine">
+            {t('setup.online.text')} {t('room.ip')}
+          </p>
+        )}
+        {opponent === 'online' && (
           <Choices
             legend={t('setup.side')}
             value={onlineSide}
@@ -111,11 +116,6 @@ export function SetupScreen() {
             { value: 'no-flying', label: t('setup.noFlying'), hint: t('setup.noFlying.hint') },
           ]}
         />
-        {opponent === 'online' && (
-          <p className="fine">
-            {t('setup.online.text')} {t('room.ip')}
-          </p>
-        )}
         <div className="row setup-actions">
           <button type="submit" className="button primary large">
             {t(opponent === 'online' ? 'setup.invite' : 'setup.start')}

@@ -1,7 +1,7 @@
 import { type Browser, expect, test } from '@playwright/test';
 import { noOverflow, point, press, selfPlay, start } from './helpers';
+import { ORIGIN, visitor } from './origin';
 
-const ORIGIN = 'http://localhost:4917';
 const SIZES = {
   desktop: { width: 1440, height: 900 },
   phone: { width: 390, height: 844 },
@@ -16,15 +16,7 @@ async function tour(browser: Browser, size: keyof typeof SIZES, locale: 'en' | '
     locale,
     hasTouch: size !== 'desktop',
     baseURL: ORIGIN,
-    storageState: {
-      cookies: [],
-      origins: [
-        {
-          origin: ORIGIN,
-          localStorage: [{ name: 'zeroluck.settings', value: JSON.stringify({ theme, board: 'flat' }) }],
-        },
-      ],
-    },
+    storageState: visitor({ theme, board: 'flat' }),
   });
   const page = await context.newPage();
   const shoot = async (name: string) => {

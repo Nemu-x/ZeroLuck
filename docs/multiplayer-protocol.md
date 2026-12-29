@@ -18,7 +18,7 @@ A game plugs in as a `GameDefinition`: `gameId`, `rulesetVersion` and `create(va
 
 ## Invitation
 
-`createInvite()` makes a 128-bit room id and a 256-bit secret with Web Crypto. Both go in the URL fragment (`#room=…&key=…`), which browsers do not send to the web server. The secret is the Trystero password, so relays see only encrypted connection offers and a hashed room topic.
+`createInvite()` makes a 128-bit room id and a 256-bit secret with Web Crypto. Both go in the URL fragment (`#/morris/room/<id>/<secret>` in the app), which browsers do not send to the web server. The secret is the Trystero password, so relays see only encrypted connection offers and a hashed room topic.
 
 ## Establishing a link
 
@@ -88,8 +88,18 @@ Such actions can cross moves on the way. One rule keeps both sides equal: whoeve
 
 `creating`, `connecting`, `waiting`, `negotiating`, `connected`, `ready`, `synchronizing`, `playing`, `reconnecting`, `disconnected`, `version-mismatch`, `failed`. A finished round stays in `playing`, with `outcome` set, so that a rematch is possible. `failed` with a transport reason such as `signaling-unavailable` can be retried with `reconnect()`.
 
+## In the app
+
+- `apps/web/src/online/game.ts` connects a session to the board. It saves the match to `localStorage` inside the subscriber, because only a synchronous write is certain to happen before the next message leaves.
+- The saved match holds the room key and the player's secret. Exports and the game history contain neither. "Delete all" in the settings removes it too. Unfinished matches are kept for 30 days without activity, finished matches and unused invitations for one day.
+- Every finished round becomes an ordinary game record with a `remote` seat.
+- A Web Lock lets only one tab play a match. Another tab can take it over.
+- The network code is a separate chunk, loaded after a player has created a room or agreed to join one.
+
 ## Tests
 
 `pnpm test` runs the protocol against a small game and the real Morris engine, including random runs with faults, drops and reloads. These use the in-memory transport and prove nothing about real networks.
 
 `pnpm --filter @zeroluck/network smoke:webrtc` plays between two headless Chromium contexts over real WebRTC and public relays. It is not part of `pnpm test`.
+
+`pnpm --filter @zeroluck/web e2e` plays online games in the production build. The tests replace the `transport` chunk with one that talks to the test process, so the site itself contains no test code. `pnpm --filter @zeroluck/web e2e:webrtc` plays one whole game in the app over real WebRTC. CI does not run it.

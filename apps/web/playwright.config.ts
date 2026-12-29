@@ -1,8 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
+import { ORIGIN, PORT, visitor } from './e2e/origin';
 
-const url = 'http://localhost:4917';
-// Pressing named points needs the flat board. board3d.e2e.ts covers the other one.
-const settings = { name: 'zeroluck.settings', value: JSON.stringify({ board: 'flat' }) };
 
 /** Runs against the production build: `pnpm build` first. */
 export default defineConfig({
@@ -11,6 +9,16 @@ export default defineConfig({
   timeout: 90_000,
   workers: 3,
   fullyParallel: true,
-  use: { ...devices['Desktop Chrome'], baseURL: url, trace: 'retain-on-failure', storageState: { cookies: [], origins: [{ origin: url, localStorage: [settings] }] } },
-  webServer: { command: 'pnpm preview --port 4917 --strictPort', url, reuseExistingServer: false },
+  use: {
+    ...devices['Desktop Chrome'],
+    baseURL: ORIGIN,
+    trace: 'retain-on-failure',
+    // Pressing named points needs the flat board. board3d.e2e.ts covers the other one.
+    storageState: visitor({ board: 'flat' }),
+  },
+  webServer: {
+    command: `pnpm preview --port ${PORT} --strictPort`,
+    url: ORIGIN,
+    reuseExistingServer: false,
+  },
 });

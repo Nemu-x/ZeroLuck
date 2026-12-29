@@ -91,8 +91,10 @@ export function OnlineTable({
   const { result } = record;
   const { round, offer } = match;
   const live = match.status === 'playing';
-  const final = problemOf(t, match)?.final ?? false;
-  const stuck = useLasting(!live && !final);
+  const problem = problemOf(t, match);
+  const final = problem?.final ?? false;
+  // Someone who left on purpose comes back on their own.
+  const stuck = useLasting(!live && !final && problem?.name !== 'left');
 
   const showPly = useCallback((ply: number) => setCursor({ round, ply }), [round]);
   const shown = result && cursor?.round === round ? Math.min(cursor.ply, plies.length) : plies.length;
@@ -140,7 +142,7 @@ export function OnlineTable({
       <section className="prompt" aria-label={prompt.title}>
         <h2>{prompt.title}</h2>
         <p className={notice ? 'notice' : ''}>{prompt.text}</p>
-        {stuck && !final && (
+        {stuck && (
           <div className="row">
             <button type="button" className="button" onClick={() => void game.retry()}>
               {t('turn.retry')}
@@ -197,7 +199,6 @@ export function OnlineTable({
           <>
             <IconButton
               icon="undo"
-              showLabel
               label={t('online.undo')}
               disabled={!free || !plies.some((ply) => ply.player === bottom)}
               onClick={() =>

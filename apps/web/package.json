@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:webrtc": "playwright test --config playwright.webrtc.config.ts"
   },
   "dependencies": {
     "@zeroluck/ai-worker": "workspace:*",

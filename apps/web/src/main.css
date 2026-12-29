@@ -306,6 +306,9 @@ main:focus-visible { outline: none; }
 @media (max-width: 359px) {
   .header .brand span { display: none; }
   .segments:has(> :nth-child(3):last-child) .segment { font-size: 0.9rem; }
+  .pips { gap: 1px; }
+  .pip { width: 8px; height: 8px; }
+  .prompt > .row > .button { padding: 0 10px; }
   .feature .button { padding: 0 16px; }
   .setup-actions { gap: 8px; flex-wrap: nowrap; }
   .setup-actions :is(.button, .text-link) { padding: 0 12px; font-size: 0.95rem; }
@@ -328,7 +331,6 @@ main:focus-visible { outline: none; }
   .setup-art { display: block; }
   .room-invite { grid-template-columns: minmax(0, 520px) 280px; gap: 72px; align-content: center; justify-content: center; }
   .qr { width: 280px; }
-  .online .actions { flex-wrap: wrap; }
 }
 
 /* Wide table: board on the left, everything else in one column */
