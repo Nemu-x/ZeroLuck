@@ -34,6 +34,13 @@ name = "game-core"
 version = "0.1.0"
 
 [[package]]
+name = "gomoku"
+version = "0.1.0"
+dependencies = [
+ "game-core",
+]
+
+[[package]]
 name = "morris"
 version = "0.1.0"
 dependencies = [
