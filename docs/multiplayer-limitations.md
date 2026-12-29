@@ -18,12 +18,13 @@ ZeroLuck has no game server. That keeps it free and private from us, and it has 
 
 ## Connections that fail
 
-- **Some networks block direct connections.** Strict company firewalls, mobile carriers and some home routers need a TURN server. ZeroLuck includes none and no credentials, because a shared one costs money and can be abused. You can supply your own.
+- **Some networks block direct connections.** Strict company firewalls, mobile carriers and some home routers need a TURN server. ZeroLuck includes none and no credentials, because a shared one costs money and can be abused. The network package accepts your own.
 - **Public relays can be slow, overloaded or gone.** Without a relay two players cannot find each other. A match already running does not need them, but reconnecting does. Other Nostr relays can be set with `signalingUrls`.
 - MQTT is a possible fallback: pass `joinRoom` from `@trystero-p2p/mqtt` 0.27.0 to `TrysteroTransport`. Both players need the same strategy. The package is not installed, and this path has not been tested.
 - Both players must be online at the same time. Correspondence play is not supported.
 - A browser may slow down or suspend a background tab, especially on phones. The match then reconnects when the tab is active again.
-- Opening the same saved match in two tabs makes them compete for the seat.
+- A match can be open in one tab at a time. Browsers without Web Locks cannot enforce this, and then two tabs compete for the seat.
+- The app has no setting for a TURN server yet, so networks that need one cannot play.
 
 ## What has been tested
 
@@ -31,6 +32,7 @@ ZeroLuck has no game server. That keeps it free and private from us, and it has 
 | --- | --- |
 | Protocol with simulated loss, reordering, drops and hostile messages | Automated tests |
 | Real WebRTC, two headless Chromium contexts on one computer, public Nostr relays | Passed on 2026-12-30, including a page reload and a refused third peer |
+| A whole game in the app, two Chromium contexts on one computer, public Nostr relays | Passed on 2026-12-30, including a page reload |
 | Two different networks | Not tested |
 | TURN, `relayOnly`, MQTT | Not tested with a real server |
 | Firefox, Safari, mobile browsers | Not tested |

@@ -1,7 +1,7 @@
 import { useT } from '../app/i18n';
 import { opponentLabel } from '../app/labels';
 import { href } from '../app/router';
-import { useLibrary } from '../app/services';
+import { useLibrary, useRooms } from '../app/services';
 import { GameThumb } from '../ui/GameThumb';
 import { HeroBoard } from '../ui/HeroBoard';
 import { Icon } from '../ui/icons';
@@ -9,7 +9,10 @@ import { Page } from '../ui/Page';
 
 export function HomeScreen() {
   const t = useT();
-  const last = useLibrary()?.games.find((g) => !g.result);
+  const saved = useLibrary()?.games.find((g) => !g.result);
+  const room = useRooms().find((r) => r.game && !r.game.result);
+  const online = room?.game && room.updatedAt > (saved?.updatedAt ?? 0) ? room.game : null;
+  const last = online ?? saved;
   return (
     <Page className="home">
       <h1 className="slogan">
@@ -32,7 +35,7 @@ export function HomeScreen() {
           </a>
         </div>
         {last && (
-          <a className="resume" href={href.game(last.id)}>
+          <a className="resume" href={online && room ? href.room(room) : href.game(last.id)}>
             <GameThumb record={last} />
             <span>
               <strong>{t('home.continue')}</strong>

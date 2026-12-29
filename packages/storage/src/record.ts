@@ -6,11 +6,13 @@ const MAX_MOVES = 5_000;
 export type Player = 0 | 1;
 export type Seat =
   | { readonly kind: 'human' }
+  /** Someone on another device. */
+  | { readonly kind: 'remote' }
   | { readonly kind: 'computer'; readonly level: 1 | 2 | 3 | 4 | 5 };
 
 export interface GameResult {
   readonly winner: Player | null;
-  /** The engine's reason, or `resign`. */
+  /** The engine's reason, `resign`, or for online games `agreement` or `mutual-resignation`. */
   readonly reason: string;
 }
 
@@ -36,7 +38,7 @@ const isMove = (x: unknown): x is number =>
 
 function parseSeat(x: unknown): Seat | null {
   if (!isObject(x)) return null;
-  if (x['kind'] === 'human') return { kind: 'human' };
+  if (x['kind'] === 'human' || x['kind'] === 'remote') return { kind: x['kind'] };
   const level = x['level'];
   if (x['kind'] === 'computer' && [1, 2, 3, 4, 5].includes(level as number)) {
     return { kind: 'computer', level: level as 1 };
@@ -63,6 +65,9 @@ export function parseRecord(x: unknown): GameRecord | null {
   if (!Array.isArray(seats) || seats.length !== 2) return null;
   const [first, second] = [parseSeat(seats[0]), parseSeat(seats[1])];
   if (!first || !second) return null;
+  // Someone remote always plays against the person at this device.
+  if (first.kind === 'remote' && second.kind !== 'human') return null;
+  if (second.kind === 'remote' && first.kind !== 'human') return null;
   if (!Array.isArray(moves) || moves.length > MAX_MOVES || !moves.every(isMove)) return null;
   if (!isTime(startedAt) || !isTime(updatedAt)) return null;
   const result = parseResult(x['result']);

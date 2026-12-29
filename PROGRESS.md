@@ -6,18 +6,20 @@ Only things that exist and were checked are listed as done.
 
 - Game contract with multi-action turns, undo, canonical bytes and state hashes
 - Nine Men's Morris rules 1.0 (standard and no-flying), covered by tests
-- Shared alpha-beta search and a first, hand-tuned Morris evaluation
+- Shared alpha-beta search and a Morris evaluation tuned by self-play
 - WebAssembly bindings, tested by playing a full AI game from JavaScript
-
 - Web app: play against the computer or on one device, saves, replays, tutorial, English and Russian
 - 3D board, with a flat board for keyboards, screen readers and devices without WebGL
 - Peer-to-peer match package, tested over real WebRTC between two browser contexts on one machine
-- Browser tests in Chromium
 - Five Morris levels, each measured to beat the one below at shortened thinking times, see `docs/ai-benchmarks.md`
+- Online play by invite link: draw offers, undo, rematch, reconnecting, resuming after a reload, history and statistics of its own
+- Browser tests in Chromium, with online games over a simulated network
+- One whole game in the app over real WebRTC and public relays, between two browser contexts on one machine
 
 ## Not done yet
 
-- Online play in the app; connections between different networks are untested
+- Online play between different networks and on real phones is untested
+- TURN servers cannot be set in the app
 - Offline mode
 - AI strength on phones, against people and against a solved database is unmeasured
 - Master against Expert at full thinking time rests on only 32 games at a fifth of that time

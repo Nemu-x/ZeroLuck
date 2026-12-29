@@ -65,6 +65,8 @@ main:focus-visible { outline: none; }
 .button:active { transform: translateY(1px); }
 .button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .button.primary:hover { background: color-mix(in oklab, var(--accent), var(--text) 14%); }
+.button.quiet { border-color: transparent; }
+.button:disabled { opacity: 0.5; cursor: default; }
 .button.danger { border-color: var(--danger); color: var(--danger); }
 .button.large { min-height: 56px; padding: 0 30px; font-size: 1.1rem; border-radius: 14px; }
 .text-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--control); }
@@ -120,6 +122,8 @@ main:focus-visible { outline: none; }
 .segments input:focus-visible + .segment { outline: 3px solid var(--accent); outline-offset: 2px; }
 .side-choice { display: flex; align-items: center; gap: 8px; }
 .piece-icon { width: 30px; height: 31px; flex: none; overflow: visible; }
+/* Keeps a focused control clear of the fixed bar. */
+html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 .setup-actions { position: fixed; inset: auto 0 0; z-index: 2; justify-content: space-between; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .switch input { appearance: none; position: relative; width: 48px; height: 28px; margin: 0; flex: none; border-radius: 14px; border: 2px solid var(--control); cursor: pointer; transition: background 0.15s; }
@@ -149,6 +153,17 @@ main:focus-visible { outline: none; }
 .game-list a > span:last-child { display: grid; }
 .game-list a:hover strong { color: var(--accent); }
 .game-list .icon-button { color: var(--muted); }
+
+/* Online rooms */
+.room { display: grid; align-content: start; gap: 18px; max-width: 520px; min-width: 0; }
+.room > p { color: var(--muted); max-width: 60ch; }
+.room .row { margin-top: 4px; }
+.room-invite { display: grid; align-content: start; justify-items: start; gap: 28px; padding-top: 12px; }
+.link-field { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--control); border-radius: 12px; background: var(--surface); text-overflow: ellipsis; }
+.room-status { display: grid; justify-items: start; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+.room-status h2 { font-size: 1.2rem; }
+.room-status p { margin-top: 6px; color: var(--muted); }
+.qr { width: min(100%, 240px); border-radius: 14px; background: #fff; fill: #000; }
 
 /* Dialogs */
 .dialog { width: min(420px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: 0 24px 80px rgb(0 0 0 / 0.45); }
@@ -286,10 +301,16 @@ main:focus-visible { outline: none; }
   .coordinates { display: none; }
 }
 @media (max-width: 479px) {
+  .segments:has(> :nth-child(3):last-child) .segment { padding-inline: 2px; }
+  .segments:has(> :nth-child(3):last-child) .side-choice { flex-direction: column; gap: 4px; }
   .segments:has(> :nth-child(4):last-child) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 359px) {
   .header .brand span { display: none; }
+  .segments:has(> :nth-child(3):last-child) .segment { font-size: 0.9rem; }
+  .pips { gap: 1px; }
+  .pip { width: 8px; height: 8px; }
+  .prompt > .row > .button { padding: 0 10px; }
   .feature .button { padding: 0 16px; }
   .setup-actions { gap: 8px; flex-wrap: nowrap; }
   .setup-actions :is(.button, .text-link) { padding: 0 12px; font-size: 0.95rem; }
@@ -310,6 +331,8 @@ main:focus-visible { outline: none; }
   .home .home-foot { grid-area: foot; align-self: end; display: flex; justify-content: space-between; }
   .setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 56px; align-items: center; }
   .setup-art { display: block; }
+  .room-invite { grid-template-columns: minmax(0, 520px) 280px; gap: 72px; align-content: center; justify-content: center; }
+  .qr { width: 280px; }
 }
 
 /* Wide table: board on the left, everything else in one column */

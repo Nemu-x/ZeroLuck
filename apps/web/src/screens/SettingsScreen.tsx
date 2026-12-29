@@ -3,7 +3,7 @@ import { ImportError } from '@zeroluck/storage';
 import { useRef, useState } from 'react';
 import { useI18n } from '../app/i18n';
 import { href } from '../app/router';
-import { engineReady, store } from '../app/services';
+import { engineReady, rooms, store } from '../app/services';
 import { BOARDS, boardOf, THEMES, updateSettings, useSettings } from '../app/settings';
 import { rebuild } from '../morris/timeline';
 import { Choices, Confirm, type Question, Switch } from '../ui/controls';
@@ -93,7 +93,10 @@ export function SettingsScreen() {
                 title: t('settings.clear.ask'),
                 text: t('settings.clear.text'),
                 action: t('settings.clear'),
-                run: () => void store.clear().then(() => setReport(t('settings.cleared'))),
+                run: () => {
+                  rooms.clear();
+                  void store.clear().then(() => setReport(t('settings.cleared')));
+                },
               })
             }
           >

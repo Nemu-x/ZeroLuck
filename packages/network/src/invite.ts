@@ -11,17 +11,18 @@ export function createInvite(): Invite {
   return { roomId: randomToken(16), secret: randomToken(32) };
 }
 
-/** Both values go behind `#`, which browsers never send in an HTTP request. */
-export function inviteUrl(page: string, invite: Invite): string {
+/**
+ * The invite follows `#`, which browsers never send in an HTTP request. `route` is
+ * the hash route of the app that opens it, such as `/morris/room`.
+ */
+export function inviteUrl(page: string, invite: Invite, route = ''): string {
   const url = new URL(page);
-  url.hash = `room=${invite.roomId}&key=${invite.secret}`;
+  url.hash = `${route}/${invite.roomId}/${invite.secret}`;
   return url.href;
 }
 
 /** Accepts a whole link or just `location.hash`. Returns null if it is not an invite. */
 export function parseInvite(link: string): Invite | null {
-  const params = new URLSearchParams(link.slice(link.indexOf('#') + 1));
-  const roomId = params.get('room') ?? '';
-  const secret = params.get('key') ?? '';
-  return /^[\w-]{22}$/.test(roomId) && /^[\w-]{43}$/.test(secret) ? { roomId, secret } : null;
+  const [, roomId, secret] = /#(?:.*\/)?([\w-]{22})\/([\w-]{43})$/.exec(link) ?? [];
+  return roomId && secret ? { roomId, secret } : null;
 }
