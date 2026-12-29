@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useI18n } from '../app/i18n';
 import { href } from '../app/router';
 import { engineReady, store } from '../app/services';
-import { THEMES, updateSettings, useSettings } from '../app/settings';
+import { BOARDS, boardOf, THEMES, updateSettings, useSettings } from '../app/settings';
 import { rebuild } from '../morris/timeline';
 import { Choices, Confirm, type Question, Switch } from '../ui/controls';
 import { Page } from '../ui/Page';
@@ -50,6 +50,12 @@ export function SettingsScreen() {
         value={settings.theme}
         onChange={(theme) => updateSettings({ theme })}
         choices={THEMES.map((value) => ({ value, label: t(`settings.theme.${value}`) }))}
+      />
+      <Choices
+        legend={t('settings.board')}
+        value={boardOf(settings)}
+        onChange={(board) => updateSettings({ board })}
+        choices={BOARDS.map((value) => ({ value, label: t(`settings.board.${value}`) }))}
       />
       <section aria-labelledby="settings-game">
         <h2 id="settings-game">{t('settings.game')}</h2>

@@ -1,18 +1,15 @@
-import type { MorrisBoardProps, Quality } from '@zeroluck/engine';
-import { Component, type ComponentType, lazy, type ReactNode, Suspense } from 'react';
+import type { MorrisBoardProps } from '@zeroluck/engine';
+import { Component, lazy, type ReactNode, Suspense, useState } from 'react';
+import { boardOf, useSettings } from '../app/settings';
 import { Board2D } from './Board2D';
 
-type Board3D = ComponentType<MorrisBoardProps & { quality: Quality }>;
+const Board3D = lazy(() => import('@zeroluck/board-morris-3d'));
 
-/**
- * The one place to plug in the 3D board:
- *   const load3D = () => import('@zeroluck/board-morris-3d');
- * It is fetched on first use. The 2D board stands in while it loads and takes
- * over if it fails.
- */
-const load3D: (() => Promise<{ default: Board3D }>) | null = null;
-
-const Lazy3D = load3D ? lazy(load3D) : null;
+let webgl: boolean | undefined;
+function hasWebGL(): boolean {
+  webgl ??= document.createElement('canvas').getContext('webgl2') !== null;
+  return webgl;
+}
 
 class Fallback extends Component<{ to: ReactNode; children: ReactNode }> {
   override state = { failed: false };
@@ -24,20 +21,34 @@ class Fallback extends Component<{ to: ReactNode; children: ReactNode }> {
   }
 }
 
-/** Fills the space it is given; the board decides how to sit in it. */
-export function BoardStage(props: MorrisBoardProps) {
-  const flat = <Board2D {...props} />;
+/**
+ * Fills the space it is given. The 3D board is fetched on first use; the flat
+ * one takes over if it loads slowly, fails, or loses the graphics context.
+ */
+export function BoardStage({ flat, ...props }: MorrisBoardProps & { flat?: boolean }) {
+  const style = boardOf(useSettings());
+  const [lost, setLost] = useState(false);
+  const board2D = <Board2D {...props} />;
+  if (flat || lost || style === 'flat' || !hasWebGL()) return <div className="stage">{board2D}</div>;
   return (
-    <div className="stage">
-      {Lazy3D ? (
-        <Fallback to={flat}>
-          <Suspense fallback={flat}>
-            <Lazy3D {...props} quality="medium" />
-          </Suspense>
-        </Fallback>
-      ) : (
-        flat
-      )}
+    <div className="stage" onContextMenu={(e) => e.preventDefault()}>
+      <Fallback to={board2D}>
+        <Suspense fallback={<div className="stage-wait">{board2D}</div>}>
+          <div
+            className="stage-3d"
+            aria-hidden="true"
+            ref={(box) => {
+              const onLost = () => setLost(true);
+              box?.addEventListener('webglcontextlost', onLost, true);
+              return () => box?.removeEventListener('webglcontextlost', onLost, true);
+            }}
+          >
+            <Board3D {...props} quality={style} />
+          </div>
+          {/* For keyboards and screen readers. It shows itself once a key moves focus into it. */}
+          <div className="stage-keys">{board2D}</div>
+        </Suspense>
+      </Fallback>
     </div>
   );
 }

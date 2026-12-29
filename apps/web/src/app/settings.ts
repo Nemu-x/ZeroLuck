@@ -4,8 +4,14 @@ import { useSyncExternalStore } from 'react';
 export const THEMES = ['system', 'light', 'dark', 'oled'] as const;
 export type Theme = (typeof THEMES)[number];
 
+/** How the board is drawn: flat, or in 3D at a given quality. */
+export const BOARDS = ['high', 'medium', 'low', 'flat'] as const;
+export type BoardStyle = (typeof BOARDS)[number];
+
 export interface Settings {
   readonly theme: Theme;
+  /** Null picks one that suits the device. */
+  readonly board: BoardStyle | null;
   /** Null follows the browser. */
   readonly locale: Locale | null;
   readonly sound: boolean;
@@ -16,6 +22,7 @@ export interface Settings {
 const KEY = 'zeroluck.settings';
 const DEFAULTS: Settings = {
   theme: 'system',
+  board: null,
   locale: null,
   sound: true,
   hints: true,
@@ -36,6 +43,7 @@ export function parseSettings(text: string | null): Settings {
   };
   return {
     theme: THEMES.find((t) => t === raw.theme) ?? DEFAULTS.theme,
+    board: BOARDS.find((b) => b === raw.board) ?? null,
     locale: isLocale(raw.locale) ? raw.locale : null,
     sound: flag('sound'),
     hints: flag('hints'),
@@ -75,6 +83,9 @@ export const useSettings = (): Settings => useSyncExternalStore(subscribe, getSe
 
 export const localeOf = (settings: Settings): Locale =>
   settings.locale ?? detectLocale(navigator.languages);
+
+export const boardOf = (settings: Settings): BoardStyle =>
+  settings.board ?? (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high');
 
 const motionQuery = () => matchMedia('(prefers-reduced-motion: reduce)');
 const subscribeMotion = (listener: () => void) => {

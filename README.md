@@ -4,7 +4,7 @@
 
 An open-source home for strategy board games with perfect information, played in the browser against a local AI or a friend. No accounts, no ads, no game server.
 
-> **Status: early development.** Nothing is playable on the site yet. See [PROGRESS.md](PROGRESS.md) for what works and [ROADMAP.md](ROADMAP.md) for what comes next.
+> **Status: early development.** Nine Men's Morris can be played against the computer or by two people on one device. Online play is not connected yet. See [PROGRESS.md](PROGRESS.md) for what works and [ROADMAP.md](ROADMAP.md) for what comes next.
 
 Website: https://zeroluck.nemux.dev
 
@@ -17,6 +17,11 @@ Website: https://zeroluck.nemux.dev
 | `crates/morris` | Nine Men's Morris rules and evaluation |
 | `crates/wasm-engine` | WebAssembly bindings |
 | `packages/engine` | TypeScript entry point to the engine |
+| `packages/board-morris-3d` | The 3D board |
+| `packages/ai-worker` | Runs the AI in a Web Worker |
+| `packages/network` | Peer-to-peer matches |
+| `packages/storage` | Saved games and statistics |
+| `packages/localization` | English and Russian texts |
 | `apps/web` | The website (React, Vite) |
 
 The interface, the AI, replays and online play all use the same rules engine.

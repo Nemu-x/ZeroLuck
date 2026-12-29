@@ -167,6 +167,12 @@ main:focus-visible { outline: none; }
 .table-bar p { margin-left: auto; color: var(--muted); font-size: 0.9rem; text-align: right; }
 .table-stage { grid-area: stage; min-width: 0; min-height: 0; position: relative; }
 .stage { position: absolute; inset: 0; display: grid; place-items: center; }
+.stage-wait, .stage-3d, .stage-keys { position: absolute; inset: 0; }
+.stage-wait { display: grid; place-items: center; animation: stage-wait 300ms 1.2s backwards; }
+@keyframes stage-wait { from { opacity: 0; } }
+.stage-3d { overflow: hidden; border-radius: 20px; }
+.stage-keys { display: grid; place-items: center; opacity: 0; pointer-events: none; background: var(--bg); }
+.stage-keys:has(:focus-visible) { opacity: 1; pointer-events: auto; }
 .seat-top { grid-area: top; }
 .seat-bottom { grid-area: bottom; }
 .prompt { grid-area: prompt; display: grid; gap: 4px; align-content: start; padding: 10px 10px 6px; min-height: 76px; }

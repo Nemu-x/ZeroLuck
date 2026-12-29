@@ -87,7 +87,7 @@ export function LearnScreen({ number }: { number: number }) {
         <p>{t('learn.step', { step: number, total: LESSONS.length })}</p>
       </header>
       <main id="content" tabIndex={-1} className="table-stage" aria-label={t('learn.title')}>
-        <BoardStage
+        <BoardStage flat
           view={current.view}
           player={current.player}
           selected={selected}

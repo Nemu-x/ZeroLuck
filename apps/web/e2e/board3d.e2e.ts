@@ -1,0 +1,72 @@
+import { expect, type Page, test } from '@playwright/test';
+import { point, savedMoves, start } from './helpers';
+
+/** Share of ivory-bright pixels in a strip that runs down from a point of the page. */
+async function ivory(page: Page, x: number, y: number): Promise<number> {
+  const [width, height] = [8, 56];
+  const shot = await page.screenshot({ clip: { x: x - width / 2, y, width, height } });
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const { width: w, height: h } = image;
+    const context = new OffscreenCanvas(w, h).getContext('2d') as OffscreenCanvasRenderingContext2D;
+    context.drawImage(image, 0, 0);
+    const { data: rgba } = context.getImageData(0, 0, w, h);
+    let bright = 0;
+    for (let i = 0; i < rgba.length; i += 4) if (Math.min(...rgba.subarray(i, i + 3)) > 130) bright++;
+    return bright / (w * h);
+  }, shot.toString('base64'));
+}
+
+const settings = (reduceMotion: boolean) => ({
+  cookies: [],
+  origins: [
+    {
+      origin: 'http://localhost:4917',
+      localStorage: [{ name: 'zeroluck.settings', value: JSON.stringify({ board: 'low', reduceMotion }) }],
+    },
+  ],
+});
+
+for (const [name, viewport, still] of [
+  ['desktop', { width: 1440, height: 900 }, true],
+  ['phone', { width: 390, height: 844 }, false],
+] as const) {
+  test.describe(name, () => {
+    test.use({ viewport, storageState: settings(still) });
+
+    test('the 3D board takes presses and gives way to the keyboard', async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await start(page, [/Two players/]);
+      const canvas = page.locator('.stage-3d canvas');
+      await expect(canvas).toHaveCSS('opacity', '1', { timeout: 30_000 });
+      const box = await canvas.boundingBox();
+      if (!box) throw new Error('no canvas');
+      // Walk down the middle line until both sides have placed a piece on it.
+      const x = box.x + box.width / 2;
+      let first = 0;
+      for (let y = 0.1; y < 0.95 && (await savedMoves(page)).length < 2; y += 0.03) {
+        await page.mouse.click(x, box.y + box.height * y);
+        await page.waitForTimeout(150);
+        if (!first && (await savedMoves(page)).length === 1) first = box.y + box.height * y;
+      }
+      const moves = await savedMoves(page);
+      expect(moves).toHaveLength(2);
+      for (const p of moves) expect([1, 9, 17, 21, 13, 5]).toContain(p);
+      // The ivory piece must really stand on the board, not only in the saved game.
+      await expect.poll(() => ivory(page, x, first), { timeout: 5_000 }).toBeGreaterThan(0.25);
+      await page.screenshot({ path: `test-results/screens/3d-${name}.png` });
+
+      await expect(page.locator('.stage-keys')).toHaveCSS('opacity', '0');
+      await page.locator('.point[tabindex="0"]').focus();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.locator('.stage-keys')).toHaveCSS('opacity', '1');
+      await page.keyboard.press('Enter');
+      await expect(point(page, 'a7')).toHaveAccessibleName('a7, ivory piece');
+      expect(errors).toEqual([]);
+    });
+  });
+}
