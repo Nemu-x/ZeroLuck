@@ -1,0 +1,16 @@
+node_modules/
+target/
+dist/
+.env
+.env.*
+*.local
+coverage/
+playwright-report/
+test-results/
+.claude/
+.vscode/
+.idea/
+.DS_Store
+.tools/
+packages/engine/pkg/
+*.tsbuildinfo
