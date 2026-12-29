@@ -35,7 +35,7 @@ async function tour(browser: Browser, size: keyof typeof SIZES, locale: 'en' | '
   await shoot('learn');
 
   const { moves } = await selfPlay([4, 1]);
-  await start(page, [/Two players|Вдвоём/]);
+  await start(page, [/One device|Одно устройство/]);
   const mill = moves.findIndex((code) => code >> 10 === 2);
   for (const code of moves.slice(0, mill)) await press(page, code);
   await shoot('mill');
