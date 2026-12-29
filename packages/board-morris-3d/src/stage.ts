@@ -486,7 +486,8 @@ export class Stage {
     this.pieces = movePieces(this.pieces, props.view, change);
     this.syncTokens(change);
     if (change === 'snap') this.quiet();
-    if (change === 'snap' || before?.flipped !== props.flipped) this.reposition();
+    const cut = change !== 'none' && props.reducedMotion;
+    if (change === 'snap' || cut || before?.flipped !== props.flipped) this.reposition();
 
     const moving = live && change !== 'none' && !props.reducedMotion;
     let wait = 0;
