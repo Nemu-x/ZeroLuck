@@ -1,0 +1,10 @@
+[package]
+name = "bagh-chal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+game-core.workspace = true
+ai-core.workspace = true

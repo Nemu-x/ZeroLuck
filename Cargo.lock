@@ -10,12 +10,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "ai-lab"
+name = "bagh-chal"
 version = "0.1.0"
 dependencies = [
  "ai-core",
  "game-core",
- "morris",
 ]
 
 [[package]]
