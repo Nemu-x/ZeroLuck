@@ -68,11 +68,11 @@ that both depths had both sides. Results are wins / draws / losses of the deeper
 
 | Depths | Deeper as goats | Deeper as tigers |
 | --- | --- | --- |
-| 2 against 1 | 59 / 33 / 8 | 95 / 3 / 2 |
-| 3 against 2 | 58 / 22 / 20 | 63 / 26 / 11 |
-| 4 against 2 | 46 / 47 / 7 | 87 / 12 / 1 |
-| 5 against 3 | 70 / 29 / 1 | 81 / 6 / 13 |
-| 6 against 4 | 42 / 57 / 1 | 80 / 18 / 2 |
+| 2 against 1 | 64 / 30 / 6 | 95 / 3 / 2 |
+| 3 against 2 | 59 / 22 / 19 | 64 / 26 / 10 |
+| 4 against 2 | 45 / 51 / 4 | 89 / 11 / 0 |
+| 5 against 3 | 69 / 30 / 1 | 71 / 13 / 16 |
+| 6 against 4 | 29 / 62 / 9 | 81 / 16 / 3 |
 
 These games compare our own settings with each other. They say nothing about strength against people or other
 programs. To repeat them:
