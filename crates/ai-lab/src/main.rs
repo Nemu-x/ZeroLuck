@@ -2,6 +2,7 @@
 
 mod arena;
 mod engine;
+mod ladder;
 mod report;
 
 use ai_core::Level;
@@ -16,6 +17,12 @@ Usage: ai-lab match FIRST SECOND [options]   paired games between two engines
        ai-lab levels [options]               every level against the next one
        ai-lab bench [ENGINE...] [options]    search fixed positions, default depth 8
        ai-lab dump ENGINE [options]          self-play positions as CSV, to fit weights
+       ai-lab GAME match FIRST SECOND [options]   any game, each side counted
+       ai-lab GAME levels [options]               every level against the next one
+
+These commands are for Nine Men's Morris, except the last two. Those count the
+sides separately, take --pairs, --plies, --skip and --threads, and run without a
+clock unless --time-scale is given.
 
   --pairs N         openings, each played twice (default 50)
   --plies N         placements per opening (default 4)
@@ -217,10 +224,49 @@ fn dump(args: &Args) -> Result<(), String> {
     Ok(())
 }
 
+/// Matches of any game, by the levels the website offers.
+fn ladder(game: &'static dyn catalog::Entry, args: &Args) -> Result<bool, String> {
+    let scale = match args.mode {
+        None => None,
+        Some(Mode::TimeScale(f)) => Some(f),
+        Some(_) => return Err("only --time-scale applies here".into()),
+    };
+    let names = args.names.iter().map(String::as_str).collect::<Vec<_>>();
+    let matches: Vec<[&str; 2]> = match names.as_slice() {
+        ["levels"] => Level::ALL
+            .windows(2)
+            .map(|w| [w[1].name(), w[0].name()])
+            .collect(),
+        ["match", a, b] => vec![[a, b]],
+        _ => return Err(format!("{USAGE}\n\n{}", ladder::HELP)),
+    };
+    println!("{}", ladder::heading());
+    for names in matches {
+        let players = [
+            ladder::Contestant::parse(names[0])?,
+            ladder::Contestant::parse(names[1])?,
+        ];
+        let result = ladder::play(
+            game,
+            players,
+            args.pairs,
+            args.plies,
+            args.skip,
+            scale,
+            args.threads,
+        );
+        println!("{}", ladder::row(names, &result));
+    }
+    Ok(true)
+}
+
 fn run() -> Result<bool, String> {
     let mut argv = std::env::args().skip(1);
     let command = argv.next().unwrap_or_default();
     let args = parse(argv)?;
+    if let Some(game) = catalog::find(&command) {
+        return ladder(game, &args);
+    }
     match (command.as_str(), args.names.as_slice()) {
         ("match", [a, b]) => tournament(&args, &[(a.clone(), b.clone())]),
         ("levels", []) => {

@@ -1,0 +1,14 @@
+[package]
+name = "catalog"
+description = "Every ZeroLuck game as the front ends see it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+game-core.workspace = true
+ai-core.workspace = true
+morris.workspace = true
+bagh-chal.workspace = true
+gomoku.workspace = true
