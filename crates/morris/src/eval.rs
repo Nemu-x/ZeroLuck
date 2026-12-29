@@ -1,7 +1,7 @@
 //! Static evaluation: a weighted sum of a few features, with different
 //! weights in each phase of the game. See `docs/ai-architecture.md`.
 
-use crate::{ADJACENT, MILLS, Morris, Move, QUIET_LIMIT, bits, milled};
+use crate::{MorrisGame, Move, QUIET_LIMIT, Variant, bits};
 use ai_core::Evaluate;
 use game_core::{Game, Player, mix};
 
@@ -13,15 +13,18 @@ const FADE_FROM: u16 = 60;
 /// reserve, closed mills, threats (a mill can close next turn), fork (two or more
 /// threats), double mill (a piece leaves one mill to close another), running mill
 /// (opens and closes undisturbed), pairs not yet reachable, blocked pieces, moves,
-/// points with four neighbours, points with three, any own threat while on move,
+/// two groups of good points ([`Variant::GOOD_POINTS`]), any own threat while on move,
 /// opponent fork, being on move, threats the opponent cannot block, being nearly
 /// out of moves.
-const FEATURES: usize = 16;
+pub const FEATURES: usize = 16;
 
-/// One row per phase, see [`Morris::phase`]. First fitted to the results of
+/// One row per phase, see [`MorrisGame::phase`].
+pub type Weights = [[i32; FEATURES]; 7];
+
+/// Nine Men's Morris. First fitted to the results of
 /// self-play games, then adjusted by a stochastic search over paired games. Rows
 /// are only meaningful as a whole: features overlap, so single signs can surprise.
-const WEIGHTS: [[i32; FEATURES]; 7] = [
+pub(crate) static NINE_WEIGHTS: Weights = [
     [
         93, -27, 22, 42, 30, -5, 33, 1, 32, 0, 4, 48, 19, 40, -15, -7,
     ],
@@ -45,50 +48,21 @@ const WEIGHTS: [[i32; FEATURES]; 7] = [
     ],
 ];
 
-/// The two other points of both lines through each point.
-const LINES: [[u32; 2]; 24] = {
-    let mut lines = [[0; 2]; 24];
-    let mut p = 0;
-    while p < 24 {
-        let (mut i, mut n) = (0, 0);
-        while i < 16 {
-            if MILLS[i] >> p & 1 == 1 {
-                lines[p][n] = MILLS[i] & !(1 << p);
-                n += 1;
-            }
-            i += 1;
-        }
-        p += 1;
-    }
-    lines
-};
-
-const fn points_with(neighbours: u32) -> u32 {
-    let (mut set, mut p) = (0, 0);
-    while p < 24 {
-        if ADJACENT[p].count_ones() == neighbours {
-            set |= 1 << p;
-        }
-        p += 1;
-    }
-    set
-}
-const FOUR_WAY: u32 = points_with(4);
-const THREE_WAY: u32 = points_with(3);
-
 /// The set shifted along each of the four directions of the board.
-fn steps(s: u32) -> [u32; 4] {
-    const MIDS: u32 = 0x00aa_aaaa;
+fn steps<V: Variant>(s: u32) -> [u32; 4] {
     [
         (s << 1 & 0x00fe_fefe) | (s >> 7 & 0x0001_0101),
         (s >> 1 & 0x007f_7f7f) | (s << 7 & 0x0080_8080),
-        (s & MIDS) << 8 & 0x00ff_ffff,
-        (s & MIDS) >> 8,
+        (s & V::SPOKES) << 8 & 0x00ff_ffff,
+        (s & V::SPOKES) >> 8,
     ]
 }
 
-fn closes(mine: u32, at: u8) -> bool {
-    LINES[usize::from(at)].iter().any(|l| mine & l == *l)
+fn closes<V: Variant>(mine: u32, at: u8) -> bool {
+    V::LINES[usize::from(at)]
+        .as_ref()
+        .iter()
+        .any(|l| mine & l == *l)
 }
 
 #[derive(Default)]
@@ -105,27 +79,28 @@ struct Side {
 }
 
 impl Side {
-    fn new(g: &Morris, p: Player) -> Self {
+    fn new<V: Variant>(g: &MorrisGame<V>, p: Player) -> Self {
         let (mine, theirs, empty) = (g.pieces(p), g.pieces(p.other()), g.empty());
         // Free to land anywhere, by placing or by flying.
         let free = g.reserve(p) > 0 || g.flying(p);
         let their_reach = |spot: usize| {
-            g.reserve(p.other()) > 0 || g.flying(p.other()) || ADJACENT[spot] & theirs != 0
+            g.reserve(p.other()) > 0 || g.flying(p.other()) || V::ADJACENT[spot] & theirs != 0
         };
         let mut s = Self::default();
-        let in_mill = milled(mine);
+        let in_mill = MorrisGame::<V>::milled(mine);
         let mut threats = 0u32;
-        for m in MILLS {
+        for m in V::MILLS {
             let own = mine & m;
             if own == m {
                 s.closed += 1;
                 // A piece can step out and back in without being locked out.
-                let runs = bits(m)
-                    .any(|q| ADJACENT[usize::from(q)] & empty != 0 && !their_reach(usize::from(q)));
+                let runs = bits(m).any(|q| {
+                    V::ADJACENT[usize::from(q)] & empty != 0 && !their_reach(usize::from(q))
+                });
                 s.running += i32::from(runs);
             } else if theirs & m == 0 && own.count_ones() == 2 {
                 let spot = (m & empty).trailing_zeros() as usize;
-                let movers = ADJACENT[spot] & mine & !m;
+                let movers = V::ADJACENT[spot] & mine & !m;
                 if free || movers != 0 {
                     threats |= 1 << spot;
                     s.safe += i32::from(!their_reach(spot));
@@ -136,7 +111,7 @@ impl Side {
             }
         }
         s.threats = threats.count_ones() as i32;
-        let near = steps(empty);
+        let near = steps::<V>(empty);
         s.blocked = (mine & !(near[0] | near[1] | near[2] | near[3])).count_ones() as i32;
         s.moves = near.iter().map(|n| (mine & n).count_ones() as i32).sum();
         s.cramped = i32::from(!free && s.moves <= 2);
@@ -144,7 +119,7 @@ impl Side {
     }
 }
 
-impl Morris {
+impl<V: Variant> MorrisGame<V> {
     /// 0 early placing, 1 late placing, 2 moving on a crowded board, 3 on an open
     /// one, 4 only the player on move flies, 5 only the opponent, 6 both.
     fn phase(&self) -> usize {
@@ -152,12 +127,12 @@ impl Morris {
         let reserve = self.reserve(me) + self.reserve(foe);
         let pieces = (self.pieces(me) | self.pieces(foe)).count_ones();
         match (self.flying(me), self.flying(foe)) {
-            _ if reserve >= 9 => 0,
+            _ if reserve >= V::PIECES => 0,
             _ if reserve > 0 => 1,
             (true, true) => 6,
             (false, true) => 5,
             (true, false) => 4,
-            _ if pieces >= 13 => 2,
+            _ if pieces >= V::CROWDED => 2,
             _ => 3,
         }
     }
@@ -182,8 +157,8 @@ impl Morris {
             a.pairs - b.pairs,
             a.blocked - b.blocked,
             a.moves - b.moves,
-            count(FOUR_WAY),
-            count(THREE_WAY),
+            count(V::GOOD_POINTS[0]),
+            count(V::GOOD_POINTS[1]),
             i32::from(a.threats > 0),
             fork(&b),
             1,
@@ -193,19 +168,12 @@ impl Morris {
         (self.phase(), features)
     }
 
-    /// The hand-made first draft, kept as the opponent of newer versions.
-    pub fn evaluate_v1(&self) -> i32 {
-        let me = self.current_player();
-        v1_side(self, me) - v1_side(self, me.other())
-    }
-}
-
-impl Evaluate for Morris {
-    fn evaluate(&self) -> i32 {
+    /// The evaluation with other weights, to fit and to compare them.
+    pub fn evaluate_with(&self, weights: &Weights) -> i32 {
         let (phase, features) = self.features();
         let score: i32 = features
             .iter()
-            .zip(&WEIGHTS[phase])
+            .zip(&weights[phase])
             .map(|(f, w)| f * w)
             .sum();
         // Fading makes the side that is ahead prefer progress to shuffling.
@@ -214,12 +182,24 @@ impl Evaluate for Morris {
         score * left.min(span) / span
     }
 
+    /// The hand-made first draft, kept as the opponent of newer versions.
+    pub fn evaluate_v1(&self) -> i32 {
+        let me = self.current_player();
+        v1_side(self, me) - v1_side(self, me.other())
+    }
+}
+
+impl<V: Variant> Evaluate for MorrisGame<V> {
+    fn evaluate(&self) -> i32 {
+        self.evaluate_with(V::WEIGHTS)
+    }
+
     /// Pieces, closed mills and pairs: what a new player looks at.
     fn evaluate_simple(&self) -> i32 {
         let side = |p: Player| {
             let (mine, theirs) = (self.pieces(p), self.pieces(p.other()));
             let mut s = (mine.count_ones() as i32 + i32::from(self.reserve(p))) * 100;
-            for m in MILLS {
+            for m in V::MILLS {
                 s += match (mine & m).count_ones() {
                     3 => 20,
                     2 if theirs & m == 0 => 10,
@@ -247,7 +227,8 @@ impl Evaluate for Morris {
         let me = self.current_player();
         let (mine, theirs) = (self.pieces(me), self.pieces(me.other()));
         let line_value = |at: u8, own: u32, other: u32| {
-            LINES[usize::from(at)]
+            V::LINES[usize::from(at)]
+                .as_ref()
                 .iter()
                 .map(|l| {
                     if own & l == *l {
@@ -261,7 +242,7 @@ impl Evaluate for Morris {
                     }
                 })
                 .sum::<i32>()
-                + ADJACENT[usize::from(at)].count_ones() as i32
+                + V::ADJACENT[usize::from(at)].count_ones() as i32
         };
         match mv {
             Move::Place(to) => line_value(to, mine, theirs),
@@ -278,14 +259,14 @@ impl Evaluate for Morris {
     fn is_noisy(&self, mv: Move) -> bool {
         let mine = self.pieces(self.current_player());
         match mv {
-            Move::Place(to) => closes(mine, to),
-            Move::Slide(from, to) => closes(mine & !(1 << from), to),
+            Move::Place(to) => closes::<V>(mine, to),
+            Move::Slide(from, to) => closes::<V>(mine & !(1 << from), to),
             Move::Capture(_) => false,
         }
     }
 }
 
-fn v1_side(g: &Morris, p: Player) -> i32 {
+fn v1_side<V: Variant>(g: &MorrisGame<V>, p: Player) -> i32 {
     let (mine, theirs) = (g.pieces(p), g.pieces(p.other()));
     let empty = g.empty();
     let material = mine.count_ones() as i32 + i32::from(g.reserve(p));
@@ -293,13 +274,13 @@ fn v1_side(g: &Morris, p: Player) -> i32 {
 
     // Points where one more piece closes a mill.
     let mut closing = 0u32;
-    for m in MILLS {
+    for m in V::MILLS {
         if (mine & m).count_ones() == 2 && theirs & m == 0 {
             closing |= m & empty;
         }
     }
-    let in_mill = milled(mine);
-    score += MILLS.iter().filter(|m| mine & **m == **m).count() as i32 * 12;
+    let in_mill = MorrisGame::<V>::milled(mine);
+    score += V::MILLS.into_iter().filter(|m| mine & m == *m).count() as i32 * 12;
 
     if g.reserve(p) > 0 || g.flying(p) {
         let threats = closing.count_ones() as i32;
@@ -308,9 +289,9 @@ fn v1_side(g: &Morris, p: Player) -> i32 {
         // A threat is real only if a piece outside that line can step in.
         let mut ready = 0;
         for spot in bits(closing) {
-            for from in bits(ADJACENT[usize::from(spot)] & mine) {
+            for from in bits(V::ADJACENT[usize::from(spot)] & mine) {
                 let after = mine & !(1 << from) | 1 << spot;
-                if milled(after) & (1 << spot) != 0 {
+                if MorrisGame::<V>::milled(after) & (1 << spot) != 0 {
                     // Leaving one mill to close another captures every turn.
                     ready += if in_mill & (1 << from) != 0 { 60 } else { 24 };
                     break;
@@ -319,12 +300,12 @@ fn v1_side(g: &Morris, p: Player) -> i32 {
         }
         score += ready;
         for q in bits(mine) {
-            let free = (ADJACENT[usize::from(q)] & empty).count_ones() as i32;
+            let free = (V::ADJACENT[usize::from(q)] & empty).count_ones() as i32;
             score += if free == 0 { -10 } else { free * 4 };
         }
     }
     score
         + bits(mine)
-            .map(|q| ADJACENT[usize::from(q)].count_ones() as i32 * 2)
+            .map(|q| V::ADJACENT[usize::from(q)].count_ones() as i32 * 2)
             .sum::<i32>()
 }

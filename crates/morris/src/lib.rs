@@ -11,11 +11,15 @@
 //! middle ring 8-15, inner ring 16-23.
 
 mod eval;
+mod variant;
 
+pub use eval::{FEATURES, Weights};
 use game_core::{Game, GameError, Outcome, Player, mix};
+use std::marker::PhantomData;
+pub use variant::{ADJACENT, MILLS, Nine, Variant};
 
 pub const POINTS: usize = 24;
-pub const PIECES: u8 = 9;
+pub const PIECES: u8 = Nine::PIECES;
 pub const QUIET_LIMIT: u16 = 100;
 const ALL: u32 = (1 << POINTS) - 1;
 
@@ -23,41 +27,6 @@ const NAMES: [&str; POINTS] = [
     "a7", "d7", "g7", "g4", "g1", "d1", "a1", "a4", "b6", "d6", "f6", "f4", "f2", "d2", "b2", "b4",
     "c5", "d5", "e5", "e4", "e3", "d3", "c3", "c4",
 ];
-
-pub const MILLS: [u32; 16] = {
-    let mut m = [0; 16];
-    let mut i = 0;
-    while i < 12 {
-        let (ring, k) = (i / 4 * 8, i % 4 * 2);
-        m[i] = 1 << (ring + k) | 1 << (ring + k + 1) | 1 << (ring + (k + 2) % 8);
-        i += 1;
-    }
-    while i < 16 {
-        let k = (i - 12) * 2 + 1;
-        m[i] = 1 << k | 1 << (k + 8) | 1 << (k + 16);
-        i += 1;
-    }
-    m
-};
-
-pub const ADJACENT: [u32; POINTS] = {
-    let mut a = [0; POINTS];
-    let mut p = 0;
-    while p < POINTS {
-        let (ring, k) = (p / 8, p % 8);
-        a[p] = 1 << (ring * 8 + (k + 1) % 8) | 1 << (ring * 8 + (k + 7) % 8);
-        if k % 2 == 1 {
-            if ring > 0 {
-                a[p] |= 1 << (p - 8);
-            }
-            if ring < 2 {
-                a[p] |= 1 << (p + 8);
-            }
-        }
-        p += 1;
-    }
-    a
-};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Move {
@@ -88,11 +57,15 @@ struct Core {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Morris {
+pub struct MorrisGame<V> {
     config: Config,
     core: Core,
     history: Vec<u64>,
+    variant: PhantomData<V>,
 }
+
+/// Nine Men's Morris.
+pub type Morris = MorrisGame<Nine>;
 
 pub struct Undo {
     core: Core,
@@ -109,15 +82,19 @@ fn bits(mut set: u32) -> impl Iterator<Item = u8> {
     })
 }
 
-/// All points of `pieces` that belong to a closed mill.
+/// All points of `pieces` that belong to a closed mill of Nine Men's Morris.
 pub fn milled(pieces: u32) -> u32 {
-    MILLS
-        .iter()
-        .filter(|m| pieces & **m == **m)
-        .fold(0, |acc, m| acc | m)
+    Morris::milled(pieces)
 }
 
-impl Morris {
+impl<V: Variant> MorrisGame<V> {
+    /// All points of `pieces` that belong to a closed mill.
+    pub fn milled(pieces: u32) -> u32 {
+        V::MILLS
+            .into_iter()
+            .filter(|m| pieces & m == *m)
+            .fold(0, |acc, m| acc | m)
+    }
     pub fn pieces(&self, p: Player) -> u32 {
         self.core.pieces[p.index()]
     }
@@ -162,6 +139,7 @@ impl Morris {
             config,
             core,
             history: vec![],
+            variant: PhantomData,
         };
         game.check()?;
         game.history.push(game.position_key());
@@ -172,11 +150,12 @@ impl Morris {
         let c = &self.core;
         let counts_ok = (0..2).all(|i| {
             c.pieces[i] & !ALL == 0
-                && c.reserve[i] <= PIECES
-                && c.pieces[i].count_ones() + u32::from(c.reserve[i]) <= u32::from(PIECES)
+                && c.reserve[i] <= V::PIECES
+                && c.pieces[i].count_ones() + u32::from(c.reserve[i]) <= u32::from(V::PIECES)
         });
         let capture_ok = !c.capturing
-            || (milled(c.pieces[c.side.index()]) != 0 && c.pieces[c.side.other().index()] != 0);
+            || (Self::milled(c.pieces[c.side.index()]) != 0
+                && c.pieces[c.side.other().index()] != 0);
         if counts_ok && capture_ok && c.pieces[0] & c.pieces[1] == 0 {
             Ok(())
         } else {
@@ -189,7 +168,7 @@ impl Morris {
             return true;
         }
         let empty = self.empty();
-        bits(self.pieces(p)).any(|q| ADJACENT[usize::from(q)] & empty != 0)
+        bits(self.pieces(p)).any(|q| V::ADJACENT[usize::from(q)] & empty != 0)
     }
 
     fn end_turn(&mut self) {
@@ -199,16 +178,16 @@ impl Morris {
     }
 }
 
-impl Game for Morris {
+impl<V: Variant> Game for MorrisGame<V> {
     type Move = Move;
     type Config = Config;
     type Undo = Undo;
 
-    const ID: &'static str = "morris";
-    const RULESET_VERSION: &'static str = "1.0";
+    const ID: &'static str = V::ID;
+    const RULESET_VERSION: &'static str = V::RULESET_VERSION;
 
     fn new(config: Config) -> Self {
-        Self::from_position(config, [&[], &[]], [PIECES; 2], Player::First)
+        Self::from_position(config, [&[], &[]], [V::PIECES; 2], Player::First)
             .expect("the initial position is valid")
     }
 
@@ -223,7 +202,7 @@ impl Game for Morris {
         let me = self.core.side;
         if self.core.capturing {
             let theirs = self.pieces(me.other());
-            let free = theirs & !milled(theirs);
+            let free = theirs & !Self::milled(theirs);
             out.extend(bits(if free != 0 { free } else { theirs }).map(Move::Capture));
         } else if self.reserve(me) > 0 {
             out.extend(bits(self.empty()).map(Move::Place));
@@ -233,7 +212,7 @@ impl Game for Morris {
                 let to = if flying {
                     empty
                 } else {
-                    empty & ADJACENT[usize::from(from)]
+                    empty & V::ADJACENT[usize::from(from)]
                 };
                 out.extend(bits(to).map(|t| Move::Slide(from, t)));
             }
@@ -357,7 +336,7 @@ impl Game for Morris {
 
     fn serialize(&self) -> Vec<u8> {
         let c = &self.core;
-        let mut out = vec![1, u8::from(self.config.flying)];
+        let mut out = vec![V::FORMAT, u8::from(self.config.flying)];
         out.extend(c.pieces[0].to_le_bytes());
         out.extend(c.pieces[1].to_le_bytes());
         out.extend(c.reserve);
@@ -373,7 +352,7 @@ impl Game for Morris {
     fn deserialize(data: &[u8]) -> Result<Self, GameError> {
         const HEAD: usize = 16;
         let bad = GameError::InvalidData;
-        if data.len() < HEAD || !(data.len() - HEAD).is_multiple_of(8) || data[0] != 1 {
+        if data.len() < HEAD || !(data.len() - HEAD).is_multiple_of(8) || data[0] != V::FORMAT {
             return Err(bad);
         }
         let flag = |b: u8| if b < 2 { Ok(b == 1) } else { Err(bad) };
@@ -400,6 +379,7 @@ impl Game for Morris {
             },
             core,
             history,
+            variant: PhantomData,
         };
         game.check()?;
         let tail_ok = game.core.capturing || game.history.last() == Some(&game.position_key());
