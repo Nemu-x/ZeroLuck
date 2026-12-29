@@ -1,0 +1,251 @@
+//! Tournaments and benchmarks for the ZeroLuck AI.
+
+mod arena;
+mod engine;
+mod report;
+
+use ai_core::Level;
+use arena::{openings, parallel, play, play_match};
+use engine::{Engine, Mode};
+use game_core::{Game, Outcome};
+use morris::Morris;
+use std::process::ExitCode;
+
+const USAGE: &str = "\
+Usage: ai-lab match FIRST SECOND [options]   paired games between two engines
+       ai-lab levels [options]               every level against the next one
+       ai-lab bench [ENGINE...] [options]    search fixed positions, default depth 8
+       ai-lab dump ENGINE [options]          self-play positions as CSV, to fit weights
+
+  --pairs N         openings, each played twice (default 50)
+  --plies N         placements per opening (default 4)
+  --skip N          leave out the first N openings (default 0)
+  --threads N       default 4
+  --nodes N         same node limit for both (default 20000)
+  --node-scale F    each engine's own node limit times F
+  --time MS         same time limit for both
+  --time-scale F    each engine's own time budget times F
+  --json FILE       also write the result as JSON
+  --md FILE         also write the result as Markdown";
+
+struct Args {
+    names: Vec<String>,
+    pairs: usize,
+    plies: usize,
+    skip: usize,
+    threads: usize,
+    mode: Option<Mode>,
+    json: Option<String>,
+    md: Option<String>,
+}
+
+fn parse(args: impl Iterator<Item = String>) -> Result<Args, String> {
+    let mut a = Args {
+        names: vec![],
+        pairs: 50,
+        plies: 4,
+        skip: 0,
+        threads: 4,
+        mode: None,
+        json: None,
+        md: None,
+    };
+    let mut args = args;
+    while let Some(arg) = args.next() {
+        if !arg.starts_with("--") {
+            a.names.push(arg);
+            continue;
+        }
+        let value = args.next().ok_or(format!("{arg} needs a value"))?;
+        let bad = || format!("bad value for {arg}: {value}");
+        let whole = || value.parse::<usize>().map_err(|_| bad());
+        let positive = || match value.parse::<f64>() {
+            Ok(v) if v > 0.0 && v.is_finite() => Ok(v),
+            _ => Err(bad()),
+        };
+        match arg.as_str() {
+            "--pairs" => a.pairs = whole()?.max(1),
+            "--plies" => a.plies = whole()?.min(8),
+            "--skip" => a.skip = whole()?,
+            "--threads" => a.threads = whole()?.max(1),
+            "--nodes" => a.mode = Some(Mode::Nodes(whole()?.max(1) as u64)),
+            "--node-scale" => a.mode = Some(Mode::NodeScale(positive()?)),
+            "--time" => a.mode = Some(Mode::Time(positive()?)),
+            "--time-scale" => a.mode = Some(Mode::TimeScale(positive()?)),
+            "--json" => a.json = Some(value),
+            "--md" => a.md = Some(value),
+            _ => return Err(format!("unknown option {arg}")),
+        }
+    }
+    Ok(a)
+}
+
+fn describe(mode: Mode) -> String {
+    match mode {
+        Mode::Nodes(n) => format!("{n} nodes per move"),
+        Mode::NodeScale(f) => format!("own node limits x {f}"),
+        Mode::Time(ms) => format!("{ms} ms per move"),
+        Mode::TimeScale(f) => format!("own time budgets x {f}"),
+    }
+}
+
+/// Returns false if an engine broke the rules.
+fn tournament(args: &Args, matches: &[(String, String)]) -> Result<bool, String> {
+    let mode = args.mode.unwrap_or(Mode::Nodes(20_000));
+    let mut list = openings(args.skip + args.pairs, args.plies);
+    if list.len() < args.skip + args.pairs {
+        return Err(format!("only {} different openings exist", list.len()));
+    }
+    list.drain(..args.skip);
+    let mut entries = Vec::new();
+    for (first, second) in matches {
+        let (a, b) = (Engine::parse(first, mode)?, Engine::parse(second, mode)?);
+        entries.push(report::Entry {
+            first: a.name.clone(),
+            second: b.name.clone(),
+            result: play_match(&a, &b, &list, args.threads),
+        });
+    }
+    let text = report::markdown(&describe(mode), args.plies, &entries);
+    println!("{text}");
+    let write = |path: &Option<String>, text: &str| match path {
+        Some(p) => std::fs::write(p, text).map_err(|e| format!("{p}: {e}")),
+        None => Ok(()),
+    };
+    write(&args.md, &text)?;
+    write(
+        &args.json,
+        &report::json(&describe(mode), args.plies, &entries),
+    )?;
+    Ok(entries
+        .iter()
+        .all(|e| e.result.stats.iter().all(|s| s.illegal == 0) && e.result.unfinished == 0))
+}
+
+/// Positions from placing to the endgame, taken from one fixed game per opening.
+fn bench_positions(count: usize) -> Vec<Morris> {
+    let guide = Engine::parse("full", Mode::Nodes(2_000)).expect("a known engine");
+    let mut out = Vec::new();
+    for (i, opening) in openings(count, 4).iter().enumerate() {
+        let mut seen = Vec::new();
+        let mut watch = |g: &Morris| {
+            if !g.capturing() {
+                seen.push(g.clone());
+            }
+        };
+        let (mut a, mut b) = Default::default();
+        play([&guide, &guide], opening, [&mut a, &mut b], &mut watch);
+        out.push(seen.swap_remove((i * 7) % seen.len().min(50)));
+    }
+    out
+}
+
+fn bench(args: &Args) -> Result<(), String> {
+    let mode = args.mode.unwrap_or(Mode::Nodes(u64::MAX));
+    let names = if args.names.is_empty() {
+        [
+            "",
+            ",-hints",
+            ",-pvs",
+            ",-aspiration",
+            ",-reductions",
+            ",-quiescence",
+        ]
+        .map(|o| format!("full,depth=8{o}"))
+        .to_vec()
+    } else {
+        args.names.clone()
+    };
+    let positions = bench_positions(args.pairs);
+    println!(
+        "{} positions\n\n| Engine | Nodes | Seconds | Nodes/s | Average depth | Table hits |\n| --- | --- | --- | --- | --- | --- |",
+        positions.len()
+    );
+    for name in names {
+        let engine = Engine::parse(&name, mode)?;
+        let replies = parallel(positions.len(), args.threads, |i| {
+            engine.think(&positions[i], &mut engine.table())
+        });
+        let sum = |f: &dyn Fn(&engine::Reply) -> f64| replies.iter().map(f).sum::<f64>();
+        let (nodes, seconds) = (
+            sum(&|r| r.report.nodes as f64),
+            sum(&|r| r.time.as_secs_f64()),
+        );
+        println!(
+            "| {name} | {nodes} | {seconds:.2} | {:.0} | {:.2} | {:.0}% |",
+            nodes / seconds,
+            sum(&|r| f64::from(r.report.depth)) / replies.len() as f64,
+            sum(&|r| r.report.tt_hits as f64) * 100.0 / sum(&|r| r.report.tt_probes as f64),
+        );
+    }
+    Ok(())
+}
+
+/// Lines of `result,phase,features...`, seen from the player on move. The result
+/// is 1 for a win, 0.5 for a draw and 0 for a loss.
+fn dump(args: &Args) -> Result<(), String> {
+    let mode = args.mode.unwrap_or(Mode::Nodes(2_000));
+    let name = args.names.first().map_or("full", String::as_str);
+    let engine = Engine::parse(name, mode)?;
+    let list = openings(args.skip + args.pairs, args.plies);
+    let games = parallel(list.len().saturating_sub(args.skip), args.threads, |i| {
+        let mut seen = Vec::new();
+        let mut watch = |g: &Morris| {
+            // Long shuffling would fill the data with near copies.
+            let bytes = g.serialize();
+            let quiet = u16::from_le_bytes([bytes[14], bytes[15]]);
+            if !g.capturing() && quiet < 8 {
+                seen.push((g.current_player(), g.features()));
+            }
+        };
+        let (mut a, mut b) = Default::default();
+        let line = &list[args.skip + i];
+        let (outcome, _) = play([&engine, &engine], line, [&mut a, &mut b], &mut watch);
+        let mut text = String::new();
+        for (player, (phase, features)) in seen {
+            let result = match outcome {
+                Outcome::Win(p, _) if p == player => "1",
+                Outcome::Win(..) => "0",
+                _ => "0.5",
+            };
+            let values = features.map(|f| f.to_string()).join(",");
+            text += &format!("{result},{phase},{values}\n");
+        }
+        text
+    });
+    print!("{}", games.concat());
+    Ok(())
+}
+
+fn run() -> Result<bool, String> {
+    let mut argv = std::env::args().skip(1);
+    let command = argv.next().unwrap_or_default();
+    let args = parse(argv)?;
+    match (command.as_str(), args.names.as_slice()) {
+        ("match", [a, b]) => tournament(&args, &[(a.clone(), b.clone())]),
+        ("levels", []) => {
+            let ladder: Vec<_> = Level::ALL
+                .windows(2)
+                .map(|w| (w[1].name().to_owned(), w[0].name().to_owned()))
+                .collect();
+            tournament(&args, &ladder)
+        }
+        ("bench", _) => bench(&args).map(|()| true),
+        ("dump", _) => dump(&args).map(|()| true),
+        _ => Err(format!("{USAGE}\n\n{}", engine::HELP)),
+    }
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => {
+            eprintln!("an engine made an illegal move or a game did not finish");
+            ExitCode::FAILURE
+        }
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::from(2)
+        }
+    }
+}

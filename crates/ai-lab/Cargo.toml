@@ -1,0 +1,13 @@
+[package]
+name = "ai-lab"
+description = "Tournaments and benchmarks for the ZeroLuck AI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+game-core.workspace = true
+ai-core.workspace = true
+morris.workspace = true

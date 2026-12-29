@@ -1,6 +1,6 @@
 //! Browser bindings. Games are chosen by id, so JavaScript sees one API.
 
-use ai_core::{Evaluate, Limits, Table, search};
+use ai_core::{Evaluate, Level, Limits, Report, Table, search, search_with};
 use game_core::{Game, Outcome, Player};
 use morris::Morris;
 use wasm_bindgen::prelude::*;
@@ -39,6 +39,7 @@ trait Session {
     fn hash(&self) -> u64;
     fn view(&self) -> Vec<u8>;
     fn think(&self, limits: Limits, ms: f64, table: &mut Table) -> SearchResult;
+    fn play(&self, level: Level, time_scale: f64, table: &mut Table) -> SearchResult;
 }
 
 impl<G: Evaluate + View> Session for G {
@@ -71,14 +72,31 @@ impl<G: Evaluate + View> Session for G {
     fn think(&self, limits: Limits, ms: f64, table: &mut Table) -> SearchResult {
         let end = now() + ms;
         let r = search(self, limits, table, &mut || now() >= end);
-        SearchResult {
-            best: r.best.map(G::encode_move),
-            score: r.score,
-            depth: r.depth,
-            nodes: r.nodes as f64,
-            pv: r.pv.into_iter().map(G::encode_move).collect(),
-        }
+        result::<G>(r)
     }
+    fn play(&self, level: Level, time_scale: f64, table: &mut Table) -> SearchResult {
+        let profile = level.profile();
+        let budget = profile.budget.scaled(time_scale);
+        let start = now();
+        let mut stop = |at| budget.expired(at, now() - start);
+        result::<G>(search_with(self, &profile.settings(), table, &mut stop))
+    }
+}
+
+fn result<G: Game>(r: Report<G::Move>) -> SearchResult {
+    SearchResult {
+        best: r.best.map(G::encode_move),
+        score: r.score,
+        depth: r.depth,
+        nodes: r.nodes as f64,
+        pv: r.pv.into_iter().map(G::encode_move).collect(),
+    }
+}
+
+/// Names accepted by [`Engine::search_level`], weakest first.
+#[wasm_bindgen(js_name = aiLevels)]
+pub fn ai_levels() -> Vec<String> {
+    Level::ALL.map(|l| l.name().to_owned()).to_vec()
 }
 
 #[wasm_bindgen]
@@ -190,5 +208,23 @@ impl Engine {
             ms,
             table,
         )
+    }
+
+    /// Chooses an action the way a named level plays. `timeScale` multiplies the
+    /// thinking time: 1 if omitted, less to save battery (0.01 to 4).
+    /// Blocks its thread: call it from a Web Worker.
+    #[wasm_bindgen(js_name = searchLevel)]
+    pub fn search_level(
+        &mut self,
+        level: &str,
+        time_scale: Option<f64>,
+    ) -> Result<SearchResult, JsError> {
+        let level = Level::from_name(level).ok_or_else(|| JsError::new("unknown level"))?;
+        let bits = level.profile().table_bits;
+        if self.table.as_ref().is_none_or(|t| t.bits() < bits) {
+            self.table = Some(Table::new(bits));
+        }
+        let table = self.table.get_or_insert_with(|| Table::new(bits));
+        Ok(self.session.play(level, time_scale.unwrap_or(1.0), table))
     }
 }
