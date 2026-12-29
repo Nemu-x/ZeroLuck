@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@zeroluck/ai-worker": "workspace:*",
+    "@zeroluck/board-morris-3d": "workspace:*",
     "@zeroluck/engine": "workspace:*",
     "@zeroluck/localization": "workspace:*",
     "@zeroluck/storage": "workspace:*",

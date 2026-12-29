@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Nine Men's Morris in 3D</title>
+    <style>
+      html, body, #root { height: 100%; margin: 0; background: #070a11; }
+      nav { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; justify-content: center; }
+      nav button, nav select { font: 13px system-ui; color: #cfe; background: #111a24cc; border: 1px solid #2a3a48; border-radius: 6px; padding: 6px 10px; }
+      nav [aria-pressed='true'] { border-color: #63e6b3; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>
