@@ -23,6 +23,8 @@ export function inviteUrl(page: string, invite: Invite, route = ''): string {
 
 /** Accepts a whole link or just `location.hash`. Returns null if it is not an invite. */
 export function parseInvite(link: string): Invite | null {
-  const [, roomId, secret] = /#(?:.*\/)?([\w-]{22})\/([\w-]{43})$/.exec(link) ?? [];
-  return roomId && secret ? { roomId, secret } : null;
+  const hash = link.lastIndexOf('#');
+  if (hash < 0) return null;
+  const [roomId = '', secret = ''] = link.slice(hash + 1).split('/').slice(-2);
+  return /^[\w-]{22}$/.test(roomId) && /^[\w-]{43}$/.test(secret) ? { roomId, secret } : null;
 }
