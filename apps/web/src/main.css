@@ -443,6 +443,10 @@ html:has(.update) { scroll-padding-bottom: 140px; }
   .segments:has(> :nth-child(3):last-child) .side-choice { flex-direction: column; gap: 4px; }
   .segments:has(> :nth-child(4):last-child) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
 }
+@media (max-width: 399px) {
+  /* With a wide font the header would not fit beside the back button. */
+  .header:has(> .icon-button) .brand span { display: none; }
+}
 @media (max-width: 359px) {
   .header .brand span { display: none; }
   .segments:has(> :nth-child(3):last-child) .segment { font-size: 0.9rem; }

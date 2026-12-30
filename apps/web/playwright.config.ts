@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import { ORIGIN, PORT, visitor } from './e2e/origin';
 
+/** The machines of the CI have neither a graphics card nor a way to look up the hidden names of local addresses. */
+const firefoxUserPrefs = { 'webgl.force-enabled': true, 'media.peerconnection.ice.obfuscate_host_addresses': false };
+
 /** Runs against the production build: `pnpm build` first. */
 export default defineConfig({
   testDir: 'e2e',
@@ -21,7 +24,7 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
     // Playwright can only control service workers in Chromium, which pwa.e2e.ts is all about.
-    { name: 'firefox', use: devices['Desktop Firefox'], testIgnore: 'pwa.e2e.ts' },
+    { name: 'firefox', testIgnore: 'pwa.e2e.ts', use: { ...devices['Desktop Firefox'], launchOptions: { firefoxUserPrefs } } },
     { name: 'webkit', use: devices['Desktop Safari'], testIgnore: 'pwa.e2e.ts' },
   ],
   webServer: {

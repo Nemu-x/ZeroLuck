@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { point, savedMoves, start } from './helpers';
+import { needs3D, point, savedMoves, start } from './helpers';
 import { visitor } from './origin';
 import { test } from './test';
 
@@ -45,7 +45,8 @@ for (const [name, viewport, still] of [
   test.describe(name, () => {
     test.use({ viewport, storageState: visitor({ board: 'low', reduceMotion: still }) });
 
-    test('the 3D board takes presses and gives way to the keyboard', async ({ page }) => {
+    test('the 3D board takes presses and gives way to the keyboard', async ({ page, browserName }) => {
+      await needs3D(page, browserName);
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await start(page, [/One device/]);
@@ -76,7 +77,8 @@ for (const [name, viewport, still] of [
     });
 
     for (const game of ['bagh-chal', 'gomoku', 'twelve-mens-morris', 'hex', 'fanorona'] as const) {
-      test(`the 3D board of ${game} takes a press`, async ({ page }) => {
+      test(`the 3D board of ${game} takes a press`, async ({ page, browserName }) => {
+        await needs3D(page, browserName);
         const errors: string[] = [];
         page.on('pageerror', (e) => errors.push(e.message));
         await start(page, [/One device/], game);

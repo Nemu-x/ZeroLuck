@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
-import { GAME_IDS, type GameId, HEX_SWAP, newEngine, point, press, savedMoves, selfPlay, start } from './helpers';
+import { GAME_IDS, type GameId, HEX_SWAP, newEngine, noOverflow, point, press, savedMoves, selfPlay, start } from './helpers';
 import { heading, invite, join, Lab, playOn } from './lab';
 import { ORIGIN, visitor } from './origin';
 import { test } from './test';
@@ -428,6 +428,7 @@ test.describe('with a finger on a small phone', () => {
     test(`Hex: a tap aims on ${size.source.slice(1)}, also at the stone to swap`, async ({ page }) => {
       await page.goto('/#/hex');
       await expect(page.getByRole('radio', { name: /^9 × 9/ })).toBeChecked();
+      await noOverflow(page);
       await start(page, [/^One device/, size], 'hex');
       const still = async (name: string, title: string) => {
         const before = await point(page, name).boundingBox();
