@@ -49,8 +49,8 @@ export interface GameRecord {
 
 /** The version a record has to have, from what is in it. */
 export const versioned = (record: Omit<GameRecord, 'v'>): GameRecord => ({
-  v: record.clock || record.opening ? RECORD_VERSION : 1,
   ...record,
+  v: record.clock || record.opening ? RECORD_VERSION : 1,
 });
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;

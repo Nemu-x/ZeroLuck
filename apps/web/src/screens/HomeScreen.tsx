@@ -1,17 +1,17 @@
 import { useI18n } from '../app/i18n';
 import { gameName, opponentLabel } from '../app/labels';
 import { href } from '../app/router';
-import { useLibrary, useRooms } from '../app/services';
+import { isWatched, useLibrary, useRooms } from '../app/services';
 import { GAMES } from '../games';
 import { GameArt } from '../ui/GameArt';
 import { GameThumb } from '../ui/GameThumb';
 import { Icon } from '../ui/icons';
 import { Page } from '../ui/Page';
 
-/** The game played last, on this device or online, if it is not over. */
+/** The game played last, on this device or online, if it is not over. Not one that was only watched. */
 function Resume() {
   const { t, locale } = useI18n();
-  const saved = useLibrary()?.games.find((g) => !g.result);
+  const saved = useLibrary()?.games.find((g) => !g.result && !isWatched(g.seats));
   const room = useRooms().find((r) => r.game && !r.game.result);
   const online = room?.game && room.updatedAt > (saved?.updatedAt ?? 0) ? room.game : null;
   const last = online ?? saved;

@@ -5,13 +5,15 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { type GameContextValue, useGame } from '../app/game';
 import { opponentLabel, resultReason, resultTitle, sideName } from '../app/labels';
 import { href, navigate } from '../app/router';
-import { computerIn, createGame, store } from '../app/services';
-import { useReducedMotion, useSettings } from '../app/settings';
+import { computerIn, createGame, isWatched, store } from '../app/services';
+import { updateSettings, useReducedMotion, useSettings } from '../app/settings';
 import { playSound } from '../app/sound';
 import { cardOf } from '../games';
 import { GameController, type GameState } from '../play/controller';
 import { selectedOf, targetsOf } from '../play/hand';
+import { MAX_SEED } from '../play/opening';
 import { BoardStage } from '../ui/BoardStage';
+import { ClockVoice } from '../ui/clock';
 import { Confirm, IconButton, type Question } from '../ui/controls';
 import { Mark } from '../ui/icons';
 import { Message, Page } from '../ui/Page';
@@ -27,6 +29,7 @@ import {
   Seat,
   ViewButtons,
 } from '../ui/table';
+import { WATCH_PACE_MS, WatchControls } from '../ui/WatchControls';
 
 const NOTHING: ReadonlySet<number> = new Set();
 const COMPUTER_PACE_MS = 650;
@@ -71,7 +74,7 @@ function SavedGame({ record }: { record: GameRecord }) {
       thinker: new AiClient(),
       save: (next) => void store.save(next),
       onEvent: playSound,
-      pace: COMPUTER_PACE_MS,
+      pace: isWatched(record.seats) ? WATCH_PACE_MS : COMPUTER_PACE_MS,
     }),
   );
   if (controller) return <Table controller={controller} />;
@@ -94,10 +97,14 @@ function SavedGame({ record }: { record: GameRecord }) {
 /** What the person should know now, in a headline and a line below it. */
 function promptOf(context: GameContextValue, state: GameState): Prompt {
   const { t } = context;
-  const { record, thinking, computerFailed } = state;
+  const { record, thinking, computerFailed, paused } = state;
   const { result } = record;
-  if (result) return { title: resultTitle(t, record, result), text: resultReason(t, result) };
+  if (result) return { title: resultTitle(t, record, result), text: resultReason(t, record, result) };
   if (computerFailed) return { title: t('turn.failed'), text: '' };
+  const text = record.opening ? t('watch.number', { number: record.opening.seed }) : '';
+  if (paused) return { title: t('clock.paused'), text };
+  // Two computers think all the time, so that is not worth a headline.
+  if (isWatched(record.seats)) return { title: sayMover(t, state.positions.at(-1)?.player ?? 0), text };
   if (thinking) return { title: t('turn.thinking'), text: '' };
   return movePrompt(context, state);
 }
@@ -116,8 +123,16 @@ function Table({ controller }: { controller: GameController }) {
   const [cursor, setCursor] = useState<number | null>(null);
 
   useEffect(() => {
+    const look = () => controller.setHidden(document.visibilityState === 'hidden');
     controller.start();
-    return controller.stop;
+    look();
+    document.addEventListener('visibilitychange', look);
+    addEventListener('pagehide', controller.keep);
+    return () => {
+      document.removeEventListener('visibilitychange', look);
+      removeEventListener('pagehide', controller.keep);
+      controller.stop();
+    };
   }, [controller]);
 
   const { record, plies, positions, hand } = state;
@@ -126,22 +141,32 @@ function Table({ controller }: { controller: GameController }) {
   const position = positions[shown] as (typeof positions)[number];
   const atEnd = shown === plies.length;
   const prompt = promptOf(context, state);
-  const computer = computerIn(record.seats);
+  const watched = isWatched(record.seats);
+  const computer = watched ? null : computerIn(record.seats);
 
   // The person sits at the bottom; at a shared board the first side does, unless turned.
   const person: Side = computer && record.seats[1].kind === 'human' ? 1 : 0;
   const bottom: Side = computer ? person : flipped ? 1 : 0;
   const top: Side = bottom === 0 ? 1 : 0;
 
-  const restart = async () => {
-    const { variant, seats } = record;
-    if (!result) await store.remove(record.id);
-    navigate(href.game(game.id, await createGame(game, { variant, seats })), !result);
+  const restart = async (seed = record.opening?.seed) => {
+    const { variant, seats, clock } = record;
+    if (!result) {
+      controller.discard();
+      await store.remove(record.id);
+    }
+    const setup = { variant, seats, control: clock?.control ?? null, ...(seed === undefined ? {} : { seed }) };
+    navigate(href.game(game.id, await createGame(game, setup)), !result);
+  };
+  const next = () => {
+    const seed = ((record.opening?.seed ?? 0) % MAX_SEED) + 1;
+    updateSettings({ watched: seed });
+    void restart(seed);
   };
 
   const spoken = [
     ...sayLastTurn(context, state),
-    computer || result ? '' : sayMover(t, position.player),
+    computer || watched || result ? '' : sayMover(t, position.player),
     prompt.title,
     hand.notice || result ? prompt.text : '',
   ];
@@ -174,9 +199,17 @@ function Table({ controller }: { controller: GameController }) {
         <Seat state={state} side={top} shown={shown} />
       </div>
       <section className="prompt" aria-label={prompt.title}>
-        <h2 className={state.thinking ? 'thinking' : ''}>{prompt.title}</h2>
+        <h2 className={state.thinking && !state.paused ? 'thinking' : ''}>{prompt.title}</h2>
         <p className={hand.notice ? 'notice' : ''}>{prompt.text}</p>
         <MoveButtons state={state} input={controller} />
+        {watched && !result && <WatchControls controller={controller} paused={state.paused} />}
+        {state.paused && !watched && (
+          <div className="row">
+            <button type="button" className="button primary" onClick={controller.resume}>
+              {t('clock.resume')}
+            </button>
+          </div>
+        )}
         {state.computerFailed && (
           <button type="button" className="button primary" onClick={controller.start}>
             {t('turn.retry')}
@@ -187,8 +220,12 @@ function Table({ controller }: { controller: GameController }) {
             <Replay state={state} shown={shown} onShow={setCursor} />
             <div className="row">
               {!online && (
-                <button type="button" className="button primary" onClick={() => void restart()}>
-                  {t('result.rematch')}
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={() => (watched ? next() : void restart())}
+                >
+                  {t(watched ? 'watch.next' : 'result.rematch')}
                 </button>
               )}
               <a className={online ? 'button primary' : 'button'} href={href.setup(game.id)}>
@@ -213,6 +250,13 @@ function Table({ controller }: { controller: GameController }) {
           aria-pressed={flipped}
           onClick={() => setFlipped(!flipped)}
         />
+        {!result && state.clock && (
+          <IconButton
+            icon={state.paused ? 'play' : 'pause'}
+            label={t(state.paused ? 'clock.resume' : 'clock.pause')}
+            onClick={state.paused ? controller.resume : controller.pause}
+          />
+        )}
         {!result && (
           <>
             <IconButton
@@ -220,7 +264,7 @@ function Table({ controller }: { controller: GameController }) {
               showLabel
               label={t('game.restart')}
               onClick={() =>
-                plies.length === 0
+                plies.length === 0 || watched
                   ? void restart()
                   : setQuestion({
                       title: t('game.restart.ask'),
@@ -230,27 +274,30 @@ function Table({ controller }: { controller: GameController }) {
                     })
               }
             />
-            <IconButton
-              icon="resign"
-              showLabel
-              label={t('game.resign')}
-              onClick={() =>
-                setQuestion({
-                  title: t('game.resign.ask'),
-                  text: computer
-                    ? t('game.resign.text')
-                    : t('game.resign.shared', { side: sideName(t, position.player) }),
-                  action: t('game.resign'),
-                  run: controller.resign,
-                })
-              }
-            />
+            {!watched && (
+              <IconButton
+                icon="resign"
+                showLabel
+                label={t('game.resign')}
+                onClick={() =>
+                  setQuestion({
+                    title: t('game.resign.ask'),
+                    text: computer
+                      ? t('game.resign.text')
+                      : t('game.resign.shared', { side: sideName(t, position.player) }),
+                    action: t('game.resign'),
+                    run: controller.resign,
+                  })
+                }
+              />
+            )}
           </>
         )}
       </div>
       <p className="sr-only" role="status">
         {spoken.filter(Boolean).join(' ')}
       </p>
+      <ClockVoice state={state} />
       <Confirm question={question} onClose={() => setQuestion(null)} />
     </div>
   );

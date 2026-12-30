@@ -1,10 +1,12 @@
-import type { GameRecord, Seat } from '@zeroluck/storage';
+import { budgetOf } from '@zeroluck/ai-worker';
+import { type ClockView, GameClock } from '@zeroluck/clock';
+import { type GameRecord, type Seat, versioned } from '@zeroluck/storage';
 import type { Game, Sound } from './definition';
 import { EMPTY_HAND, freshHand, type Hand, tap } from './hand';
 import { rebuild, type Timeline } from './timeline';
 
 export interface Thinker {
-  think(game: string, state: Uint8Array, level: 1 | 2 | 3 | 4 | 5): Promise<number>;
+  think(game: string, state: Uint8Array, level: 1 | 2 | 3 | 4 | 5, timeScale?: number): Promise<number>;
   cancel(): void;
   dispose(): void;
 }
@@ -19,6 +21,8 @@ export interface TableState {
   readonly hand: Hand;
   /** The person at this device may act now. */
   readonly canAct: boolean;
+  /** Null without a time control. */
+  readonly clock: ClockView | null;
 }
 
 /** How a table is played, on this device or online. */
@@ -34,13 +38,21 @@ export interface GameDeps {
   readonly save: (record: GameRecord) => void;
   readonly onEvent?: (event: GameEvent) => void;
   readonly now?: () => number;
+  /** Milliseconds that only ever grow. Clocks go by them, not by the time of day. */
+  readonly ticks?: () => number;
   /** Shortest time a computer move takes, so that it can be followed. */
   readonly pace?: number;
 }
 
+/** A page that crashes gives back no more thinking time than this. */
+const AUTOSAVE_MS = 10_000;
+const STEP_PACE_MS = 250;
+
 export interface GameState extends TableState {
   readonly thinking: boolean;
   readonly computerFailed: boolean;
+  /** Stopped by the person until they go on. */
+  readonly paused: boolean;
 }
 
 /** One game on this device. Knows nothing about React or the DOM. */
@@ -53,6 +65,17 @@ export class GameController implements TableInput {
   #hand: Hand;
   #thinking = false;
   #failed = false;
+  readonly #clock: GameClock | null;
+  #alarm: ReturnType<typeof setTimeout> | undefined;
+  /** The table is on the page. */
+  #open = false;
+  /** The page is out of sight. */
+  #hidden = false;
+  #paused = false;
+  #discarded = false;
+  /** Plays one move although the game is paused. */
+  #stepping = false;
+  #pace: number;
   /** Grows with every change, so an answer to an old question is recognisable. */
   #epoch = 0;
   #state: GameState;
@@ -62,7 +85,11 @@ export class GameController implements TableInput {
     this.#record = record;
     this.#timeline = timeline;
     this.#deps = deps;
+    this.#pace = deps.pace ?? 0;
     this.#hand = freshHand(game, timeline.current);
+    const { clock } = record;
+    const line = { movers: timeline.plies.map((ply) => ply.player), next: timeline.current.player };
+    this.#clock = clock ? new GameClock(clock.control, line, clock) : null;
     this.#state = this.#snapshot();
   }
 
@@ -78,19 +105,70 @@ export class GameController implements TableInput {
   };
   readonly getState = (): GameState => this.#state;
 
-  /** Lets the computer move if it is its turn. Call when the game is shown. */
+  /** Two computers play and the person watches. */
+  get watched(): boolean {
+    return this.#record.seats.every((s) => s.kind === 'computer');
+  }
+
+  /** Lets the computer move if it is its turn, and time pass. Call when the game is shown. */
   readonly start = (): void => {
     this.#failed = false;
-    this.#askComputer();
-    this.#emit();
+    this.#open = true;
+    this.#wake();
   };
 
-  /** Call when the game is left. `start` resumes it. */
+  /** Call when the game is left. `start` resumes it, with the clocks as they were. */
   readonly stop = (): void => {
-    this.#epoch++;
-    this.#thinking = false;
-    this.#deps.thinker.dispose();
-    this.#emit();
+    this.#open = false;
+    this.#rest();
+  };
+
+  readonly pause = (): void => {
+    if (this.#record.result) return;
+    this.#paused = true;
+    this.#rest();
+  };
+
+  readonly resume = (): void => {
+    this.#paused = false;
+    this.#wake();
+  };
+
+  /** Lets the computer make one move and pauses. */
+  readonly step = (): void => {
+    if (this.#record.result) return;
+    this.#paused = this.#stepping = true;
+    if (!this.#thinking) this.#wake();
+    else this.#emit();
+  };
+
+  /** Shortest time of the next computer moves. */
+  readonly setPace = (pace: number): void => {
+    this.#pace = pace;
+  };
+
+  /**
+   * Tell it whether the page can be seen. A game with a clock, and one that is only
+   * watched, stand still while it cannot.
+   */
+  readonly setHidden = (hidden: boolean): void => {
+    if (hidden === this.#hidden || !(this.#clock || this.watched)) return;
+    this.#hidden = hidden;
+    if (hidden) this.#rest();
+    else this.#wake();
+  };
+
+  /** Saves how much time is left. */
+  readonly keep = (): void => {
+    if (!this.#clock || this.#discarded || this.#record.result) return;
+    this.#record = this.#timed(this.#record);
+    this.#deps.save(this.#record);
+  };
+
+  /** Leaves for good: nothing is saved after this. */
+  readonly discard = (): void => {
+    this.#discarded = true;
+    this.stop();
   };
 
   readonly press = (point: number, aim = false): void => {
@@ -112,6 +190,7 @@ export class GameController implements TableInput {
   readonly resign = (): void => {
     if (this.#record.result) return;
     const person = this.#record.seats.findIndex((s) => s.kind === 'human');
+    if (person < 0) return;
     const shared = this.#record.seats.every((s) => s.kind === 'human');
     const loser = shared ? this.#timeline.current.player : person;
     this.#deps.thinker.cancel();
@@ -125,24 +204,80 @@ export class GameController implements TableInput {
   }
 
   #canAct(): boolean {
-    return !this.#record.result && this.#seat().kind === 'human';
+    return !this.#record.result && !this.#paused && this.#seat().kind === 'human';
+  }
+
+  /** Nothing stands in the way of the next move. */
+  #live(): boolean {
+    return this.#open && !this.#hidden && (!this.#paused || this.#stepping) && !this.#record.result;
+  }
+
+  #wake(): void {
+    if (this.#live()) {
+      this.#clock?.run(this.#ticks());
+      this.#watchTime();
+      this.#askComputer();
+    }
+    this.#emit();
+  }
+
+  #rest(): void {
+    this.#epoch++;
+    this.#thinking = this.#stepping = false;
+    this.#deps.thinker.dispose();
+    clearTimeout(this.#alarm);
+    this.#clock?.pause(this.#ticks());
+    this.keep();
+    this.#emit();
+  }
+
+  /** Ends the game if the time of the player on move is up. */
+  #timeIsUp(): boolean {
+    if (this.#record.result || !this.#clock || this.#clock.overrun(this.#ticks()) === null) return false;
+    this.#deps.thinker.cancel();
+    this.#thinking = false;
+    this.#finish({ winner: this.#timeline.current.player === 0 ? 1 : 0, reason: 'time' });
+    this.#emit();
+    return true;
+  }
+
+  /** The timer only wakes the game up. How much time has passed is for the clock to say. */
+  #watchTime(): void {
+    clearTimeout(this.#alarm);
+    const side = this.#clock?.running ?? null;
+    if (!this.#clock || side === null) return;
+    const left = this.#clock.left(this.#ticks())[side];
+    this.#alarm = setTimeout(() => {
+      if (this.#timeIsUp()) return;
+      this.keep();
+      this.#watchTime();
+    }, Math.min(left + 1, AUTOSAVE_MS));
+  }
+
+  /** The record with the clocks as they are now. */
+  #timed(record: GameRecord): GameRecord {
+    return this.#clock ? versioned({ ...record, clock: this.#clock.save(this.#ticks()) }) : record;
   }
 
   #play(code: number): boolean {
+    if (this.#timeIsUp()) return true;
     if (!this.#timeline.play(code)) return false;
     this.#epoch++;
+    this.#stepping = false;
     const { current } = this.#timeline;
     this.#hand = freshHand(this.game, current);
-    this.#record = {
+    this.#clock?.act(this.#ticks(), current.player, current.result !== null);
+    this.#watchTime();
+    this.#record = this.#timed({
       ...this.#record,
       moves: [...this.#record.moves, code],
       updatedAt: this.#now(),
-    };
+    });
     this.#deps.onEvent?.(this.game.sound(current));
     if (current.result) this.#finish(current.result);
     else {
       this.#deps.save(this.#record);
-      this.#askComputer();
+      if (this.#live()) this.#askComputer();
     }
     this.#emit();
     return true;
@@ -151,11 +286,15 @@ export class GameController implements TableInput {
   #finish(result: NonNullable<GameRecord['result']>): void {
     this.#epoch++;
     this.#hand = EMPTY_HAND;
-    this.#failed = false;
-    this.#record = { ...this.#record, result, updatedAt: this.#now() };
+    this.#failed = this.#paused = false;
+    clearTimeout(this.#alarm);
+    this.#clock?.pause(this.#ticks());
+    this.#record = this.#timed({ ...this.#record, result, updatedAt: this.#now() });
     this.#deps.save(this.#record);
+    // The worker and its memory are not needed any more.
+    this.#deps.thinker.dispose();
     const winner = result.winner === null ? null : this.#record.seats[result.winner];
-    this.#deps.onEvent?.(!winner ? 'drawn' : winner.kind === 'human' ? 'won' : 'lost');
+    this.#deps.onEvent?.(!winner ? 'drawn' : winner.kind === 'human' || this.watched ? 'won' : 'lost');
   }
 
   #askComputer(): void {
@@ -163,8 +302,14 @@ export class GameController implements TableInput {
     if (this.#record.result || seat.kind !== 'computer') return;
     const epoch = ++this.#epoch;
     this.#thinking = true;
-    const pause = new Promise((done) => setTimeout(done, this.#deps.pace ?? 0));
-    const answer = this.#deps.thinker.think(this.game.id, this.#timeline.serialize(), seat.level);
+    // Whoever asked for a single move wants to see it now.
+    const pace = this.#stepping ? Math.min(this.#pace, STEP_PACE_MS) : this.#pace;
+    // With a clock running, the pause and the search both cost the computer time.
+    const timed = this.#clock?.running == null ? null : this.#clock;
+    const left = timed?.left(this.#ticks())[this.#timeline.current.player] ?? 0;
+    const budget = timed && budgetOf(seat.level, left, timed.control.increment * 1000);
+    const pause = new Promise((done) => setTimeout(done, Math.min(pace, budget?.spend ?? Infinity)));
+    const answer = this.#deps.thinker.think(this.game.id, this.#timeline.serialize(), seat.level, budget?.scale);
     Promise.all([answer, pause]).then(
       ([code]) => {
         if (epoch !== this.#epoch) return;
@@ -183,6 +328,10 @@ export class GameController implements TableInput {
     this.#emit();
   }
 
+  #ticks(): number {
+    return (this.#deps.ticks ?? (() => performance.now()))();
+  }
+
   #now(): number {
     return (this.#deps.now ?? Date.now)();
   }
@@ -194,6 +343,8 @@ export class GameController implements TableInput {
       positions: this.#timeline.positions,
       hand: this.#hand,
       canAct: this.#canAct(),
+      clock: this.#clock?.view(this.#ticks()) ?? null,
+      paused: this.#paused,
       thinking: this.#thinking,
       computerFailed: this.#failed,
     };

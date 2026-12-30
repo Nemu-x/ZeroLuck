@@ -22,6 +22,8 @@ const PATHS = {
   last: <path d="M6 6l7 6-7 6M17 6v12" />,
   play: <path d="M8 5.5l10 6.5-10 6.5z" />,
   pause: <path d="M9 6v12M15 6v12" />,
+  step: <path d="M7 6l8 6-8 6zM18 6v12" />,
+  hourglass: <path d="M7 4h10M7 20h10M8 4c0 5 8 6 8 16M16 4c0 5-8 6-8 16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   games: (
     <>

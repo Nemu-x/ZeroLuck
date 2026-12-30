@@ -2,9 +2,9 @@ import { computeStats, type GameRecord, gamesIn, type Room, sum, type Tally } fr
 import { type ReactNode, Suspense, useState } from 'react';
 import { useGame } from '../app/game';
 import { useI18n } from '../app/i18n';
-import { gameName, opponentLabel, resultTitle, sideName } from '../app/labels';
+import { controlLabel, gameName, opponentLabel, resultTitle, sideName } from '../app/labels';
 import { href } from '../app/router';
-import { rooms, store, useLibrary, useRooms } from '../app/services';
+import { isWatched, rooms, store, useLibrary, useRooms } from '../app/services';
 import { cardOf, GAMES } from '../games';
 import { Confirm, IconButton, type Question } from '../ui/controls';
 import { Fallback } from '../ui/Fallback';
@@ -77,6 +77,7 @@ function GameList({
                 <strong>{entry.title}</strong>
                 <small>
                   {gameName(entry.game.game, locale)} · {opponentLabel(t, entry.game)}
+                  {entry.game.clock && ` · ${controlLabel(entry.game.clock.control)}`}
                 </small>
                 <small>
                   {date.format(entry.game.updatedAt)} · {t('result.moves', { count: entry.game.moves.length })}
@@ -199,7 +200,7 @@ export function GamesScreen() {
   const ask = ({ game, remove }: Entry) =>
     setQuestion({
       title: t('games.delete.ask'),
-      text: game.result ? t('games.delete.text') : t('game.restart.text'),
+      text: game.result && !isWatched(game.seats) ? t('games.delete.text') : t('game.restart.text'),
       action: t('game.delete'),
       run: remove,
     });

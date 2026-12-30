@@ -1,6 +1,7 @@
+import { parseControl } from '@zeroluck/clock';
 import { Engine } from '@zeroluck/engine';
 import { MatchSession, type MatchState, type Transport } from '@zeroluck/network';
-import type { GameRecord, GameResult, Room, RoomStore } from '@zeroluck/storage';
+import { type GameRecord, type GameResult, type Room, type RoomStore, versioned } from '@zeroluck/storage';
 import type { GameEvent, TableInput, TableState } from '../play/controller';
 import type { Game } from '../play/definition';
 import { EMPTY_HAND, freshHand, type Hand, tap } from '../play/hand';
@@ -67,7 +68,7 @@ export class OnlineGame implements TableInput {
     const session = room.session
       ? MatchSession.restore(options, room.session)
       : room.hosting
-        ? MatchSession.host({ ...options, ...room.hosting })
+        ? MatchSession.host({ ...options, ...room.hosting, clock: parseControl(room.hosting.clock) })
         : MatchSession.join(options);
     return new OnlineGame(game, room, session, deps);
   }
@@ -112,6 +113,13 @@ export class OnlineGame implements TableInput {
     if (this.#state.table?.canAct) this.#session.play(code);
   };
 
+  /** Saves how much time is left. Call when the page may be about to go. */
+  readonly keep = (): void => {
+    if (this.#stopped || !this.#room.session) return;
+    this.#room = { ...this.#room, session: this.#session.export() };
+    this.#deps.rooms.save(this.#room);
+  };
+
   readonly resign = (): boolean => this.#session.resign();
   readonly offerDraw = (): boolean => this.#session.offerDraw();
   readonly requestUndo = (): boolean => this.#session.requestUndo();
@@ -136,8 +144,7 @@ export class OnlineGame implements TableInput {
         round: match.round,
         archived: false,
         updatedAt: now,
-        game: {
-          v: 1,
+        game: versioned({
           id: this.#deps.newId(),
           game: this.#game.id,
           rules: this.#game.ruleset,
@@ -147,7 +154,7 @@ export class OnlineGame implements TableInput {
           result: null,
           startedAt: now,
           updatedAt: now,
-        },
+        }),
       };
     }
     let game = this.#room.game as GameRecord;
@@ -158,6 +165,10 @@ export class OnlineGame implements TableInput {
     const ended = result !== null && game.result === null;
     const moved = game.moves.length !== match.moves.length || game.moves.some((m, i) => m !== match.moves[i]);
     if (moved || ended) game = { ...game, moves: [...match.moves], result, updatedAt: now };
+    if (match.clock) {
+      const { control, lefts, left } = match.clock;
+      game = versioned({ ...game, clock: { control, lefts, left } });
+    }
     this.#room = { ...this.#room, game, updatedAt: game.updatedAt, session: this.#session.export() };
     this.#deps.rooms.save(this.#room);
     if (result && !this.#room.archived) void this.#archive(game);
@@ -218,6 +229,7 @@ export class OnlineGame implements TableInput {
           positions: timeline.positions,
           hand: this.#hand,
           canAct: match.myTurn,
+          clock: match.clock,
         },
     };
     for (const listener of this.#listeners) listener();
