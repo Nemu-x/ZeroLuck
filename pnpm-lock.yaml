@@ -56,6 +56,9 @@ importers:
       '@zeroluck/board-morris-3d':
         specifier: workspace:*
         version: link:../../packages/board-morris-3d
+      '@zeroluck/board-raumschach-3d':
+        specifier: workspace:*
+        version: link:../../packages/board-raumschach-3d
       '@zeroluck/clock':
         specifier: workspace:*
         version: link:../../packages/clock
@@ -376,6 +379,37 @@ importers:
       vite:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@24.19.5)
+
+  packages/board-raumschach-3d:
+    dependencies:
+      '@react-three/fiber':
+        specifier: ^9.8.2
+        version: 9.8.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)
+      '@zeroluck/board-kit-3d':
+        specifier: workspace:*
+        version: link:../board-kit-3d
+      '@zeroluck/engine':
+        specifier: workspace:*
+        version: link:../engine
+      three:
+        specifier: ^0.188.0
+        version: 0.188.0
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      '@types/three':
+        specifier: ^0.188.0
+        version: 0.188.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
 
   packages/clock: {}
 

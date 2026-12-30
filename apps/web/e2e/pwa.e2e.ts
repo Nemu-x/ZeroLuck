@@ -79,8 +79,8 @@ async function startGame(page: Page, game = 'morris', against = 'One device'): P
 }
 
 test('without internet: start, every 3D board, and a game against the computer', async ({ browser }) => {
-  // Seven scenes after each other, and the machines of the CI draw them without a graphics card.
-  test.setTimeout(240_000);
+  // Eight scenes after each other, and the machines of the CI draw them without a graphics card.
+  test.setTimeout(280_000);
   const visitor = await visit(browser, { board: 'low', reduceMotion: true });
   await settled(visitor);
   const sockets: string[] = [];

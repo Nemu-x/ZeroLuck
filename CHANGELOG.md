@@ -4,6 +4,10 @@ Notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/
 
 ## [Unreleased]
 
+### Added
+
+- Raumschach, chess on five levels, after Ferdinand Maack: a 3D and a flat board, a tutorial and five AI levels.
+
 ## [0.1.0] - 2026-12-30
 
 The first release. The website always shows the newest `main`.

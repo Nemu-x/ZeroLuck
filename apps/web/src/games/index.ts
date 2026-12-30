@@ -87,6 +87,16 @@ export const GAMES: readonly [Card, ...Card[]] = [
     Art: lazy(() => import('./hnefatafl/Art')),
     load: () => import('./hnefatafl'),
   },
+  {
+    id: 'raumschach',
+    name: { en: 'Raumschach', ru: 'Раумшах' },
+    tagline: {
+      en: 'Chess on five floors. The mate may come from above.',
+      ru: 'Шахматы в пять этажей. Мат может прийти сверху.',
+    },
+    Art: lazy(() => import('./raumschach/Art')),
+    load: () => import('./raumschach'),
+  },
 ];
 
 export const cardOf = (id: string): Card | undefined => GAMES.find((card) => card.id === id);

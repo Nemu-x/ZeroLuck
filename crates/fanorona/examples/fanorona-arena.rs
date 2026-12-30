@@ -1,7 +1,7 @@
 //! Paired matches between evaluation variants. Reproducible: no clock is used
 //! for decisions, only to report the cost of each side.
 //!
-//! `cargo run --release -p fanorona --example arena -- <a> <b> <nodes a> <nodes b> <pairs> [depth] [endgame]`
+//! `cargo run --release -p fanorona --example fanorona-arena -- <a> <b> <nodes a> <nodes b> <pairs> [depth] [endgame]`
 
 use ai_core::{Evaluate, Limits, Table, search};
 use fanorona::{Fanorona, Move, Undo, Weights, evaluate_with};

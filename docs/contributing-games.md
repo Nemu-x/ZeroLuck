@@ -37,7 +37,7 @@ Create `apps/web/src/games/<id>/`:
 | File | What it holds |
 | --- | --- |
 | `index.tsx` | The definition, made with `defineGame`. Every field is explained in `src/play/definition.ts` |
-| `points.ts` | `LAYOUT` and `POINT_NAMES`: where the points are and what the engine calls them |
+| `points.ts` | `LAYOUT` and `POINT_NAMES`: where the points are and what the engine calls them. A board that must not simply be turned upside down for the second player gives its `Layout` a third list of places |
 | `Board.tsx` | `Board` on top of `ui/FlatBoard`, `Diagram` for small pictures, `PieceIcon` |
 | `Art.tsx` | The picture in the library |
 | `texts.ts` | All words of the game in English and Russian |
@@ -52,6 +52,7 @@ Then add one card to `GAMES` in `apps/web/src/games/index.ts`. The name and tagl
 - `[to]` places a piece, `[from, to]` moves one.
 - If two legal moves share the same path, add another press that tells them apart, such as the piece to be captured. Boards receive all presses so far as `picked`.
 - A list in place of a point, as in `[from, to, [a, b]]`, accepts a press on any point of the list. Fanorona asks this way which of two groups a step takes.
+- `choices` in the definition names presses that lie beyond the board, with numbers no point has. They become buttons as soon as they are what is left to press. Raumschach asks this way what a pawn becomes: `[from, to, 200 + piece]`.
 - `[]` is a move without a place on the board, such as ending the turn. It becomes a button labelled with the text key that `button(move)` returns. A move that does have a place gets a button too if `button` returns a key for it. Use that for moves that are easy to miss, such as the swap in Hex.
 - `turnText` joins the notations of several actions into one line of the history.
 

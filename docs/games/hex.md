@@ -70,7 +70,7 @@ Speed in WebAssembly (Node.js, same desktop, one early position, 100,000 playout
 
 Against exhaustive search every proof was right and every won position stayed won: 674 positions on 3x3, 2,431 on 4x4 and 1,563 on 5x5 with 12 or more stones. All of them were proven within 300, 2,000 and 3,000 playouts.
 
-To repeat a match: `cargo run --release -p hex --example arena -- 11 100 10 mcts study=0`.
+To repeat a match: `cargo run --release -p hex --example hex-arena -- 11 100 10 mcts study=0`.
 
 ## Known gaps
 

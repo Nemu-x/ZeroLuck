@@ -171,6 +171,73 @@ test('Hnefatafl: the keyboard, the throne and what it says', async ({ page }) =>
   await expect(status).toContainText('Attackers move d1 to d3. Defenders to move');
 });
 
+test('Raumschach: a full game against the computer', async ({ page }) => {
+  await start(page, [/^Computer$/, /Novice/, /^White/], 'raumschach');
+  await playToTheEnd(page, 'raumschach', 0, 4);
+  await expect(heading(page, 'You win')).toBeVisible();
+  await expect(page.getByText('Checkmate').first()).toBeVisible();
+});
+
+test('Raumschach: the whole tutorial', async ({ page }) => {
+  await page.goto('/#/raumschach/learn/4');
+  await point(page, 'Cc3').click();
+  await point(page, 'Dc5').click();
+  await expect(page.getByText('Not quite. Try another move.')).toBeVisible();
+  await tutorial(page, 'raumschach', [
+    ['Ac3', 'Ec3'],
+    ['Bb2', 'Db4'],
+    ['Ba1', 'Dc3'],
+    ['Cc3', 'Ec4'],
+    ['Bc2', 'Cc3'],
+    ['Cc1', 'Ea1'],
+    ['Da5', 'Ea5', 'Queen'],
+    ['Aa4', 'Dd4'],
+  ]);
+});
+
+test('Raumschach: the keyboard, a pawn that turns back and what it becomes', async ({ page }) => {
+  await start(page, [/^One device/], 'raumschach');
+  const status = page.locator('p[role=status]');
+  await expect(point(page, 'Ac1')).toHaveAccessibleName('Ac1, white king');
+  await point(page, 'Ab1').focus();
+  await page.keyboard.press('Enter');
+  await expect(point(page, 'Ab1')).toHaveAccessibleName('Ab1, white knight, selected');
+  await point(page, 'Ac3').focus();
+  await expect(point(page, 'Ac3')).toHaveAccessibleName('Ac3, empty, available');
+  await page.keyboard.press('Space');
+  await expect(status).toContainText('White: knight Ab1 to Ac3. Black to move');
+
+  await page.goto('/#/raumschach/learn/7');
+  for (const name of ['Da5', 'Ea5']) await point(page, name).press('Enter');
+  const unicorn = page.getByRole('button', { name: 'Unicorn' });
+  await expect(unicorn).toBeVisible();
+  await point(page, 'Ea5').press('Enter');
+  await expect(unicorn).toHaveCount(0);
+  await expect(point(page, 'Da5')).toHaveAccessibleName('Da5, white pawn, selected');
+  await point(page, 'Ea5').press('Enter');
+  await unicorn.press('Enter');
+  await expect(point(page, 'Ea5')).toHaveAccessibleName('Ea5, white unicorn');
+});
+
+test('Raumschach: promotion in a game survives a refresh', async ({ page }) => {
+  test.setTimeout(150_000);
+  let moves: number[] = [];
+  for (const depth of [[2, 3], [1, 4], [2, 1], [1, 2]] as const) {
+    moves = (await selfPlay(depth, 'raumschach')).moves;
+    moves = moves.slice(0, moves.findIndex((code) => code >> 14 > 0) + 1);
+    if (moves.length > 0) break;
+  }
+  expect(moves.length).toBeGreaterThan(0);
+  await start(page, [/^One device/], 'raumschach');
+  for (const code of moves) await press(page, code, 'raumschach');
+  await expect(page.locator('p[role=status]')).toContainText(/becomes a (queen|rook|bishop|knight|unicorn)/);
+  await expect.poll(() => savedMoves(page)).toEqual(moves);
+  await page.reload();
+  const cell = (moves.at(-1) as number) >> 7 & 127;
+  const name = `${'ABCDE'[Math.floor(cell / 25)]}${'abcde'[cell % 5]}${(Math.floor(cell / 5) % 5) + 1}`;
+  await expect(point(page, name)).toHaveAccessibleName(/(queen|rook|bishop|knight|unicorn)/);
+});
+
 test('Twelve Men’s Morris: a full game against the computer', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -192,6 +259,7 @@ for (const [game, depth, titles] of [
   ['fanorona', [3, 1], ['White wins', 'Black wins']],
   ['twelve-mens-morris', [4, 2], ['Ivory wins', 'Graphite wins']],
   ['hnefatafl', [1, 3], ['The attackers win', 'The defenders win']],
+  ['raumschach', [1, 3], ['White wins', 'Black wins']],
 ] as const) {
   test(`${game}: a game on one device, a refresh and the replay`, async ({ page }) => {
     const { moves, outcome } = await selfPlay(depth, game);
@@ -252,8 +320,9 @@ async function tutorial(page: Page, game: GameId, lessons: readonly (readonly st
   for (const [i, names] of lessons.entries()) {
     await expect(page.getByText(`Lesson ${i + 1} of ${lessons.length}`)).toBeVisible();
     for (const name of names) {
-      await expect(page.locator('.point.target').first()).toBeAttached();
-      const target = name.length > 3 ? page.getByRole('button', { name }) : point(page, name);
+      const isButton = name.length > 3;
+      if (!isButton) await expect(page.locator('.point.target').first()).toBeAttached();
+      const target = isButton ? page.getByRole('button', { name }) : point(page, name);
       await expect(target).toBeVisible();
       await target.click();
     }
@@ -405,7 +474,7 @@ test('every game stands in the library and none loads before it is needed', asyn
   await page.goto('/');
   await expect(page.locator('.hero-board')).toHaveCount(GAME_IDS.length);
   await page.waitForLoadState('networkidle');
-  expect(scripts.filter((url) => /\/(morris|family|twelve-mens-morris|bagh-chal|gomoku|hex|fanorona|hnefatafl)-|wasm/.test(url))).toEqual([]);
+  expect(scripts.filter((url) => /\/(morris|family|twelve-mens-morris|bagh-chal|gomoku|hex|fanorona|hnefatafl|raumschach)-|wasm/.test(url))).toEqual([]);
   await page.getByRole('link', { name: 'Play Gomoku' }).click();
   await expect(page.getByRole('heading', { name: 'Gomoku' })).toBeVisible();
   expect(scripts.filter((url) => /\/(morris|family|twelve-mens-morris|bagh-chal)-/.test(url))).toEqual([]);

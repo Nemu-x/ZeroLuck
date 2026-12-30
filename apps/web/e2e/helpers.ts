@@ -39,6 +39,11 @@ const PRESSES = {
     const to = k < 10 ? name(others(file)[k] as number, rank) : name(file, others(rank)[k - 10] as number);
     return [name(file, rank), to];
   },
+  raumschach(code: number) {
+    const name = (p: number) =>
+      `${'ABCDE'[Math.floor(p / 25)]}${'abcde'[p % 5]}${(Math.floor(p / 5) % 5) + 1}`;
+    return [name(code & 127), name((code >> 7) & 127)];
+  },
   hex: (code: number) => (code === HEX_SWAP ? [] : [`${String.fromCharCode(97 + (code & 15))}${(code >> 4) + 1}`]),
 } as const;
 export type GameId = keyof typeof PRESSES;
@@ -49,6 +54,8 @@ const BUTTONS: Readonly<Record<string, RegExp>> = {
   fanorona: /^(End turn|Закончить ход)$/,
   hex: /^(Swap: take the stone|Забрать камень)$/,
 };
+/** What a pawn becomes, by the number in the move. */
+const BECOMES = [/^(Knight|Конь)$/, /^(Bishop|Слон)$/, /^(Unicorn|Единорог)$/, /^(Rook|Ладья)$/, /^(Queen|Ферзь)$/];
 /** Games whose setup page suggests another variant than the first, which the tests play. */
 export const VARIANTS: Readonly<Record<string, RegExp>> = { hex: /^7 × 7/ };
 
@@ -71,6 +78,9 @@ export async function press(page: Page, code: number, game: GameId = 'morris'): 
     // A step that would take men on both sides waits for a press on one of the groups.
     const group = page.getByRole('button', { name: code >> 12 === 1 ? /by approach|сближением/ : /by withdrawal|отходом/ });
     if ((await group.count()) > 0) await group.first().click();
+  }
+  if (game === 'raumschach' && code >> 14) {
+    await page.getByRole('button', { name: BECOMES[(code >> 14) - 2] as RegExp }).click();
   }
   if (names.length === 0) await page.getByRole('button', { name: BUTTONS[game] as RegExp }).click();
 }

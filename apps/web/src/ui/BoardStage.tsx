@@ -24,8 +24,11 @@ interface StageProps extends Omit<TableBoardProps<unknown, unknown>, 'onPoint'> 
  * Fills the space it is given. The 3D board is fetched on first use; the flat
  * one takes over if there is none, it loads slowly, fails, or loses the graphics context.
  */
-export function BoardStage({ flat = false, onPress, ...props }: StageProps) {
+export function BoardStage({ flat = false, onPress, ...given }: StageProps) {
   const { game } = useGame();
+  // Choices by name are not points of the board.
+  const targets = game.choices ? new Set([...given.targets].filter((point) => !game.choices?.[point])) : given.targets;
+  const props = { ...given, targets };
   const chosen = boardOf(useSettings());
   const style = useSaving() && chosen !== 'flat' ? 'low' : chosen;
   const theme = useRoom();

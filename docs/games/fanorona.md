@@ -97,7 +97,7 @@ Captures are mandatory, so a position with a capture on the board has no useful 
 evaluation plays captures out for up to two turns or 200 positions, in a fixed order, and scores
 the results. It uses no clock and stays within 20 000 points, far from the scores for a forced win.
 
-Measured with `cargo run --release -p fanorona --example arena`, from random openings with sides
+Measured with `cargo run --release -p fanorona --example fanorona-arena`, from random openings with sides
 swapped. Nodes per move were set so that both sides used about the same time.
 
 | Default against | Nodes | Won | Drawn | Lost |

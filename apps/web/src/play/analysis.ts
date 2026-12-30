@@ -94,7 +94,9 @@ const COARSE = 8;
 /** Null for a move without a place on the board, or one that is not possible here. */
 export function markOf(game: Game, position: Position, code: number | null): Marked | null {
   const option = position.options.find((o) => o.code === code);
-  const ways = option ? waysOf(game.presses(option.move, position)) : [];
+  const presses = option ? game.presses(option.move, position) : [];
+  // A choice by name has no place on the board.
+  const ways = waysOf(presses.filter((press) => typeof press !== 'number' || !game.choices?.[press]));
   const picked = ways[0]?.slice(0, -1) ?? [];
   // The last press may leave a choice of points, and all of them are marked.
   const targets = new Set(ways.flatMap((way) => way.slice(picked.length, picked.length + 1)));

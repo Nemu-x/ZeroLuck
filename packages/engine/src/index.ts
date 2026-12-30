@@ -16,3 +16,4 @@ export * from './gomoku';
 export * from './hex';
 export * from './hnefatafl';
 export * from './morris';
+export * from './raumschach';

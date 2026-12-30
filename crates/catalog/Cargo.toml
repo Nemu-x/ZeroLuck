@@ -15,6 +15,7 @@ gomoku.workspace = true
 hex.workspace = true
 fanorona.workspace = true
 tafl.workspace = true
+raumschach.workspace = true
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }

@@ -9,20 +9,27 @@ export class Layout {
   readonly points: readonly number[];
   readonly #spots: readonly Spot[];
   readonly #walk: readonly Spot[];
-  readonly #far: Spot;
+  readonly #turned: readonly Spot[];
+  /** Whether a turned board has places of its own instead of being the same one upside down. */
+  readonly #own: boolean;
 
-  /** `walk` is the grid the arrow keys follow, if it is not the one that is seen. */
-  constructor(spots: readonly Spot[], walk = spots) {
+  /**
+   * `walk` is the grid the arrow keys follow, if it is not the one that is seen.
+   * `turned` are the places for the second player, if turning the board around would not do.
+   */
+  constructor(spots: readonly Spot[], walk = spots, turned?: readonly Spot[]) {
     this.#spots = spots;
     this.#walk = walk;
     this.points = spots.map((_, i) => i);
-    this.#far = { x: Math.max(...spots.map((s) => s.x)), y: Math.max(...spots.map((s) => s.y)) };
+    const far = { x: Math.max(...spots.map((s) => s.x)), y: Math.max(...spots.map((s) => s.y)) };
+    this.#own = turned !== undefined;
+    this.#turned = turned ?? spots.map(({ x, y }) => ({ x: far.x - x, y: far.y - y }));
   }
 
   spot(point: number, flipped = false): Spot {
-    const spot = this.#spots[point];
+    const spot = (flipped ? this.#turned : this.#spots)[point];
     if (!spot) throw new Error(`no point ${point}`);
-    return flipped ? { x: this.#far.x - spot.x, y: this.#far.y - spot.y } : spot;
+    return spot;
   }
 
   /** Points in reading order, top-left to bottom-right. */
@@ -38,12 +45,14 @@ export class Layout {
    * preferring to stay on the same line. Null at the edge of the board.
    */
   neighbour(from: number, dx: number, dy: number, flipped: boolean): number | null {
-    const turn = flipped ? -1 : 1;
-    const start = this.#walk[from] as Spot;
+    const own = flipped && this.#own;
+    const turn = flipped && !own ? -1 : 1;
+    const grid = own ? this.#turned : this.#walk;
+    const start = grid[from] as Spot;
     let best: number | null = null;
     let bestCost = Infinity;
     for (const point of this.points) {
-      const spot = this.#walk[point] as Spot;
+      const spot = grid[point] as Spot;
       const [x, y] = [(spot.x - start.x) * turn, (spot.y - start.y) * turn];
       const ahead = x * dx + y * dy;
       const aside = Math.abs(x * dy) + Math.abs(y * dx);

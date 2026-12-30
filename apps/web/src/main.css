@@ -391,6 +391,19 @@ html:has(.update) { scroll-padding-bottom: 140px; }
 .tafl-stone.left { fill: #3a4557; }
 .tafl-stone.right { fill: #10151d; }
 .tafl-aim > :first-child { opacity: 0.55; }
+.raum-piece .body { fill: #f6efdf; stroke: #6f6249; stroke-width: 3; stroke-linejoin: round; }
+.raum-piece .detail { fill: none; stroke: #6f6249; stroke-width: 4; stroke-linecap: round; }
+.raum-piece .horn { fill: #f2b84b; stroke: #6b4a12; stroke-width: 1.5; stroke-linejoin: round; }
+.raum-piece.black .body { fill: #161b24; stroke: #a9b7cb; }
+.raum-piece.black .detail { stroke: #a9b7cb; }
+.raum-piece .band { stroke: #dcae66; stroke-width: 4; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); gap: 8px; }
+.raum-dark { fill: #0b121d; opacity: 0.4; }
+.raum-level { fill: #dcae66; font: 700 54px var(--sans); }
+.raum-names text { font-size: 19px; }
+.raum-check { fill: #b3261e; fill-opacity: 0.35; stroke: #ffb3a6; stroke-width: 6; }
+.raum-landing { fill: none; stroke: var(--jade); stroke-width: 6; }
+.raum-flight { fill: none; stroke: var(--jade); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 7; }
 .shut-in .coat { fill: #a98f73; }
 .shut-in .halo { stroke: #ffb3a6; stroke-width: 4; stroke-dasharray: 9 7; }
 .ivory .piece-side { fill: #a4977c; }

@@ -71,6 +71,16 @@ export function buttonsOf(game: Game, position: Position): readonly (Option & { 
   });
 }
 
+/** What the player has to choose by name now, in the order of the moves. */
+export function choicesOf(game: Game, position: Position, hand: Hand): readonly { readonly point: number; readonly label: string }[] {
+  const { choices } = game;
+  if (!choices) return [];
+  return [...targetsOf(game, position, hand)].flatMap((point) => {
+    const label = choices[point];
+    return label ? [{ point, label }] : [];
+  });
+}
+
 /** The point a board shows as picked up. */
 export const selectedOf = ({ picked, aimed }: Hand): number | null => aimed?.point ?? picked[0] ?? null;
 

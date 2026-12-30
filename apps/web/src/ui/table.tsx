@@ -6,7 +6,7 @@ import { useT } from '../app/i18n';
 import { sideName } from '../app/labels';
 import { updateSettings, useSettings } from '../app/settings';
 import type { TableInput, TableState } from '../play/controller';
-import { buttonsOf } from '../play/hand';
+import { buttonsOf, choicesOf } from '../play/hand';
 import { lastTurn, type Position, turnsOf } from '../play/timeline';
 import { PlayerClock } from './clock';
 import { Dialog, IconButton } from './controls';
@@ -27,12 +27,30 @@ export function movePrompt({ game, t }: GameContextValue, { record, positions, h
   return { title: t(`turn.${step}`), text: t(hand.notice ? `notice.${hand.notice}` : `turn.${step}.text`) };
 }
 
+/** Buttons for a choice that has no place on the board. */
+export function ChoiceButtons({ choices, onPress }: { choices: ReturnType<typeof choicesOf>; onPress: (point: number) => void }) {
+  const { t } = useGame();
+  return (
+    <div className="row choices">
+      {choices.map(({ point, label }, i) => (
+        // The board has just been pressed, and there is nothing else to do now.
+        <button key={point} type="button" className={i === 0 ? 'button primary' : 'button'} autoFocus={i === 0} onClick={() => onPress(point)}>
+          {t(label)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Moves that are played with a button: confirming an aimed one, or ending the turn. */
 export function MoveButtons({ state, input }: { state: TableState; input: TableInput }) {
   const { game, t } = useGame();
   const { aimed } = state.hand;
   if (!state.canAct) return null;
-  const all = buttonsOf(game, state.positions.at(-1) as Position);
+  const position = state.positions.at(-1) as Position;
+  const choices = choicesOf(game, position, state.hand);
+  if (choices.length > 0) return <ChoiceButtons choices={choices} onPress={(point) => input.press(point)} />;
+  const all = buttonsOf(game, position);
   const confirm = all.find(({ code }) => code === aimed?.code)?.label ?? 'turn.aim.action';
   const buttons = all.filter(({ code }) => code !== aimed?.code);
   if (!aimed && buttons.length === 0) return null;

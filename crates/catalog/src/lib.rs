@@ -10,6 +10,7 @@ mod fanorona;
 mod gomoku;
 mod hex;
 mod morris;
+mod raumschach;
 mod session;
 mod tafl;
 
@@ -28,6 +29,7 @@ pub static GAMES: &[&dyn Entry] = &[
     &Of::<::hex::Hex>::NEW,
     &Of::<::fanorona::Fanorona>::NEW,
     &Of::<::tafl::Tafl>::NEW,
+    &Of::<::raumschach::Raumschach>::NEW,
 ];
 
 pub fn find(game: &str) -> Option<&'static dyn Entry> {
