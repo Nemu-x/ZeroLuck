@@ -11,7 +11,10 @@ repository = "https://github.com/Nemu-x/ZeroLuck"
 [workspace.dependencies]
 game-core = { path = "crates/game-core" }
 ai-core = { path = "crates/ai-core" }
+catalog = { path = "crates/catalog" }
 morris = { path = "crates/morris" }
+bagh-chal = { path = "crates/bagh-chal" }
+gomoku = { path = "crates/gomoku" }
 hex = { path = "crates/hex" }
 fanorona = { path = "crates/fanorona" }
 

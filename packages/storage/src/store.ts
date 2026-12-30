@@ -116,7 +116,7 @@ export class GameStore {
    * Adds games from an export. `verify` must replay the record through the
    * engine; nothing it rejects is stored. A newer local copy always wins.
    */
-  async import(text: string, verify: (record: GameRecord) => boolean): Promise<ImportReport> {
+  async import(text: string, verify: (record: GameRecord) => boolean | Promise<boolean>): Promise<ImportReport> {
     let file: { format?: unknown; version?: unknown; games?: unknown } | null;
     try {
       file = JSON.parse(text);
@@ -131,7 +131,7 @@ export class GameStore {
     let [added, unchanged, rejected] = [0, 0, 0];
     for (const row of file.games) {
       const record = parseRecord(row);
-      if (!record || !verify(record)) {
+      if (!record || !(await verify(record))) {
         rejected++;
         continue;
       }

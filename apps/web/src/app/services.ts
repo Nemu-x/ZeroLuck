@@ -9,6 +9,7 @@ import {
   type Seat,
 } from '@zeroluck/storage';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import type { Game } from '../play/definition';
 
 function disk(): Storage | null {
   try {
@@ -38,14 +39,14 @@ export type GameSetup = Pick<GameRecord, 'variant' | 'seats'>;
 export const newId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-export async function createGame({ variant, seats }: GameSetup): Promise<string> {
+export async function createGame(game: Game, { variant, seats }: GameSetup): Promise<string> {
   const now = Date.now();
   const id = newId();
   await store.save({
     v: 1,
     id,
-    game: 'morris',
-    rules: '1.0',
+    game: game.id,
+    rules: game.ruleset,
     variant,
     seats,
     moves: [],
@@ -57,11 +58,12 @@ export async function createGame({ variant, seats }: GameSetup): Promise<string>
 }
 
 /** Prepares a room to invite a friend to. Nothing connects until its page opens. */
-export function createRoom(hosting: NonNullable<Room['hosting']>): Invite {
+export function createRoom(game: Game, hosting: NonNullable<Room['hosting']>): Invite {
   const invite = createInvite();
   rooms.save({
     v: 1,
     ...invite,
+    gameId: game.id,
     hosting,
     session: null,
     game: null,

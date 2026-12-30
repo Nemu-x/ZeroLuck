@@ -2,13 +2,16 @@
 
 The AI is ordinary game-tree search written in Rust. It runs on the player's device, in a Web Worker, and uses the same rules engine as the interface. There is no neural network, no server and no randomness. It is not perfect: Nine Men's Morris is solved, this program does not use the solution, and it can lose.
 
+This page describes the shared search and Nine Men's Morris. How Bagh-Chal and Gomoku differ is in [Other games](#other-games).
+
 Measured results are in [ai-benchmarks.md](ai-benchmarks.md).
 
 | Path | What it holds |
 | --- | --- |
 | `crates/ai-core/src/lib.rs` | Search, independent of the game |
 | `crates/ai-core/src/table.rs` | Transposition table |
-| `crates/ai-core/src/level.rs` | Difficulty levels |
+| `crates/ai-core/src/level.rs` | Names of the levels and the Morris settings |
+| `crates/catalog/src` | How each game plays each level |
 | `crates/morris/src/eval.rs` | Morris evaluation, move ordering hints |
 | `crates/morris/tests/ai.rs` | Tactical suite and behaviour tests |
 | `crates/ai-lab` | Tournaments and benchmarks (native, not shipped) |
@@ -40,7 +43,7 @@ The features overlap, so a single weight says little on its own.
 
 ## Levels
 
-Defined once in `level.rs`. The interface passes only a name and, to save battery, a time scale.
+These are the Morris settings, defined once in `level.rs`. The interface passes only a name and, to save battery, a time scale.
 
 | Level | Depth in turns | Node limit | Time limit, soft to hard | Evaluation | Weaker move on purpose |
 | --- | --- | --- | --- | --- | --- |
@@ -53,6 +56,14 @@ Defined once in `level.rs`. The interface passes only a name and, to save batter
 No new iteration starts after the soft limit, and the hard limit cuts the search. **These are ceilings.** Up to expert the depth usually ends the search far earlier, often within a tenth of a second, so the interface should add its own pause if an instant answer feels wrong. The depth caps are deliberate: they keep a level equally strong on a fast and on a slow device.
 
 A weaker move is chosen from the moves that score only slightly below the best one. Which positions get one follows from the position itself, so games can be replayed exactly. A move that the level sees losing by force is never chosen.
+
+## Other games
+
+Every game maps the five names to settings of its own in `crates/catalog`.
+
+**Bagh-Chal** uses the shared search. The beginner searches one turn for the tigers and two for the goats, counts only captured goats and trapped tigers, and picks a weaker move in 45% of the positions. Casual searches two turns and slips in 20%. The others never slip: advanced searches 4 turns, expert 6, and master 40 within 20 million nodes and 3 to 8 seconds.
+
+**Gomoku** has its own threat search, because the board is large and most moves are pointless. Beginner and casual do not search at all: they look at the rows on the board. They always complete a four and block one, but overlook open threes in 76% and 20% of the positions, and choose among the 18 or 3 best-looking places. Advanced searches 2 stones deep, expert 4, and master 12 within 1.5 million nodes and 5 seconds.
 
 ## Solved databases: research note
 

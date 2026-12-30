@@ -1,4 +1,4 @@
-import type { GameEvent } from '../morris/controller';
+import type { GameEvent } from '../play/controller';
 import { getSettings } from './settings';
 
 let context: AudioContext | null = null;
@@ -59,7 +59,7 @@ const VOICES: Record<GameEvent, (ctx: AudioContext) => void> = {
   slide: (ctx) => knock(ctx, 150, 0.3, 0.14),
   capture: (ctx) => knock(ctx, 95, 0.5, 0.18),
   refused: (ctx) => tone(ctx, 0, 130, 0.1, 0.12),
-  mill: (ctx) => {
+  chime: (ctx) => {
     knock(ctx, 210, 0.4, 0.09);
     chord(ctx, [523, 784], 0.08, 0.4);
   },

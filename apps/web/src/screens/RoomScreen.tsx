@@ -1,13 +1,14 @@
 import { type Invite, inviteUrl } from '@zeroluck/network/invite';
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { encode } from 'uqr';
+import { useGame } from '../app/game';
 import { useT } from '../app/i18n';
-import { href, navigate, ROOM_ROUTE } from '../app/router';
+import { href, navigate, roomRoute } from '../app/router';
 import { rooms } from '../app/services';
 import type { OnlineGame } from '../online/game';
 import { type Problem, problemOf } from '../online/problems';
 import { useOnlineGame } from '../online/useOnlineGame';
-import { HeroBoard } from '../ui/HeroBoard';
+import { GameArt } from '../ui/GameArt';
 import { Message, Page } from '../ui/Page';
 import { OnlineTable } from './OnlineTable';
 
@@ -15,11 +16,11 @@ const supported = () => 'RTCPeerConnection' in globalThis && Boolean(globalThis.
 
 /** Everything between opening an invite link and the end of the match. */
 export default function RoomScreen({ invite }: { invite: Invite }) {
-  const t = useT();
+  const { game, t } = useGame();
   // Whoever made this room or played in it has already agreed to connect.
   const [agreed, setAgreed] = useState(() => rooms.get(invite.roomId) !== null);
   const usable = supported();
-  const { opening, takeOver } = useOnlineGame(invite, usable && agreed);
+  const { opening, takeOver } = useOnlineGame(game, invite, usable && agreed);
 
   if (!usable) {
     return (
@@ -42,6 +43,16 @@ export default function RoomScreen({ invite }: { invite: Invite }) {
           </Message>
         </Page>
       );
+    case 'outdated':
+      return (
+        <Page back={href.home}>
+          <Message title={t('game.otherRules')} text={t('game.otherRules.text')}>
+            <a className="button primary" href={href.setup(game.id)}>
+              {t('game.new')}
+            </a>
+          </Message>
+        </Page>
+      );
     case 'broken':
       return (
         <Page back={href.home}>
@@ -51,7 +62,7 @@ export default function RoomScreen({ invite }: { invite: Invite }) {
         </Page>
       );
     case 'open':
-      return <Match game={opening.game} invite={invite} />;
+      return <Match online={opening.game} invite={invite} />;
   }
 }
 
@@ -65,21 +76,19 @@ function ReloadButton() {
 }
 
 function Join({ onJoin }: { onJoin: () => void }) {
-  const t = useT();
+  const { game, name, t } = useGame();
   return (
     <Page back={href.home} className="setup">
-      <div className="setup-art">
-        <HeroBoard />
-      </div>
+      <GameArt id={game.id} />
       <div className="room">
-        <p className="lead">{t('morris.name')}</p>
+        <p className="lead">{name}</p>
         <h1>{t('room.join')}</h1>
         <p>{t('room.ip')}</p>
         <div className="row">
           <button type="button" className="button primary large" onClick={onJoin}>
             {t('room.join.action')}
           </button>
-          <a className="text-link" href={href.rules}>
+          <a className="text-link" href={href.rules(game.id)}>
             {t('setup.readRules')}
           </a>
         </div>
@@ -100,9 +109,9 @@ function Waiting({ title, text, children }: { title: string; text?: string; chil
   );
 }
 
-function Match({ game, invite }: { game: OnlineGame; invite: Invite }) {
-  const t = useT();
-  const { match, table } = useSyncExternalStore(game.subscribe, game.getState);
+function Match({ online, invite }: { online: OnlineGame; invite: Invite }) {
+  const { game, t } = useGame();
+  const { match, table } = useSyncExternalStore(online.subscribe, online.getState);
   const problem = problemOf(t, match);
 
   // The table replaces the page the keyboard was on.
@@ -113,13 +122,13 @@ function Match({ game, invite }: { game: OnlineGame; invite: Invite }) {
     wasPaired.current = paired;
   }, [paired]);
 
-  if (table) return <OnlineTable game={game} match={match} table={table} />;
+  if (table) return <OnlineTable online={online} match={match} table={table} />;
   if (problem?.final) {
     return (
       <Page back={href.home}>
         <Message title={problem.title} text={problem.text}>
           {problem.name === 'version' && <ReloadButton />}
-          <a className="button" href={href.setup}>
+          <a className="button" href={href.setup(game.id)}>
             {t('game.new')}
           </a>
         </Message>
@@ -127,13 +136,13 @@ function Match({ game, invite }: { game: OnlineGame; invite: Invite }) {
     );
   }
   if (match.role === 'host') {
-    return <InviteFriend game={game} invite={invite} problem={problem} connected={match.status !== 'connecting'} />;
+    return <InviteFriend online={online} invite={invite} problem={problem} connected={match.status !== 'connecting'} />;
   }
   if (problem) {
     return (
       <Page back={href.home}>
         <Message title={problem.title} text={problem.text}>
-          <button type="button" className="button primary" onClick={() => void game.retry()}>
+          <button type="button" className="button primary" onClick={() => void online.retry()}>
             {t('turn.retry')}
           </button>
         </Message>
@@ -169,18 +178,18 @@ function QrCode({ text }: { text: string }) {
 }
 
 function InviteFriend({
-  game,
+  online,
   invite,
   problem,
   connected,
 }: {
-  game: OnlineGame;
+  online: OnlineGame;
   invite: Invite;
   problem: Problem | null;
   connected: boolean;
 }) {
-  const t = useT();
-  const link = inviteUrl(location.origin + location.pathname, invite, ROOM_ROUTE);
+  const { game, t } = useGame();
+  const link = inviteUrl(location.origin + location.pathname, invite, roomRoute(game.id));
   const field = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -206,9 +215,9 @@ function InviteFriend({
     }
   };
   const cancel = async () => {
-    await game.stop();
+    await online.stop();
     rooms.remove(invite.roomId);
-    navigate(href.setup, true);
+    navigate(href.setup(game.id), true);
   };
   const canShare = typeof navigator.share === 'function';
 
@@ -247,7 +256,7 @@ function InviteFriend({
             {copied && <span className="sr-only">{t('room.copied')}</span>}
           </div>
           {problem && problem.name !== 'linkHost' && (
-            <button type="button" className="button" onClick={() => void game.retry()}>
+            <button type="button" className="button" onClick={() => void online.retry()}>
               {t('turn.retry')}
             </button>
           )}

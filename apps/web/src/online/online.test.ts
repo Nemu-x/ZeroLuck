@@ -1,94 +1,27 @@
-import { readFile } from 'node:fs/promises';
-import { initEngine } from '@zeroluck/engine';
 import { createTranslate } from '@zeroluck/localization';
-import type { MatchState } from '@zeroluck/network';
-import { InMemoryHub, InMemoryTransport } from '@zeroluck/network/memory';
-import type { GameRecord, Room } from '@zeroluck/storage';
-import { afterEach, beforeAll, expect, test, vi } from 'vitest';
-import { rebuild } from '../morris/timeline';
-import { OnlineGame } from './game';
+import { InMemoryHub } from '@zeroluck/network/memory';
+import type { GameRecord } from '@zeroluck/storage';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import type { Game } from '../play/definition';
+import { rebuild } from '../play/timeline';
+import { GAMES } from '../games';
+import { closeAll, Device, settled } from '../test/device';
+import { allGames, dice, record, startEngine } from '../test/engine';
 import { problemOf } from './problems';
 
+let games: Map<string, Game>;
+let morris: Game;
 beforeAll(async () => {
-  const wasm = new URL('../../../../packages/engine/pkg/wasm_engine_bg.wasm', import.meta.url);
-  await initEngine({ module_or_path: await readFile(wasm) });
+  await startEngine();
+  games = await allGames();
+  morris = games.get('morris') as Game;
 });
+afterEach(closeAll);
 
-const open = new Set<OnlineGame>();
-afterEach(async () => {
-  await Promise.all([...open].map((game) => game.stop()));
-  open.clear();
-});
-
-let ids = 0;
-/** One device: what it saved, what it archived and what it heard. */
-class Device {
-  room: Room | null;
-  readonly archived: GameRecord[] = [];
-  readonly events: string[] = [];
-  game!: OnlineGame;
-  line!: InMemoryTransport;
-
-  constructor(
-    readonly hub: InMemoryHub,
-    readonly name: string,
-    readonly hosting: Room['hosting'] = null,
-  ) {
-    this.room = null;
-  }
-
-  async enter(): Promise<void> {
-    const blank: Room = {
-      v: 1,
-      roomId: 'r',
-      secret: 's',
-      hosting: this.hosting,
-      session: null,
-      game: null,
-      round: 0,
-      archived: false,
-      updatedAt: 0,
-    };
-    this.line = new InMemoryTransport(this.hub, `${this.name}${++ids}`);
-    // Through JSON, as the browser would keep it.
-    const room = JSON.parse(JSON.stringify(this.room ?? blank)) as Room;
-    this.game = OnlineGame.open(room, this.line, {
-      rooms: { save: (saved) => (this.room = saved), remove: () => (this.room = null) },
-      archive: async (record) => void this.archived.push(record),
-      newId: () => `id${++ids}`,
-      onEvent: (event) => this.events.push(event),
-    });
-    open.add(this.game);
-    await this.game.start();
-  }
-
-  /** The page is gone without a goodbye. */
-  crash(): void {
-    this.line.drop();
-    open.delete(this.game);
-    void this.game.stop();
-  }
-
-  get match(): MatchState {
-    return this.game.getState().match;
-  }
-  get table() {
-    const { table } = this.game.getState();
-    if (!table) throw new Error('not paired');
-    return table;
-  }
-}
-
-const settled = (...devices: Device[]) =>
-  vi.waitFor(() => {
-    for (const { match } of devices) expect(match.status).toBe('playing');
-    expect(new Set(devices.map((d) => d.match.moves.join())).size).toBe(1);
-  }, 5_000);
-
-async function pair(): Promise<[Device, Device]> {
+async function pair(game = morris): Promise<[Device, Device]> {
   const hub = new InMemoryHub();
-  const host = new Device(hub, 'H', { variant: 'standard', side: 0 });
-  const guest = new Device(hub, 'G');
+  const host = new Device(game, hub, 'H', { variant: game.variants[0], side: 0 });
+  const guest = new Device(game, hub, 'G');
   await host.enter();
   await guest.enter();
   await settled(host, guest);
@@ -107,7 +40,7 @@ test('only the player to move can act, and both see the move', async () => {
   expect(guest.table.plies.map((p) => p.notation)).toEqual(['a7']);
   expect(guest.events).toEqual(['place']);
   guest.game.press(0);
-  expect(guest.table.notice).toBe('occupied');
+  expect(guest.table.hand.notice).toBe('occupied');
 });
 
 test('a reload in the middle goes on with the same record', async () => {
@@ -150,7 +83,7 @@ test('each finished round is archived once and a rematch swaps sides', async () 
   expect(host.archived[0]).toMatchObject({ moves: [0], result: { winner: 0, reason: 'resign' } });
   expect(host.events.at(-1)).toBe('won');
   expect(guest.events.at(-1)).toBe('lost');
-  for (const { archived } of [host, guest]) expect(rebuild(archived[0] as GameRecord)).not.toBeNull();
+  for (const { archived } of [host, guest]) expect(rebuild(morris, archived[0] as GameRecord)).not.toBeNull();
 
   guest.crash();
   await guest.enter();
@@ -173,7 +106,7 @@ test('an agreed draw is archived as one', async () => {
   await vi.waitFor(() => expect(guest.match.offer?.kind).toBe('draw'));
   guest.game.answer(true);
   await vi.waitFor(() => expect(host.archived[0]?.result).toEqual({ winner: null, reason: 'agreement' }));
-  expect(rebuild(host.archived[0] as GameRecord)).not.toBeNull();
+  expect(rebuild(morris, host.archived[0] as GameRecord)).not.toBeNull();
 });
 
 test('records and archives never hold a secret', async () => {
@@ -188,7 +121,7 @@ test('records and archives never hold a secret', async () => {
 
 test('a third player is refused and keeps nothing', async () => {
   const [host] = await pair();
-  const third = new Device(host.hub, 'T');
+  const third = new Device(morris, host.hub, 'T');
   await third.enter();
   await vi.waitFor(() => expect(third.match.reason?.code).toBe('seat-taken'), 5_000);
   expect(third.room).toBeNull();
@@ -197,7 +130,7 @@ test('a third player is refused and keeps nothing', async () => {
 });
 
 test('a dead signaling service can be tried again', async () => {
-  const host = new Device(new InMemoryHub(), 'H', { variant: 'standard', side: 0 });
+  const host = new Device(morris, new InMemoryHub(), 'H', { variant: 'standard', side: 0 });
   await host.enter();
   host.line.setStatus('failed', 'signaling-unavailable');
   expect(problemOf(createTranslate('en'), host.match)).toMatchObject({ name: 'signaling', final: false });
@@ -207,21 +140,60 @@ test('a dead signaling service can be tried again', async () => {
 });
 
 test('online records are only kept when they are over', () => {
-  const record: GameRecord = {
-    v: 1,
-    id: 'x',
-    game: 'morris',
-    rules: '1.0',
-    variant: 'standard',
-    seats: [{ kind: 'human' }, { kind: 'remote' }],
-    moves: [0],
-    result: null,
-    startedAt: 0,
-    updatedAt: 0,
-  };
+  const played = record(morris, { seats: [{ kind: 'human' }, { kind: 'remote' }], moves: [0] });
   const draw = { winner: null, reason: 'agreement' } as const;
-  expect(rebuild(record)).toBeNull();
-  expect(rebuild({ ...record, result: draw })).not.toBeNull();
-  expect(rebuild({ ...record, result: { ...draw, reason: 'pieces' } })).toBeNull();
-  expect(rebuild({ ...record, seats: [{ kind: 'human' }, { kind: 'human' }], result: draw })).toBeNull();
+  expect(rebuild(morris, played)).toBeNull();
+  expect(rebuild(morris, { ...played, result: draw })).not.toBeNull();
+  expect(rebuild(morris, { ...played, result: { ...draw, reason: 'pieces' } })).toBeNull();
+  expect(rebuild(morris, { ...played, seats: [{ kind: 'human' }, { kind: 'human' }], result: draw })).toBeNull();
+});
+
+describe.each(GAMES.map((card) => card.id))('%s', (id) => {
+  test('is played online to its end, with a reload on the way', async () => {
+    const game = games.get(id) as Game;
+    const [host, guest] = await pair(game);
+    const roll = dice(5);
+    for (let ply = 0; host.table.record.result === null && ply < 60; ply++) {
+      if (ply === 7) {
+        guest.crash();
+        await guest.enter();
+        await settled(host, guest);
+      }
+      const mover = host.table.canAct ? host : guest;
+      const current = mover.table.positions.at(-1) as (typeof mover.table.positions)[number];
+      const { code, move } = current.options[roll(current.options.length)] as (typeof current.options)[number];
+      const path = game.presses(move, current).slice(mover.table.hand.picked.length);
+      if (path.length === 0) mover.game.act(code);
+      for (const point of path) mover.game.press(point);
+      await settled(host, guest);
+      expect(mover.table.plies.at(-1)?.code).toBe(code);
+    }
+    if (!host.table.record.result) guest.game.resign();
+    await vi.waitFor(() => expect([host.archived.length, guest.archived.length]).toEqual([1, 1]));
+    const saved = host.archived[0] as GameRecord;
+    expect(saved).toMatchObject({ game: id, rules: game.ruleset });
+    expect(rebuild(game, saved)).not.toBeNull();
+  }, 20_000);
+});
+
+test('players with different rules or games are told so before anything starts', async () => {
+  const newer: Game = { ...morris, ruleset: '2.0' };
+  for (const [other, code] of [
+    [newer, 'ruleset-version'],
+    [games.get('gomoku') as Game, 'game-mismatch'],
+  ] as const) {
+    const hub = new InMemoryHub();
+    const host = new Device(other, hub, 'H', { variant: other.variants[0], side: 0 });
+    const guest = new Device(morris, hub, 'G');
+    await host.enter();
+    await guest.enter();
+    await vi.waitFor(() => expect(guest.match.status).toBe('version-mismatch'), 5_000);
+    expect(guest.match.reason?.code).toBe(code);
+    expect(problemOf(createTranslate('en'), guest.match)).toMatchObject({
+      name: 'version',
+      title: 'Your versions differ',
+      final: true,
+    });
+    expect(guest.game.getState().table).toBeNull();
+  }
 });

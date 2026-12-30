@@ -1,29 +1,42 @@
 import { createInvite } from '@zeroluck/network/invite';
 import { expect, test } from 'vitest';
+import { GAMES } from '../games';
 import { href, parseRoute } from './router';
 import { parseSettings } from './settings';
 
 test('links lead to their own routes', () => {
   expect(parseRoute('')).toEqual({ name: 'home' });
   expect(parseRoute(href.home)).toEqual({ name: 'home' });
-  expect(parseRoute(href.setup)).toEqual({ name: 'setup' });
-  expect(parseRoute(href.rules)).toEqual({ name: 'rules' });
   expect(parseRoute(href.games)).toEqual({ name: 'games' });
   expect(parseRoute(href.settings)).toEqual({ name: 'settings' });
-  expect(parseRoute(href.learn(3))).toEqual({ name: 'learn', lesson: 3 });
-  expect(parseRoute(href.game('ab-1'))).toEqual({ name: 'game', id: 'ab-1' });
-});
-
-test('an invite link leads to its room, and a damaged one says so', () => {
-  const invite = createInvite();
-  const link = href.room(invite);
-  expect(parseRoute(link)).toEqual({ name: 'room', invite });
-  for (const bad of [link.slice(0, -5), `${link}.`, '#/morris/room', '#/morris/room/a/b']) {
-    expect(parseRoute(bad)).toEqual({ name: 'room', invite: null });
+  for (const { id: game } of GAMES) {
+    expect(parseRoute(href.setup(game))).toEqual({ name: 'setup', game });
+    expect(parseRoute(href.rules(game))).toEqual({ name: 'rules', game });
+    expect(parseRoute(href.learn(game, 3))).toEqual({ name: 'learn', game, lesson: 3 });
+    expect(parseRoute(href.game(game, 'ab-1'))).toEqual({ name: 'game', game, id: 'ab-1' });
   }
 });
 
-test.each(['#/nope', '#/morris/learn/9', '#/morris/game', '#/morris/game/a%20b', '#/settings/x', '#/morris/rules/2'])(
+test('addresses from before there was a choice of games still work', () => {
+  expect([href.setup('morris'), href.rules('morris'), href.learn('morris', 2), href.game('morris', 'x')]).toEqual([
+    '#/morris',
+    '#/morris/rules',
+    '#/morris/learn/2',
+    '#/morris/game/x',
+  ]);
+  expect(parseRoute('#/morris/learn')).toEqual({ name: 'learn', game: 'morris', lesson: 1 });
+});
+
+test.each(GAMES.map((card) => card.id))('an invite link to %s leads to its room, and a damaged one says so', (game) => {
+  const invite = createInvite();
+  const link = href.room(game, invite);
+  expect(parseRoute(link)).toEqual({ name: 'room', game, invite });
+  for (const bad of [link.slice(0, -5), `${link}.`, `#/${game}/room`, `#/${game}/room/a/b`]) {
+    expect(parseRoute(bad)).toEqual({ name: 'room', game, invite: null });
+  }
+});
+
+test.each(['#/nope', '#/morris/learn/100', '#/morris/learn/0', '#/morris/game', '#/morris/game/a%20b', '#/settings/x', '#/morris/rules/2', '#/chess/room/a/b'])(
   '%s is not a page',
   (hash) => expect(parseRoute(hash)).toEqual({ name: 'missing' }),
 );
