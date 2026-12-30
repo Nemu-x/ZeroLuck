@@ -54,11 +54,13 @@ export function finish(position: number[], index: number[], uv?: number[]) {
 /**
  * Sweeps a profile of (outward distance, height) around a rectangle with mitred
  * corners. Texture u runs along each side, so wood grain turns at the mitre.
+ * `stagger` shifts the grain from side to side; 0 keeps carving aligned.
  */
 export function mitredFrame(
   halfX: number,
   halfZ: number,
   profile: readonly (readonly [number, number])[],
+  stagger = 0.37,
 ): BufferGeometry {
   const position: number[] = [];
   const uv: number[] = [];
@@ -67,7 +69,7 @@ export function mitredFrame(
     const [along, out] = side % 2 === 0 ? [halfX, halfZ] : [halfZ, halfX];
     const angle = (side * Math.PI) / 2;
     const [c, s] = [Math.round(Math.cos(angle)), Math.round(Math.sin(angle))];
-    let travelled = side * 0.37;
+    let travelled = side * stagger;
     for (let i = 0; i + 1 < profile.length; i++) {
       const a = profile[i] as readonly [number, number];
       const b = profile[i + 1] as readonly [number, number];

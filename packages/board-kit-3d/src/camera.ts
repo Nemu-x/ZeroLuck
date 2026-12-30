@@ -26,7 +26,8 @@ export function frameCamera(
   { corners, elevation: rest }: Framing,
   orbit: Orbit,
 ) {
-  const elevation = rest + orbit.tilt;
+  // Never quite overhead, where the camera would lose its sense of up.
+  const elevation = Math.min(1.5, rest + orbit.tilt);
   const direction = new Vector3(
     Math.sin(orbit.azimuth) * Math.cos(elevation),
     Math.sin(elevation),

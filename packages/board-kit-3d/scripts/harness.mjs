@@ -28,6 +28,13 @@ async function withDemo(root, work) {
   }
 }
 
+/** The board fades in; on a busy machine that can start late. */
+const faded = (page) =>
+  page.waitForFunction(() => {
+    const shade = document.querySelector('canvas')?.parentElement.parentElement;
+    return shade && getComputedStyle(shade).opacity === '1';
+  });
+
 /** Presses a button of the demo page, visible or not. */
 export const press = (page, label) =>
   page.evaluate((l) => {
@@ -64,11 +71,7 @@ export async function shoot(root, all) {
       await page.goto(`${base}?bare&shot=${s.shot}&quality=${s.quality ?? 'high'}${s.extra ?? ''}`);
       await page.waitForSelector('canvas');
       await page.waitForTimeout(1800);
-      // The board fades in; on a busy machine that can start late.
-      await page.waitForFunction(() => {
-        const shade = document.querySelector('canvas').parentElement.parentElement;
-        return getComputedStyle(shade).opacity === '1';
-      });
+      await faded(page);
       await page.waitForTimeout(400);
       if (s === shots[0]) {
         console.log(
@@ -88,7 +91,7 @@ export async function shoot(root, all) {
       }
       await s.act?.(page);
       if (!s.then) {
-        await page.screenshot({ path: `${out}/${s.name}.png` });
+        await page.screenshot({ path: `${out}/${s.name}.png`, clip: s.clip });
       } else {
         const started = Date.now();
         await press(page, s.then);
@@ -166,8 +169,8 @@ const compare = (page, a, b) =>
  *   dead centre and `wobble` (a share of the distance to its neighbour) off it.
  * - `some`: a position with targets and other points; the others must not answer.
  * - `jumps`: positions to rush through.
- * - `cuts`: pairs [from, to] that must look the same with reduced motion as when
- *   the second is opened directly.
+ * - `cuts`: pairs [from, to]. Moving there, with and without motion, must end in
+ *   the same picture as opening the second position directly.
  * - `extra(page, tools)`: anything only this board does.
  *
  * QUALITY limits the run to some levels, PART to `idle`, `taps`, `cuts` or `extra`.
@@ -190,6 +193,7 @@ export async function check(root, { all, some, jumps, cuts, wobble = 0.35, extra
       await page.goto(`${base}?bare&shot=${shot}&quality=${quality}${query}`);
       await page.waitForSelector('canvas');
       await still(page);
+      await faded(page);
       return page;
     };
     const drawsIn = async (page, ms) => {
@@ -289,26 +293,26 @@ export async function check(root, { all, some, jumps, cuts, wobble = 0.35, extra
 
       if (parts.includes('cuts')) {
         for (const [from, to] of cuts) {
-          const size = { viewport: { width: 640, height: 420 } };
-          const moved = await open(size, from, quality, '&reduced');
-          const before = await moved.screenshot();
-          await press(moved, to);
-          await moved.waitForTimeout(60);
-          await still(moved);
-          const after = await moved.screenshot();
-          const direct = await open(size, to, quality, '&reduced');
-          const fresh = await direct.screenshot();
-          const [same, change] = [
-            await compare(direct, after, fresh),
-            await compare(direct, before, fresh),
-          ];
-          console.log(
-            `${quality}: cut ${from} to ${to}: off by ${same.mean.toFixed(3)}, the move itself is ${change.mean.toFixed(3)}`,
-          );
-          // A piece may be turned a little differently, but it must stand in its new place.
-          assert.ok(same.mean * 5 < change.mean, 'a cut must land in place');
-          await moved.close();
-          await direct.close();
+          for (const motion of ['&reduced', '']) {
+            const size = { viewport: { width: 640, height: 420 } };
+            const moved = await open(size, from, quality, motion);
+            const before = await moved.screenshot();
+            await press(moved, to);
+            await moved.waitForTimeout(60);
+            await still(moved);
+            const after = await moved.screenshot();
+            const direct = await open(size, to, quality, motion);
+            const fresh = await direct.screenshot();
+            const same = await compare(direct, after, fresh);
+            const change = await compare(direct, before, fresh);
+            console.log(
+              `${quality}: ${motion ? 'cut' : 'motion'} ${from} to ${to}: off by ${same.mean.toFixed(3)}, the move itself is ${change.mean.toFixed(3)}`,
+            );
+            // A piece may be turned a little differently, but it must stand in its new place.
+            assert.ok(same.mean * 15 < change.mean, 'a move must end where the position says');
+            await moved.close();
+            await direct.close();
+          }
         }
       }
 
