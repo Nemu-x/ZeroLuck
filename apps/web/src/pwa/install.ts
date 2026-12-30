@@ -31,6 +31,10 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
+/** Whether the page runs in a window of its own, as an app. */
+export const isApp = (): boolean =>
+  matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+
 /** How this browser installs the site: by a button, by hand on iPhone and iPad, or not at all. */
 export function useInstall(): 'button' | 'ios' | null {
   const available = useSyncExternalStore(subscribe, () => offer !== null);

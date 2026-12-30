@@ -27,6 +27,8 @@ export const manifest = (lang: Locale): string =>
       start_url: './',
       scope: './',
       display: 'standalone',
+      // One window for everything. `src/pwa/launch.ts` decides where it goes.
+      launch_handler: { client_mode: 'focus-existing' },
       background_color: '#0c1119',
       theme_color: '#0c1119',
       categories: ['games'],

@@ -43,6 +43,15 @@ export const href = {
   room: (game: string, { roomId, secret }: Invite) => `#${roomRoute(game)}/${roomId}/${secret}`,
 } as const;
 
+/**
+ * Finds an invite in whatever was copied: the bare link, or a whole message around it.
+ * Only the part after `#` counts, so a foreign address can lead nowhere but into this app.
+ */
+export function inviteIn(text: string): string | null {
+  const [link, game] = /#\/([a-z-]+)\/room\/[\w-]{22}\/[\w-]{43}(?![\w-])/.exec(text) ?? [];
+  return link && cardOf(game ?? '') ? link : null;
+}
+
 export function navigate(to: string, replace = false): void {
   if (replace) location.replace(to);
   else location.hash = to;

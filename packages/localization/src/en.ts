@@ -149,6 +149,18 @@ export const en = {
 
   'room.ip':
     'You connect to each other directly, so each of you may see the other’s IP address. If a network blocks that, encrypted moves go through public servers.',
+  'join.title': 'Join by link',
+  'join.hint': 'A friend sent you an invite',
+  'join.text': 'Copy the invite in the chat. A whole message will do too.',
+  'join.paste': 'Paste the link',
+  'join.field': 'Or put it here yourself',
+  'join.none': 'There is no invite here. Copy the link from the chat once more.',
+  'join.app': 'Is ZeroLuck installed?',
+  'join.app.action': 'Play in the app',
+  'join.app.copied': 'The link is copied.',
+  'join.app.copy': 'Copy the link below.',
+  'join.app.open': 'Open ZeroLuck by its icon.',
+  'join.app.press': 'Press “Join by link” on the home page.',
   'room.badLink': 'This link is incomplete',
   'room.badLink.text': 'Part of it was lost on the way. Ask your friend to copy it again.',
   'room.unsupported': 'This browser cannot play online',

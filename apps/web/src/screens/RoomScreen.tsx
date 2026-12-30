@@ -9,6 +9,7 @@ import type { OnlineGame } from '../online/game';
 import { type Problem, problemOf } from '../online/problems';
 import { useOnlineGame } from '../online/useOnlineGame';
 import { reloadFresh } from '../pwa/app';
+import { isApp } from '../pwa/install';
 import { GameArt } from '../ui/GameArt';
 import { Message, Page } from '../ui/Page';
 import { OnlineTable } from './OnlineTable';
@@ -94,8 +95,44 @@ function Join({ onJoin }: { onJoin: () => void }) {
             {t('setup.readRules')}
           </a>
         </div>
+        {!isApp() && <InApp />}
       </div>
     </Page>
+  );
+}
+
+/** For those who have the app: a phone may open the link in the browser all the same. */
+function InApp() {
+  const t = useT();
+  const field = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  useEffect(() => field.current?.select(), [copied]);
+  return (
+    <div className="in-app">
+      <h2>{t('join.app')}</h2>
+      {copied === null ? (
+        <button type="button" className="button" onClick={() => void copy()}>
+          {t('join.app.action')}
+        </button>
+      ) : (
+        <ol role="status">
+          <li>{t(copied ? 'join.app.copied' : 'join.app.copy')}</li>
+          <li>{t('join.app.open')}</li>
+          <li>{t('join.app.press')}</li>
+        </ol>
+      )}
+      {copied === false && (
+        <input ref={field} className="link-field" readOnly value={location.href} aria-label={t('room.link')} />
+      )}
+    </div>
   );
 }
 
