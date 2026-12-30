@@ -178,7 +178,8 @@ function Table({ controller }: { controller: GameController }) {
           <Mark />
         </a>
         <h1>{name}</h1>
-        <p>{opponentLabel(t, record)}</p>
+        {/* The levels of two computers stand beside their names. */}
+        <p>{watched ? t('player.computer') : opponentLabel(t, record)}</p>
       </header>
       <main id="content" tabIndex={-1} className="table-stage" aria-label={name}>
         <BoardStage

@@ -50,7 +50,7 @@ export const en = {
   'setup.watch.text':
     'The computer never plays by chance. The number sets the first moves: the same number gives the same game, another number a different one.',
   'setup.watch.slow': 'At the two highest levels, the speed of your device can also change the moves.',
-  'setup.watch.start': 'Start watching',
+  'setup.watch.start': 'Watch',
   'setup.time': 'Time per player',
   'setup.time.none': 'Unlimited',
   'setup.time.both': '{minutes} min + {seconds} s per turn',
