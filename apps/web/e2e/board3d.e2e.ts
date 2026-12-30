@@ -31,10 +31,13 @@ for (const [name, viewport, still] of [
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await start(page, [/One device/]);
-      const canvas = page.locator('.stage-3d canvas');
-      await expect(canvas).toHaveCSS('opacity', '1', { timeout: 30_000 });
-      const box = await canvas.boundingBox();
-      if (!box) throw new Error('no canvas');
+      const stage = page.locator('.stage-3d');
+      const box = await stage.boundingBox();
+      if (!box) throw new Error('no stage');
+      // A new canvas is 300 by 150 pixels and transparent until the scene stands.
+      const canvas = stage.locator('canvas');
+      await expect.poll(async () => (await canvas.boundingBox())?.height, { timeout: 30_000 }).toBeCloseTo(box.height, 0);
+      await expect(stage.locator('div[style*="opacity"]')).toHaveCSS('opacity', '1');
       // Walk down the middle line until both sides have placed a piece on it.
       const x = box.x + box.width / 2;
       let first = 0;
