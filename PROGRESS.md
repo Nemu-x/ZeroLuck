@@ -19,7 +19,7 @@ Only things that exist and were checked are listed as done.
 - Bagh-Chal and Gomoku in the app with flat boards: computer, one device, online, tutorial, rules, replays
 - Five levels each for Bagh-Chal and Gomoku, measured with the sides swapped
 - Games, statistics and online matches saved by the first version still open, covered by fixtures
-- Rules engines and AI for Hex and Fanorona, not in the app yet
+- Rules engines and AI for Hex, Fanorona and Twelve Men's Morris, not in the app yet
 - 3D boards for Bagh-Chal and Gomoku, not in the app yet and not tried on a real phone
 
 ## Not done yet

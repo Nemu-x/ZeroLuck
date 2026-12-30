@@ -2,7 +2,7 @@
 
 use crate::engine::Engine;
 use game_core::{Game, Outcome, Player, mix};
-use morris::{Config, Morris, Move};
+use morris::{Config, MorrisGame, Move, Variant};
 use std::collections::HashSet;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -10,8 +10,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 /// No game should get here: the rules end shuffling much earlier.
 const MAX_ACTIONS: u32 = 2_000;
 
-/// The smallest image of a position under the 16 symmetries of the board.
-fn canonical(g: &Morris) -> (u32, u32) {
+/// The smallest image of a position under the 16 symmetries that all
+/// Morris boards share.
+fn canonical<V: Variant>(g: &MorrisGame<V>) -> (u32, u32) {
     let image = |set: u32, turn: usize, mirror: bool, swap: bool| {
         (0..24).filter(|p| set >> p & 1 == 1).fold(0u32, |acc, p| {
             let (ring, k) = (p / 8, p % 8);
@@ -32,11 +33,11 @@ fn canonical(g: &Morris) -> (u32, u32) {
 
 /// The first `count` openings of a fixed sequence: `plies` placements that close
 /// no mill, all different under symmetry.
-pub fn openings(count: usize, plies: usize) -> Vec<Vec<Move>> {
+pub fn openings<V: Variant>(count: usize, plies: usize) -> Vec<Vec<Move>> {
     let mut seen = HashSet::new();
     let mut list = Vec::new();
     for seed in 0..count as u64 * 50 {
-        let mut game = Morris::new(Config::default());
+        let mut game = MorrisGame::<V>::new(Config::default());
         let mut line = Vec::new();
         let mut moves = Vec::new();
         for ply in 0..plies as u64 {
@@ -126,13 +127,13 @@ impl MatchResult {
 
 /// Plays one game; `engines[0]` moves first. Returns the outcome and turn count.
 /// Calls `watch` before every decision.
-pub fn play(
-    engines: [&Engine; 2],
+pub fn play<V: Variant>(
+    engines: [&Engine<V>; 2],
     opening: &[Move],
     stats: [&mut Stats; 2],
-    watch: &mut dyn FnMut(&Morris),
+    watch: &mut dyn FnMut(&MorrisGame<V>),
 ) -> (Outcome, u64) {
-    let mut game = Morris::new(Config::default());
+    let mut game = MorrisGame::<V>::new(Config::default());
     for mv in opening {
         game.apply(*mv).expect("openings are legal");
     }
@@ -188,7 +189,12 @@ pub fn parallel<T: Send>(count: usize, threads: usize, task: impl Fn(usize) -> T
 }
 
 /// Plays every opening twice, with the sides swapped.
-pub fn play_match(a: &Engine, b: &Engine, openings: &[Vec<Move>], threads: usize) -> MatchResult {
+pub fn play_match<V: Variant>(
+    a: &Engine<V>,
+    b: &Engine<V>,
+    openings: &[Vec<Move>],
+    threads: usize,
+) -> MatchResult {
     let games = parallel(openings.len(), threads, |i| {
         let mut stats = [Stats::default(); 2];
         let [sa, sb] = &mut stats;
@@ -225,20 +231,19 @@ pub fn play_match(a: &Engine, b: &Engine, openings: &[Vec<Move>], threads: usize
 mod tests {
     use super::*;
     use crate::engine::Mode;
+    use morris::{Nine, Twelve};
 
-    #[test]
-    fn openings_are_fixed_distinct_and_quiet() {
-        let list = openings(200, 4);
+    fn openings_are_fixed_distinct_and_quiet<V: Variant>() {
+        let list = openings::<V>(200, 4);
         assert_eq!(list.len(), 200);
-        assert_eq!(list, openings(200, 4));
-        assert_eq!(list[..50], openings(50, 4));
+        assert_eq!(list, openings::<V>(200, 4));
+        assert_eq!(list[..50], openings::<V>(50, 4));
     }
 
-    #[test]
-    fn a_node_limited_match_is_reproducible_whatever_the_thread_count() {
-        let engine = |spec| Engine::parse(spec, Mode::Nodes(300)).unwrap();
+    fn a_node_limited_match_is_reproducible_whatever_the_thread_count<V: Variant>() {
+        let engine = |spec| Engine::<V>::parse(spec, Mode::Nodes(300)).unwrap();
         let (a, b) = (engine("full"), engine("greedy"));
-        let list = openings(4, 4);
+        let list = openings::<V>(4, 4);
         let runs = [1, 3].map(|threads| play_match(&a, &b, &list, threads));
         assert_eq!(runs[0].pairs, runs[1].pairs);
         assert_eq!(runs[0].stats[0].nodes, runs[1].stats[0].nodes);
@@ -246,10 +251,25 @@ mod tests {
         assert_eq!(runs[0].stats[0].illegal + runs[0].stats[1].illegal, 0);
     }
 
-    #[test]
-    fn an_engine_draws_itself_over_a_pair() {
-        let e = Engine::parse("full", Mode::Nodes(300)).unwrap();
-        let m = play_match(&e, &e, &openings(3, 4), 2);
+    fn an_engine_draws_itself_over_a_pair<V: Variant>() {
+        let e = Engine::<V>::parse("full", Mode::Nodes(300)).unwrap();
+        let m = play_match(&e, &e, &openings::<V>(3, 4), 2);
         assert_eq!(m.pairs, [1.0; 3]);
+    }
+
+    fn all<V: Variant>() {
+        openings_are_fixed_distinct_and_quiet::<V>();
+        a_node_limited_match_is_reproducible_whatever_the_thread_count::<V>();
+        an_engine_draws_itself_over_a_pair::<V>();
+    }
+
+    #[test]
+    fn nine_mens_morris() {
+        all::<Nine>();
+    }
+
+    #[test]
+    fn twelve_mens_morris() {
+        all::<Twelve>();
     }
 }

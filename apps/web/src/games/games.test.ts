@@ -20,6 +20,18 @@ beforeAll(async () => {
 const gameOf = (id: string) => games.get(id) as Game;
 const ids = GAMES.map((card) => card.id);
 
+/** The code of the crate that defines the game. One crate can hold several games. */
+async function sourceOf(id: string): Promise<string> {
+  const crates = new URL('../../../../crates/', import.meta.url);
+  for (const crate of await readdir(crates)) {
+    const folder = new URL(`${crate}/src/`, crates);
+    const files = (await readdir(folder)).filter((name) => name.endsWith('.rs'));
+    const source = (await Promise.all(files.map((name) => readFile(new URL(name, folder), 'utf8')))).join('\n');
+    if (source.includes(`const ID: &'static str = "${id}"`)) return source;
+  }
+  throw new Error(`no crate defines ${id}`);
+}
+
 const holes = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(String).sort();
 
 /** Finds the texts nobody wrote by asking for them all. */
@@ -163,9 +175,7 @@ describe.each(ids)('%s', (id) => {
 
   test('has a text for every way a game can end', async () => {
     // Some endings are too rare for random games, so ask the rules themselves.
-    const folder = new URL(`../../../../crates/${id}/src/`, import.meta.url);
-    const files = (await readdir(folder)).filter((name) => name.endsWith('.rs'));
-    const source = (await Promise.all(files.map((name) => readFile(new URL(name, folder), 'utf8')))).join('\n');
+    const source = await sourceOf(id);
     const reasons = [...source.matchAll(/\b(?:Win\([^"\n]*|Draw\()"([a-z-]+)"/g)].map((match) => match[1]);
     expect(reasons.length).toBeGreaterThan(1);
     const asked = new Asked(gameOf(id));

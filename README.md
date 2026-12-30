@@ -14,7 +14,7 @@ Website: https://zeroluck.nemux.dev
 | --- | --- |
 | `crates/game-core` | The contract every rules engine implements |
 | `crates/ai-core` | Deterministic alpha-beta search shared by the games |
-| `crates/morris`, `bagh-chal`, `gomoku`, `hex`, `fanorona` | Rules and evaluation of each game. Hex and Fanorona are not on the website yet |
+| `crates/morris`, `bagh-chal`, `gomoku`, `hex`, `fanorona` | Rules and evaluation of each game. Hex, Fanorona and Twelve Men's Morris are not on the website yet |
 | `crates/catalog` | The games on the website: variants, views and levels |
 | `crates/ai-lab` | Matches and measurements for the AI |
 | `crates/wasm-engine` | WebAssembly bindings |
