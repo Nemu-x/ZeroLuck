@@ -157,6 +157,7 @@ const GAMES = [
   ['gomoku', 'freestyle'],
   ['hex', '7x7'],
   ['fanorona', 'standard'],
+  ['hnefatafl', 'copenhagen'],
 ] as const;
 
 // One test for each screen: a machine without a graphics card draws a 3D board slowly, and the tests share it.

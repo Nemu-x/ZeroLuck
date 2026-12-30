@@ -23,7 +23,7 @@ Only things that exist and were checked are listed as done.
 - Games, statistics and online matches saved by the first version still open, covered by fixtures
 - Twelve Men's Morris in the app with a 3D and a flat board, sharing its code with Nine Men's Morris
 - 3D boards for Bagh-Chal and Gomoku in the app, not tried on a real phone
-- 3D board for Hnefatafl, not in the app yet
+- Hnefatafl by the Copenhagen rules in the app, with a flat and a 3D board, and five measured levels
 - Clocks on one device, against the computer and online, see `docs/time-control.md`
 - Games the computer plays against itself, with a repeatable opening
 - Offline use of all games and 3D boards, and safe updates, tested in Chromium with two builds after each other

@@ -130,6 +130,47 @@ test('Fanorona: the choice between two groups', async ({ page }) => {
   expect(await savedMoves(page)).toEqual([(2 << 12) | (21 << 6) | 22]);
 });
 
+test('Hnefatafl: a full game against the computer', async ({ page }) => {
+  await start(page, [/^Computer$/, /Novice/, /^Defenders/], 'hnefatafl');
+  await playToTheEnd(page, 'hnefatafl', 1, 3);
+  await expect(heading(page, 'You win')).toBeVisible();
+});
+
+test('Hnefatafl: the whole tutorial', async ({ page }) => {
+  await page.goto('/#/hnefatafl/learn/5');
+  await point(page, 'h6').click();
+  await point(page, 'h8').click();
+  await expect(page.getByText('Not quite. Try another move.')).toBeVisible();
+  await tutorial(page, 'hnefatafl', [
+    ['e9', 'e5'],
+    ['c4', 'c1'],
+    ['g6', 'g1'],
+    ['d2', 'd6'],
+    ['d3', 'a3'],
+    ['f1', 'f4'],
+    ['f3', 'f1', 'f1', 'k1'],
+  ]);
+});
+
+test('Hnefatafl: the keyboard, the throne and what it says', async ({ page }) => {
+  await start(page, [/^One device/], 'hnefatafl');
+  const status = page.locator('p[role=status]');
+  await expect(point(page, 'f6')).toHaveAccessibleName('f6, king');
+  await expect(point(page, 'a1')).toHaveAccessibleName('a1, empty, for the king only');
+  await point(page, 'd1').focus();
+  await page.keyboard.press('Enter');
+  await expect(point(page, 'd1')).toHaveAccessibleName('d1, attacker, selected');
+  await point(page, 'a1').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Only the king may stop on the throne and in the corners').first()).toBeVisible();
+  await point(page, 'd1').focus();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(point(page, 'd3')).toHaveAccessibleName('d3, empty, available');
+  await page.keyboard.press('Space');
+  await expect(status).toContainText('Attackers move d1 to d3. Defenders to move');
+});
+
 test('Twelve Men’s Morris: a full game against the computer', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -150,6 +191,7 @@ for (const [game, depth, titles] of [
   ['hex', [2, 1], ['White wins', 'Black wins']],
   ['fanorona', [3, 1], ['White wins', 'Black wins']],
   ['twelve-mens-morris', [4, 2], ['Ivory wins', 'Graphite wins']],
+  ['hnefatafl', [1, 3], ['The attackers win', 'The defenders win']],
 ] as const) {
   test(`${game}: a game on one device, a refresh and the replay`, async ({ page }) => {
     const { moves, outcome } = await selfPlay(depth, game);
@@ -362,7 +404,7 @@ test('every game stands in the library and none loads before it is needed', asyn
   await page.goto('/');
   await expect(page.locator('.hero-board')).toHaveCount(GAME_IDS.length);
   await page.waitForLoadState('networkidle');
-  expect(scripts.filter((url) => /\/(morris|family|twelve-mens-morris|bagh-chal|gomoku|hex|fanorona)-|wasm/.test(url))).toEqual([]);
+  expect(scripts.filter((url) => /\/(morris|family|twelve-mens-morris|bagh-chal|gomoku|hex|fanorona|hnefatafl)-|wasm/.test(url))).toEqual([]);
   await page.getByRole('link', { name: 'Play Gomoku' }).click();
   await expect(page.getByRole('heading', { name: 'Gomoku' })).toBeVisible();
   expect(scripts.filter((url) => /\/(morris|family|twelve-mens-morris|bagh-chal)-/.test(url))).toEqual([]);

@@ -55,18 +55,17 @@ function Face({ view, selected = null, aim = null, lastMove = null, winner = nul
       <path className="inlay grid" d={LINES} />
       {ROYAL.map((p) => (
         <g key={p} className="tafl-royal" transform={`translate(${at(p).x} ${at(p).y})`}>
-          <rect x="-44" y="-44" width="88" height="88" rx="8" />
-          {/* An endless knot. */}
-          <path d="M-30-10H10V30H-10V-30H30V10H-30ZM-30-10V10M30 10V-10M-10-30H10M-10 30H10" />
+          <rect x="-37" y="-37" width="74" height="74" rx="8" />
+          <path d="M-18-18H18V18H-18ZM0-26L26 0L0 26L-26 0Z" />
         </g>
       ))}
-      <g className="coordinates small">
+      <g className="coordinates tafl-names">
         {Array.from({ length: SIZE }, (_, i) => (
           <g key={i}>
-            <text x={i * UNIT + 86} y={EDGE - 8}>
+            <text x={i * UNIT + 96} y={EDGE - 3} textAnchor="end">
               {'abcdefghijk'[flipped ? SIZE - 1 - i : i]}
             </text>
-            <text x="16" y={i * UNIT + 28}>
+            <text x="4" y={i * UNIT + 19} textAnchor="start">
               {flipped ? i + 1 : SIZE - i}
             </text>
           </g>

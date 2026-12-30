@@ -382,9 +382,10 @@ html:has(.update) { scroll-padding-bottom: 140px; }
 .tafl-king .rim { fill: none; stroke: #dcae66; stroke-width: 5; }
 .tafl-king .crown { fill: #b98528; stroke: #6b4a12; stroke-width: 3; stroke-linejoin: round; }
 .tafl-king .gem { fill: #8c0f1c; }
+.tafl-names text { font-size: 20px; }
 .tafl-camp { fill: #0b121d; opacity: 0.28; }
 .tafl-royal rect { fill: #0b121d; fill-opacity: 0.55; stroke: #dcae66; stroke-width: 4; }
-.tafl-royal path { fill: none; stroke: #dcae66; stroke-width: 6; stroke-linejoin: round; opacity: 0.85; }
+.tafl-royal path { fill: none; stroke: #dcae66; stroke-width: 4; stroke-linejoin: round; opacity: 0.85; }
 .tafl-seat { fill: #0b121d; opacity: 0.6; }
 .tafl-stone { stroke: #a9b7cb; stroke-width: 0.8; stroke-linejoin: round; }
 .tafl-stone.left { fill: #3a4557; }

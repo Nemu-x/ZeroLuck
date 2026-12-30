@@ -74,7 +74,7 @@ for (const [name, viewport, still] of [
       expect(errors).toEqual([]);
     });
 
-    for (const game of ['bagh-chal', 'gomoku', 'twelve-mens-morris', 'hex', 'fanorona'] as const) {
+    for (const game of ['bagh-chal', 'gomoku', 'twelve-mens-morris', 'hex', 'fanorona', 'hnefatafl'] as const) {
       test(`the 3D board of ${game} takes a press`, async ({ page }) => {
         const errors: string[] = [];
         page.on('pageerror', (e) => errors.push(e.message));
@@ -88,8 +88,10 @@ for (const [name, viewport, still] of [
           await page.waitForTimeout(150);
           if (await confirm.isVisible()) await confirm.click();
           // A man of Fanorona is in the hand. The empty point is in the middle of the board.
+          // The attacker of Hnefatafl stands in front of the others and has room beside him.
           for (const middle of [0.46, 0.5, 0.42]) {
-            if (await landing.isVisible()) await page.mouse.click(box.x + box.width / 2, box.y + box.height * middle);
+            const [u, v] = game === 'hnefatafl' ? [middle + 0.14, y] : [0.5, middle];
+            if (await landing.isVisible()) await page.mouse.click(box.x + box.width * u, box.y + box.height * v);
             await page.waitForTimeout(150);
           }
         }

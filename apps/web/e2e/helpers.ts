@@ -31,6 +31,14 @@ const PRESSES = {
     const name = (p: number) => `${String.fromCharCode(97 + (p % 9))}${Math.floor(p / 9) + 1}`;
     return code >> 12 === 3 ? [] : [name((code >> 6) & 63), name(code & 63)];
   },
+  hnefatafl(code: number) {
+    const [from, k] = [Math.floor(code / 20), code % 20];
+    const [rank, file] = [Math.floor(from / 11), from % 11];
+    const others = (own: number) => Array.from({ length: 11 }, (_, i) => i).filter((i) => i !== own);
+    const name = (f: number, r: number) => `${String.fromCharCode(97 + f)}${r + 1}`;
+    const to = k < 10 ? name(others(file)[k] as number, rank) : name(file, others(rank)[k - 10] as number);
+    return [name(file, rank), to];
+  },
   hex: (code: number) => (code === HEX_SWAP ? [] : [`${String.fromCharCode(97 + (code & 15))}${(code >> 4) + 1}`]),
 } as const;
 export type GameId = keyof typeof PRESSES;

@@ -24,7 +24,7 @@ export const en = {
   'home.learn.name': 'Learn {game}',
   'home.continue': 'Continue',
   'home.games': 'Games',
-  'home.coming': 'In development: Hnefatafl',
+  'home.coming': 'In development: Raumschach, chess in three dimensions',
   'home.about': 'Free and open source. No accounts, no ads.',
 
   'setup.opponent': 'Opponent',
