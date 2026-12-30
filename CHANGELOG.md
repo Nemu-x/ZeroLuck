@@ -11,6 +11,7 @@ Notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/
 ### Added
 
 - Online matches go through public relays, encrypted, when a network blocks the direct connection. The page says so.
+- Against Novice and Casual: a button that suggests a move, and in both Morris games warnings when the opponent can close a mill or may jump. A switch in the settings turns this off.
 - Escape, or a press beside the points of the board, puts the piece in the hand back.
 - A labelled way out of every game, lesson and online match. It used to be the logo alone.
 

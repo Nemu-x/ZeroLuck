@@ -56,3 +56,7 @@ It can always be worked out again. It therefore does not change the version of t
 ## Moves taken back
 
 In a game against the computer a player can take back their last turn. The record then has `takenBack` and version 3, and does not count in the statistics.
+
+## Suggestions
+
+Against Novice and Casual, the player can ask for a move. The engine looks for it at Expert strength, and the board marks it without playing it. The record then has `helped`, which leaves its version as it is, and does not count in the statistics. A game can also bring warnings (`warning` in its definition): both Morris games say when the opponent can close a mill next or may fly. A switch in the settings turns all of this off.

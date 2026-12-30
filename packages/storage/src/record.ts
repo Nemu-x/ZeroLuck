@@ -66,6 +66,8 @@ export interface GameRecord {
   readonly opening?: Opening;
   /** A move was taken back in a game against the computer. */
   readonly takenBack?: true;
+  /** The engine suggested a move in a game against the computer. Older copies of the app ignore this. */
+  readonly helped?: true;
   readonly analysis?: Analysis;
 }
 
@@ -146,7 +148,8 @@ export function parseRecord(x: unknown): GameRecord | null {
   if (!isTime(startedAt) || !isTime(updatedAt)) return null;
   const result = parseResult(x['result']);
   if (result === undefined) return null;
-  const extras: { clock?: SavedClock; opening?: Opening; takenBack?: true; analysis?: Analysis } = {};
+  const extras: { clock?: SavedClock; opening?: Opening; takenBack?: true; helped?: true; analysis?: Analysis } = {};
+  if (x['helped'] === true) extras.helped = true;
   if (x['v'] === 3) {
     if (x['takenBack'] !== true) return null;
     extras.takenBack = true;

@@ -47,6 +47,7 @@ const record: fc.Arbitrary<GameRecord> = fc.array(code, { maxLength: 40 }).chain
         clock,
         opening: fc.record({ seed: code, plies: fc.nat(moves.length) }),
         takenBack: fc.constant(true as const),
+        helped: fc.constant(true as const),
         analysis,
       },
       {

@@ -18,6 +18,8 @@ export interface Settings {
   readonly locale: Locale | null;
   readonly sound: boolean;
   readonly hints: boolean;
+  /** Suggestions and warnings against the two weakest levels. */
+  readonly help: boolean;
   readonly reduceMotion: boolean;
   /** The time control chosen last. Null plays without a clock. */
   readonly time: TimeControl | null;
@@ -34,6 +36,7 @@ const DEFAULTS: Settings = {
   locale: null,
   sound: true,
   hints: true,
+  help: true,
   reduceMotion: false,
   time: null,
   watched: 0,
@@ -48,7 +51,7 @@ export function parseSettings(text: string | null): Settings {
   } catch {
     return DEFAULTS;
   }
-  const flag = (key: 'sound' | 'hints' | 'reduceMotion') => {
+  const flag = (key: 'sound' | 'hints' | 'help' | 'reduceMotion') => {
     const value = raw[key];
     return typeof value === 'boolean' ? value : DEFAULTS[key];
   };
@@ -58,6 +61,7 @@ export function parseSettings(text: string | null): Settings {
     locale: isLocale(raw.locale) ? raw.locale : null,
     sound: flag('sound'),
     hints: flag('hints'),
+    help: flag('help'),
     reduceMotion: flag('reduceMotion'),
     time: parseControl(raw.time),
     watched: Number.isSafeInteger(raw.watched) && Number(raw.watched) >= 0 ? Number(raw.watched) : 0,

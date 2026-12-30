@@ -179,6 +179,9 @@ describe('moves taken back and analyses', () => {
   const analysis = { v: 1, nodes: 300, shares: [500, 700, 1000], best: [0, 3, null] } as const;
 
   test('a game with a move taken back needs version 3 and does not count', () => {
+    const helped = versioned({ ...game('h'), result: won, helped: true });
+    expect(parseRecord(helped)).toEqual(helped);
+    expect(computeStats([helped]).levels.flat().every((tally) => tally.won === 0)).toBe(true);
     const record = versioned({ ...game('a'), result: won, takenBack: true });
     expect(record.v).toBe(3);
     expect(parseRecord(JSON.parse(JSON.stringify(record)))).toEqual(record);

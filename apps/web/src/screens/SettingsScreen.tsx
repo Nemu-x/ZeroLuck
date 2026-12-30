@@ -90,6 +90,7 @@ export function SettingsScreen() {
           checked={settings.hints}
           onChange={(hints) => updateSettings({ hints })}
         />
+        <Switch label={t('settings.help')} checked={settings.help} onChange={(help) => updateSettings({ help })} />
         <Switch
           label={t('settings.motion')}
           checked={settings.reduceMotion}

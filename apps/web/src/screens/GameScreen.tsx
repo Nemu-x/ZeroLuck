@@ -12,11 +12,13 @@ import { cardOf } from '../games';
 import { GameController, type GameState } from '../play/controller';
 import { selectedOf, targetsOf } from '../play/hand';
 import { MAX_SEED } from '../play/opening';
+import type { Position } from '../play/timeline';
 import { markOf } from '../play/analysis';
 import { AnalysisPanel, sayPosition } from '../ui/Analysis';
 import { BoardStage } from '../ui/BoardStage';
 import { ClockVoice } from '../ui/clock';
 import { Confirm, IconButton, type Question } from '../ui/controls';
+import { Icon } from '../ui/icons';
 import { TableBar } from '../ui/TableBar';
 import { Message, Page } from '../ui/Page';
 import {
@@ -38,6 +40,8 @@ const NOTHING: ReadonlySet<number> = new Set();
 const COMPUTER_PACE_MS = 650;
 /** Share of its thinking time the computer keeps while the battery is spared. */
 const THRIFT = 0.4;
+/** Up to this level the person can get help. */
+const HELPED_LEVEL = 2;
 
 export function GameScreen({ id }: { id: string }) {
   const { game, t } = useGame();
@@ -101,14 +105,14 @@ function SavedGame({ record }: { record: GameRecord }) {
 }
 
 /** What the person should know now, in a headline and a line below it. */
-function promptOf(context: GameContextValue, state: GameState): Prompt {
+function promptOf(context: GameContextValue, state: GameState, helped: boolean): Prompt {
   const { t } = context;
   const { record, thinking, computerFailed, paused } = state;
   const { result } = record;
   if (result) {
     const reason = resultReason(t, record, result);
-    const text = record.takenBack ? `${reason}. ${t('game.takeBack.uncounted')}` : reason;
-    return { title: resultTitle(t, record, result), text };
+    const why = record.takenBack ? 'game.takeBack.uncounted' : record.helped ? 'game.advice.uncounted' : null;
+    return { title: resultTitle(t, record, result), text: why ? `${reason}. ${t(why)}` : reason };
   }
   if (computerFailed) return { title: t('turn.failed'), text: '' };
   const text = record.opening ? t('watch.number', { number: record.opening.seed }) : '';
@@ -116,7 +120,27 @@ function promptOf(context: GameContextValue, state: GameState): Prompt {
   // Two computers think all the time, so that is not worth a headline.
   if (isWatched(record.seats)) return { title: sayMover(t, state.positions.at(-1)?.player ?? 0), text };
   if (thinking) return { title: t('turn.thinking'), text: '' };
-  return movePrompt(context, state);
+  if (state.advising) return { title: t('game.advice.thinking'), text: '' };
+  if (state.advice !== null) return { title: t('game.advice.title'), text: adviceText(context, state, state.advice) };
+  const move = movePrompt(context, state);
+  const { hand } = state;
+  if (!helped || hand.notice || hand.aimed || hand.picked.length > 0) return move;
+  const warning = context.game.warning?.(state.positions.at(-1) as Position, record.variant);
+  return warning ? { title: move.title, text: t(`warning.${warning}`) } : move;
+}
+
+/** The suggested move in the names of its points, or of its button. */
+function adviceText({ game, t }: GameContextValue, { positions }: GameState, code: number): string {
+  const position = positions.at(-1) as Position;
+  const move = position.options.find((o) => o.code === code)?.move;
+  const { names } = game.grid(position.view);
+  const steps = game.presses(move, position).flatMap((press) => {
+    // A choice of groups is marked on the board.
+    if (typeof press !== 'number') return [];
+    const choice = game.choices?.[press];
+    return [choice ? t(choice) : (names[press] ?? '')];
+  });
+  return steps.length > 0 ? steps.join(' → ') : t(game.button?.(move) ?? 'turn.end');
 }
 
 function Table({ controller }: { controller: GameController }) {
@@ -152,9 +176,11 @@ function Table({ controller }: { controller: GameController }) {
   const analysis = control.review.step === 'ready' ? control.review.analysis : null;
   const position = positions[shown] as (typeof positions)[number];
   const atEnd = shown === plies.length;
-  const prompt = promptOf(context, state);
   const watched = isWatched(record.seats);
   const computer = watched ? null : computerIn(record.seats);
+  const helped = settings.help && !result && computer !== null && computer.level <= HELPED_LEVEL;
+  const prompt = promptOf(context, state, helped);
+  const advised = state.advice === null ? null : markOf(game, position, state.advice);
 
   // The person sits at the bottom; at a shared board the first side does, unless turned.
   const person: Side = computer && record.seats[1].kind === 'human' ? 1 : 0;
@@ -169,6 +195,17 @@ function Table({ controller }: { controller: GameController }) {
       text: t('game.takeBack.text'),
       action: t('game.takeBack'),
       run: controller.takeBack,
+      harmless: true,
+    });
+  };
+
+  const suggest = () => {
+    if (record.helped || record.takenBack) return controller.suggest();
+    setQuestion({
+      title: t('game.advice.ask'),
+      text: t('game.takeBack.text'),
+      action: t('game.advice'),
+      run: controller.suggest,
       harmless: true,
     });
   };
@@ -205,8 +242,8 @@ function Table({ controller }: { controller: GameController }) {
           player={position.player}
           selected={atEnd ? selectedOf(hand) : null}
           picked={atEnd ? hand.picked : []}
-          targets={state.canAct ? targetsOf(game, position, hand) : NOTHING}
-          showHints={settings.hints}
+          targets={advised?.targets ?? (state.canAct ? targetsOf(game, position, hand) : NOTHING)}
+          showHints={settings.hints || advised !== null}
           lastMove={position.lastMove}
           winner={result && atEnd ? result.winner : null}
           {...(analysis && markOf(game, position, analysis.best[shown] ?? null))}
@@ -219,8 +256,21 @@ function Table({ controller }: { controller: GameController }) {
       <div className="seat-top">
         <Seat state={state} side={top} shown={shown} />
       </div>
-      <section className="prompt" aria-label={prompt.title}>
-        <h2 className={state.thinking && !state.paused ? 'thinking' : ''}>{prompt.title}</h2>
+      <section className={helped ? 'prompt helped' : 'prompt'} aria-label={prompt.title}>
+        {helped && (
+          <button
+            type="button"
+            className="button help"
+            title={t('game.advice')}
+            aria-label={t('game.advice')}
+            disabled={!state.canAct || state.advising || state.advice !== null}
+            onClick={suggest}
+          >
+            <Icon name="advice" />
+            <span className="wide-only">{t('game.advice')}</span>
+          </button>
+        )}
+        <h2 className={(state.thinking && !state.paused) || state.advising ? 'thinking' : ''}>{prompt.title}</h2>
         <p className={hand.notice ? 'notice' : ''}>{prompt.text}</p>
         <MoveButtons state={state} input={controller} />
         {watched && !result && <WatchControls controller={controller} paused={state.paused} />}

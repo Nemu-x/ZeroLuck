@@ -1,6 +1,7 @@
 import { budgetOf } from '@zeroluck/ai-worker';
 import { type ClockView, GameClock } from '@zeroluck/clock';
 import { type GameRecord, type Seat, versioned } from '@zeroluck/storage';
+import { handFor } from './analysis';
 import type { Game, Sound } from './definition';
 import { EMPTY_HAND, freshHand, type Hand, putBack, tap } from './hand';
 import { beforeTurn, rebuild, type Timeline } from './timeline';
@@ -51,12 +52,18 @@ export interface GameDeps {
 /** A page that crashes gives back no more thinking time than this. */
 const AUTOSAVE_MS = 10_000;
 const STEP_PACE_MS = 250;
+/** Who gives advice: good enough for a beginner and quick to answer. */
+const ADVISER = 4;
 
 export interface GameState extends TableState {
   readonly thinking: boolean;
   readonly computerFailed: boolean;
   /** Stopped by the person until they go on. */
   readonly paused: boolean;
+  /** The engine looks for a move to suggest to the person. */
+  readonly advising: boolean;
+  /** The suggested move, until the person does something. */
+  readonly advice: number | null;
   /** There is a turn that can be taken back now. */
   readonly canTakeBack: boolean;
 }
@@ -71,6 +78,8 @@ export class GameController implements TableInput {
   #hand: Hand;
   #thinking = false;
   #failed = false;
+  #advising = false;
+  #advice: number | null = null;
   readonly #clock: GameClock | null;
   #alarm: ReturnType<typeof setTimeout> | undefined;
   /** The table is on the page. */
@@ -179,6 +188,7 @@ export class GameController implements TableInput {
 
   readonly press = (point: number, aim = false): void => {
     if (!this.#canAct()) return;
+    this.#dropAdvice();
     const action = tap(this.game, this.#timeline.current, this.#hand, point, aim);
     if (action.type === 'play') {
       this.#play(action.code);
@@ -192,10 +202,44 @@ export class GameController implements TableInput {
   readonly drop = (): void => {
     if (!this.#canAct()) return;
     const hand = putBack(this.game, this.#timeline.current, this.#hand);
-    if (hand === this.#hand) return;
+    if (hand === this.#hand && this.#advice === null) return;
+    this.#advice = null;
     this.#hand = hand;
     this.#emit();
   };
+
+  /** Asks the engine for a good move. The person still makes it. */
+  readonly suggest = (): void => {
+    if (!this.#canAct() || this.#advising || this.#advice !== null) return;
+    const epoch = ++this.#epoch;
+    this.#advising = true;
+    this.#emit();
+    const scale = this.#deps.thrift?.() ?? 1;
+    this.#deps.thinker.think(this.game.id, this.#timeline.serialize(), ADVISER, scale).then(
+      (code) => {
+        if (epoch !== this.#epoch) return;
+        this.#advising = false;
+        this.#advice = code;
+        this.#hand = handFor(this.game, this.#timeline.current, code);
+        this.#record = { ...this.#record, helped: true, updatedAt: this.#now() };
+        this.#deps.save(this.#record);
+        this.#emit();
+      },
+      () => {
+        if (epoch !== this.#epoch) return;
+        this.#advising = false;
+        this.#emit();
+      },
+    );
+  };
+
+  #dropAdvice(): void {
+    this.#advice = null;
+    if (!this.#advising) return;
+    this.#epoch++;
+    this.#advising = false;
+    this.#deps.thinker.cancel();
+  }
 
   readonly act = (code: number): void => {
     if (this.#canAct()) this.#play(code);
@@ -208,6 +252,7 @@ export class GameController implements TableInput {
   readonly takeBack = (): void => {
     const ply = this.#lastTurn();
     if (ply === null || this.#timeIsUp()) return;
+    this.#dropAdvice();
     this.#epoch++;
     this.#thinking = this.#failed = false;
     this.#deps.thinker.cancel();
@@ -271,6 +316,7 @@ export class GameController implements TableInput {
   }
 
   #rest(): void {
+    this.#advising = false;
     this.#epoch++;
     this.#thinking = this.#stepping = false;
     this.#deps.thinker.dispose();
@@ -311,6 +357,7 @@ export class GameController implements TableInput {
   #play(code: number): boolean {
     if (this.#timeIsUp()) return true;
     if (!this.#timeline.play(code)) return false;
+    this.#dropAdvice();
     this.#epoch++;
     this.#stepping = false;
     const { current } = this.#timeline;
@@ -333,6 +380,7 @@ export class GameController implements TableInput {
   }
 
   #finish(result: NonNullable<GameRecord['result']>): void {
+    this.#dropAdvice();
     this.#epoch++;
     this.#hand = EMPTY_HAND;
     this.#failed = this.#paused = false;
@@ -395,6 +443,8 @@ export class GameController implements TableInput {
       canAct: this.#canAct(),
       clock: this.#clock?.view(this.#ticks()) ?? null,
       paused: this.#paused,
+      advising: this.#advising,
+      advice: this.#advice,
       canTakeBack: this.#lastTurn() !== null,
       thinking: this.#thinking,
       computerFailed: this.#failed,

@@ -34,7 +34,7 @@ export function computeStats(games: readonly GameRecord[]): Stats {
   const levels = Array.from({ length: 5 }, blank);
   const online = blank();
   let shared = 0;
-  for (const { seats, result, takenBack } of games) {
+  for (const { seats, result, takenBack, helped } of games) {
     // Games the computer plays against itself are nobody's results.
     if (!result || !seats.some((s) => s.kind === 'human')) continue;
     const other = seats.findIndex((s) => s.kind !== 'human');
@@ -43,7 +43,7 @@ export function computeStats(games: readonly GameRecord[]): Stats {
       shared++;
       continue;
     }
-    if (takenBack) continue;
+    if (takenBack || helped) continue;
     const sides = seat.kind === 'computer' ? levels[seat.level - 1] : online;
     const tally = sides?.[other === 0 ? 1 : 0];
     if (!tally) continue;

@@ -70,6 +70,9 @@ export interface Definition<V, M> {
   /** Why a press on `point` does nothing: `notice.<this>`. */
   readonly refusal: (position: Position<V, M>, picked: readonly number[], point: number) => string;
 
+  /** What a beginner might overlook in this position: `warning.<this>`. */
+  readonly warning?: (position: Position<V, M>, variant: string) => string | undefined;
+
   readonly sound: (after: Position<V, M>) => Sound;
   /** One action in words, for screen readers. `side` is the name of the mover, `view` the position after it. */
   readonly say: (t: GameTranslate, side: string, move: M, view: V) => string;
