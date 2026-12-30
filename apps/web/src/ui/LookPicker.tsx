@@ -1,4 +1,4 @@
-import { FIELD_STYLES, type FieldStyle, MEN_STYLES, type MenStyle } from '@zeroluck/engine';
+import { FIELD_STYLES, type FieldStyle, MEN_STYLES, type MenStyle, WORLD_STYLES } from '@zeroluck/engine';
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { useT } from '../app/i18n';
 import { updateSettings, useSettings } from '../app/settings';
@@ -28,7 +28,8 @@ function Sample() {
 function Samples<T extends string>(props: {
   readonly legend: string;
   readonly styles: readonly T[];
-  readonly value: T;
+  /** Null if none of them is in use. */
+  readonly value: T | null;
   readonly nameOf: (style: T) => string;
   readonly sampleOf: (style: T) => ReactNode;
   readonly onChange: (style: T) => void;
@@ -49,7 +50,16 @@ function Samples<T extends string>(props: {
       <div className="samples" ref={row}>
         {props.styles.map((style) => (
           <label key={style}>
-            <input type="radio" name={name} checked={style === props.value} onChange={() => props.onChange(style)} />
+            <input
+              type="radio"
+              name={name}
+              checked={style === props.value}
+              onChange={() => props.onChange(style)}
+              // A dialog starts at the first current choice, not at one that is not chosen. React drops the attribute.
+              ref={(input) => {
+                input?.toggleAttribute('autofocus', style === props.value);
+              }}
+            />
             <span className="sample">
               {props.sampleOf(style)}
               {props.nameOf(style)}
@@ -61,12 +71,27 @@ function Samples<T extends string>(props: {
   );
 }
 
+/** Fields and men that belong together. */
+const SETS = ['classic', ...WORLD_STYLES] as const;
+
 /** What fields and men are made of. Boards on the page change at once. */
 export function LookPicker() {
   const t = useT();
   const { field, men } = useSettings();
   return (
     <div className="look-picker">
+      <Samples
+        legend={t('look.set')}
+        styles={SETS}
+        value={SETS.find((set) => set === field && set === men) ?? null}
+        nameOf={(set) => t(`look.field.${set}`)}
+        sampleOf={(set) => (
+          <span data-field={set} data-men={set}>
+            <Sample />
+          </span>
+        )}
+        onChange={(set) => updateSettings({ field: set, men: set })}
+      />
       <Samples<FieldStyle>
         legend={t('look.field')}
         styles={FIELD_STYLES}

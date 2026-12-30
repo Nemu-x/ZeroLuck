@@ -1,4 +1,5 @@
 import {
+  alike,
   BoardStage,
   disc,
   Glow,
@@ -16,6 +17,7 @@ import {
 } from '@zeroluck/board-kit-3d';
 import type { GomokuBoardProps, Side } from '@zeroluck/engine';
 import {
+  type BufferGeometry,
   Color,
   Euler,
   Group,
@@ -46,6 +48,7 @@ import {
   sideSign,
   SIZE,
   STONE_HEIGHT,
+  STONE_RADIUS,
   TABLE_Y,
   TOP,
 } from './layout';
@@ -111,11 +114,14 @@ export class Stage extends BoardStage<StageProps, Kit> {
     const { kit, root } = this;
     const { segments, shadow } = kit.tier;
     const round = Math.max(24, Math.round(segments * 0.55));
-    this.looks = [[kit.slate], [kit.shell, kit.ring]];
-    const parts = [
-      [kit.own(stone(round, false))],
-      [kit.own(stone(round, true)), kit.own(ring(round))],
-    ] as const;
+    // The first player has the dark stones here.
+    const across = STONE_RADIUS / 0.43;
+    const [dark, pale] = [kit.token(1, 24, across), kit.token(0, 24, across)];
+    this.looks = [[kit.slate], pale ? [kit.shell] : [kit.shell, kit.ring]];
+    const parts: readonly [readonly BufferGeometry[], readonly BufferGeometry[]] = [
+      [dark ?? kit.own(stone(round, false))],
+      pale ? [pale] : [kit.own(stone(round, true)), kit.own(ring(round))],
+    ];
 
     this.buildBoard();
     const many = (side: Side, count: number, parent: Object3D) =>
@@ -163,7 +169,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
     const ghost = (side: Side): Ghost => {
       const body = new Group();
       const looks = parts[side].map((geometry, i) => {
-        const look = kit.own((this.looks[side][i] as MeshStandardMaterial).clone());
+        const look = kit.own(alike((this.looks[side][i] as MeshStandardMaterial).clone(), this.looks[side][i] as MeshStandardMaterial));
         look.transparent = true;
         look.opacity = 0;
         body.add(new Mesh(geometry, look));

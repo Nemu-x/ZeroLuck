@@ -10,6 +10,7 @@ Notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/
 
 ### Added
 
+- Three worlds for all games: Steampunk, Orbit and Night city. In 3D they change the board, the round pieces and everything around it, and gears turn, asteroids drift and cars drive while you play. Fields and pieces can also be mixed.
 - Online matches go through public relays, encrypted, when a network blocks the direct connection. The page says so.
 - A choice of looks for all games: six fields (original, cherry, marble, lapis, malachite, obsidian) and five sets of pieces (original, porcelain, metal, amber, jade), in 3D and flat. The palette button at the table and the settings change them.
 - Against Novice and Casual: a button that suggests a move, and in both Morris games warnings when the opponent can close a mill or may jump. A switch in the settings turns this off.

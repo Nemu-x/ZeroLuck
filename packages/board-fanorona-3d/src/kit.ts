@@ -35,8 +35,8 @@ export class Kit extends Workshop {
     this.table = this.tableTop(new Color(...scenery.table));
     this.brass = this.polishedBrass();
     this.recess = this.solid({ color: '#0a0403', roughness: 0.75 });
-    const ivory = this.man(0, { ...this.reflective, color: '#efe1c4', roughness: 0.38, vertexColors: true });
-    const onyx = this.man(1, { ...this.reflective, color: '#0b0e15', roughness: 0.34 });
+    const ivory = this.roundMan(0, { ...this.reflective, color: '#efe1c4', roughness: 0.38, vertexColors: true });
+    const onyx = this.roundMan(1, { ...this.reflective, color: '#0b0e15', roughness: 0.34 });
     const metal = this.trim({ ...this.reflective, envMapIntensity: 1.6, color: '#d3a35a', metalness: 1 });
     const body = burnable(this.solid(ivory, { clearcoat: 0.5, clearcoatRoughness: 0.25 }));
     this.looks = [

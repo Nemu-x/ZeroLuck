@@ -28,6 +28,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { frameCamera, type Framing, ORBIT_LIMIT, type Orbit } from './camera';
 import { disposeGlowPlane, Glow, type GlowMode, JADE, MARKS } from './glow';
 import { ENVIRONMENT, type Workshop } from './materials';
+import { paced } from './pace';
+import { beforeToneMapping } from './scenery';
+import { cornerPiece, type Surroundings, surroundingsOf } from './surroundings';
 import { inOut, linear, outCubic, Ticker } from './ticker';
 import type { Token } from './token';
 
@@ -71,6 +74,9 @@ export interface LightLine {
   readonly origin: Vector3;
 }
 
+/** Frames per second of what moves around a board on its own. */
+const AMBIENT_FPS = 30;
+
 export const clamp = (v: number, limit: number) => Math.min(limit, Math.max(-limit, v));
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -89,6 +95,10 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
   private composer: EffectComposer | null = null;
   private readonly marks = new Map<string, { readonly glow: Glow; alpha: number }>();
   private readonly lines = new Map<string, Glow>();
+  private table: Mesh | null = null;
+  private surroundings: Surroundings | null = null;
+  private time = 12;
+  private readonly breath: ReturnType<typeof paced>;
   private orbit: Orbit = { azimuth: 0, tilt: 0 };
   private wanted: Orbit = { azimuth: 0, tilt: 0 };
 
@@ -98,6 +108,7 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
     private readonly light: StageLight,
   ) {
     this.ticker = new Ticker(host.requestFrame);
+    this.breath = paced(host.requestFrame, AMBIENT_FPS);
     const { tier } = kit;
     host.scene.environment = kit.environment;
     host.scene.environmentIntensity = ENVIRONMENT;
@@ -147,9 +158,36 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
 
   protected finish() {
     const { tier } = this.kit;
+    this.settle();
     if (tier.sparks) this.sparks = this.buildSparks(tier.sparks);
     if (tier.bloom) this.composer = this.buildComposer();
     this.host.scene.add(this.root);
+  }
+
+  /** Puts the board into the world of its field instead of on the leather table. */
+  private settle() {
+    const { kit, table, host } = this;
+    if (!kit.world || !table) return;
+    const { background, name } = kit.world;
+    const horizon = beforeToneMapping(background, host.gl.toneMappingExposure);
+    if (kit.tier.bloom) host.scene.background = horizon;
+    table.visible = false;
+    this.surroundings = surroundingsOf(name, { kit, floor: table.position.y, horizon });
+    this.surroundings.pose?.(this.time);
+    this.root.add(this.surroundings.group);
+  }
+
+  /** What a world puts on the corners of a rectangular frame. `middle` is that of the frame's timber. */
+  protected corners(x: number, z: number, y: number, radius: number, parent: Object3D = this.root) {
+    const { world } = this.kit;
+    if (!world) return;
+    const piece = cornerPiece(world.name, this.kit, radius);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+      const copy = piece.clone();
+      // A pipe is higher than the moulding it replaces.
+      copy.position.set(sx * x, y + (world.pipe ? 0.07 : 0), sz * z);
+      parent.add(copy);
+    }
   }
 
   /** Glows may exceed white only where bloom can turn the excess into light. */
@@ -167,6 +205,7 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
     mesh.castShadow = cast;
     mesh.receiveShadow = receive;
     mesh.position.y = y;
+    if (material === this.kit.tabletop) this.table = mesh;
     parent.add(mesh);
     return mesh;
   }
@@ -244,6 +283,11 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
 
   tick(delta: number) {
     this.ticker.tick(delta);
+    // The low tier is for devices that should not draw without need.
+    if (!this.surroundings?.pose || !this.props || this.props.reducedMotion || !this.kit.tier.sparks) return;
+    this.time += Math.min(delta, 0.1);
+    this.surroundings.pose(this.time);
+    this.breath.request();
   }
 
   render() {
@@ -553,6 +597,7 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
   }
 
   dispose() {
+    this.breath.stop();
     this.ticker.clear();
     this.eventLight?.dispose();
     this.root.traverse((o) => {

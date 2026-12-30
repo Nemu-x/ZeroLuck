@@ -8,14 +8,12 @@ import {
   Herd,
   hop,
   inlay,
-  inlayStrip,
   inOut,
   ivoryStone,
   JADE,
   mitredFrame,
   mix,
   motionKey,
-  moulding,
   onyxStone,
   otherSide,
   outCubic,
@@ -126,16 +124,17 @@ export class Stage extends BoardStage<StageProps, Kit> {
 
     const round = Math.min(56, tier.segments);
     const small = (geometry: BufferGeometry) => kit.own(geometry.scale(MAN, MAN, MAN));
-    const ivory = small(ivoryStone(round));
-    const onyx = small(onyxStone());
-    const ring = small(inlay(0.1, 0.165, 0.193, Math.min(round, 32)));
+    const ivory = kit.token(0, round, MAN) ?? small(ivoryStone(round));
+    const token = kit.token(1, round, MAN);
+    const onyx = token ?? small(onyxStone());
+    const ring = token ? null : small(inlay(0.1, 0.165, 0.193, Math.min(round, 32)));
     const shadows = tier.shadow > 0;
     this.herds = [
       new Herd([{ geometry: ivory, material: kit.looks[0].body }], 22, shadows, 1.15),
       new Herd(
         [
           { geometry: onyx, material: kit.looks[1].body },
-          { geometry: ring, material: kit.looks[1].inlay },
+          ...(ring ? [{ geometry: ring, material: kit.looks[1].inlay }] : []),
         ],
         22,
         shadows,
@@ -614,7 +613,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
     this.add(kit.own(tableDisc(13)), kit.table, root, { y: TABLE_Y });
     const slab = kit.own(new PlaneGeometry(HALF_X * 2, HALF_Z * 2).rotateX(-Math.PI / 2));
     this.add(slab, kit.marble, turntable);
-    const frame = moulding(FRAME, 0.085, TABLE_Y / SCALE, 0.04, normals ? 4 : 2);
+    const frame = kit.moulding(FRAME, 0.085, TABLE_Y / SCALE, 0.04, normals ? 4 : 2);
     this.add(kit.own(mitredFrame(HALF_X, HALF_Z, frame)), kit.wood, turntable, { cast: true });
     const fillet = [
       [-0.055, 0.001],
@@ -624,7 +623,8 @@ export class Stage extends BoardStage<StageProps, Kit> {
     ] as const;
     this.add(kit.own(mitredFrame(HALF_X, HALF_Z, fillet)), kit.brass, turntable);
 
-    const strip = kit.own(inlayStrip());
+    this.corners(HALF_X + FRAME / 2, HALF_Z + FRAME / 2, 0.11, FRAME * 0.72, turntable);
+    const strip = kit.lineShape();
     const place = new Object3D();
     const lay = (material: Material, height: number, width: number) => {
       const mesh = kit.own(new InstancedMesh(strip, material, LINES.length));
@@ -644,7 +644,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
       turntable.add(mesh);
     };
     lay(kit.recess, 0.35, 1.7);
-    lay(kit.brass, 1, 0.92);
+    lay(kit.lineLook(kit.brass), 1, 0.92);
 
     // Strong points stand on a pale brass-rimmed octagon that shows around a man.
     const all = Array.from({ length: POINTS }, (_, p) => p);

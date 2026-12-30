@@ -88,7 +88,7 @@ The two sides must differ in shape or marking, not only in colour. Check the boa
 
 Players can choose a look for all games. A flat board follows it by using the colour variables at the top of the board section of `main.css`, never fixed colours for the slab, the lines or the pieces. The first side stays pale and the second dark in every look.
 
-A 3D board is optional. It is a package whose default export takes `TableBoardProps`, `quality`, `theme` and `look`. Its materials follow the look through `ground`, `frame`, `man`, `trim` and `polishedBrass` of the `Workshop` in the kit; the looks themselves are in `packages/board-kit-3d/src/styles.ts`. `packages/board-kit-3d` brings the stage, camera and input. Add it to the dependencies of `apps/web` and set one line in the definition:
+A 3D board is optional. It is a package whose default export takes `TableBoardProps`, `quality`, `theme` and `look`. Its materials follow the look through `ground`, `frame`, `man`, `trim` and `polishedBrass` of the `Workshop` in the kit; the looks themselves are in `packages/board-kit-3d/src/styles.ts`. Three of them are whole worlds (`worlds.ts`): these also change shapes, so take frames from `moulding`, lines from `lineShape` and `lineLook`, and round pieces from `token` and `roundMan`. The stage puts the world around the board by itself. `packages/board-kit-3d` brings the stage, camera and input. Add it to the dependencies of `apps/web` and set one line in the definition:
 
 ```tsx
 Board3D: lazy(() => import('@zeroluck/board-<id>-3d')),
