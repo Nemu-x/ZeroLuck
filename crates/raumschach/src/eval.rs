@@ -37,7 +37,7 @@ const STAGE: [i32; 7] = [0, 1, 1, 1, 2, 4, 0];
 pub const FULL_STAGE: i32 = 28;
 
 /// Plain values for exchanges and for the weakest level.
-const VALUE: [i32; 7] = [100, 300, 400, 250, 450, 1100, 20_000];
+const VALUE: [i32; 7] = [100, 300, 300, 140, 260, 650, 20_000];
 
 /// Actions without progress from which on the score of an open game fades.
 const FADE_FROM: u8 = QUIET_LIMIT - MAX_DEPTH;

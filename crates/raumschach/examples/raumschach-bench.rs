@@ -1,9 +1,9 @@
 //! Speed and strength measurements quoted in `docs/games/raumschach.md`.
 //!
 //! ```text
-//! cargo run --release -p raumschach --example bench -- speed
-//! cargo run --release -p raumschach --example bench -- match NODES NODES PAIRS
-//! cargo run --release -p raumschach --example bench -- without TECHNIQUE NODES PAIRS
+//! cargo run --release -p raumschach --example raumschach-bench -- speed
+//! cargo run --release -p raumschach --example raumschach-bench -- match NODES NODES PAIRS
+//! cargo run --release -p raumschach --example raumschach-bench -- without TECHNIQUE NODES PAIRS
 //! ```
 //!
 //! Everything but the speed is limited by nodes and can be repeated exactly.
