@@ -111,7 +111,7 @@ Each opening is played twice with the sides swapped, and results are also shown 
 
 `apps/web/src/games/games.test.ts` and `apps/web/src/online/online.test.ts` run for every game in the list. They play random games by pressing points, look for missing texts, complete every lesson, try every level and play online matches.
 
-For the browser, add the game to `PRESSES` in `apps/web/e2e/helpers.ts` and whole games to `games.e2e.ts`. `screens.e2e.ts` takes pictures of its screens. Look at them.
+For the browser, add the game to `PRESSES` in `apps/web/e2e/helpers.ts` and whole games to `games.e2e.ts`. `screens.e2e.ts` takes pictures of its screens. Look at them. Browser tests take `test` from `./test`, which fails when the [security policy](security.md) blocks something: no inline scripts, no `data:` or `blob:` pictures, no files of other sites. Offline mode finds the new game by itself.
 
 ```bash
 pnpm wasm && pnpm typecheck && pnpm lint && pnpm test && pnpm build
