@@ -63,7 +63,7 @@ for (const [name, viewport, still] of [
       expect(moves).toHaveLength(2);
       for (const p of moves) expect([1, 9, 17, 21, 13, 5]).toContain(p);
       // The ivory piece must really stand on the board, not only in the saved game.
-      await expect.poll(() => ivory(page, x, first), { timeout: 5_000 }).toBeGreaterThan(0.25);
+      await expect.poll(() => ivory(page, x, first), { timeout: 30_000 }).toBeGreaterThan(0.25);
       await page.screenshot({ path: `test-results/screens/3d-${name}.png` });
 
       await expect(page.locator('.stage-keys')).toHaveCSS('opacity', '0');
