@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import {
   decodeBaghChalMove,
   decodeGomokuMove,
@@ -109,5 +109,13 @@ export async function selfPlay(
   return { moves, outcome: engine.outcome };
 }
 
+/** Firefox without a graphics card may have no WebGL, and the site then shows the flat board. Others must have it. */
+export async function needs3D(page: Page, browserName: string) {
+  if (browserName !== 'firefox') return;
+  const webgl = await page.evaluate(() => document.createElement('canvas').getContext('webgl2') !== null);
+  test.skip(!webgl, 'this Firefox has no WebGL');
+}
+
+/** Not `innerWidth`: on phones it grows with a page that is too wide. */
 export const noOverflow = async (page: Page) =>
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

@@ -10,7 +10,8 @@ import { isLeft, parseControl, type SavedClock } from '@zeroluck/clock';
 export const RECORD_VERSION = 3;
 /** Grows whenever the engine would judge the same positions differently. */
 export const ANALYSIS_VERSION = 1;
-const MAX_MOVES = 5_000;
+/** At least as many as an online match may have. */
+const MAX_MOVES = 8_192;
 
 export type Player = 0 | 1;
 export type Seat =

@@ -20,7 +20,9 @@ test('a whole game by link, with reloads, history and statistics', async ({ brow
   await expect(host.getByRole('img', { name: 'QR code with the invite link' })).toBeVisible();
   await button(host, 'Copy link').click();
   await expect(button(host, 'Copied')).toBeVisible();
-  expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  if (test.info().project.name === 'chromium') {
+    expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  }
   await host.reload();
   await expect(host.getByRole('textbox')).toHaveValue(link);
 

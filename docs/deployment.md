@@ -59,3 +59,13 @@ pnpm install && pnpm wasm && pnpm build   # the site is in apps/web/dist
 Link previews need a full address, so change `og:image` in `apps/web/index.html`. The hashes in `sw.js` and in the security policy fit only the files as they were built: switch off anything at your host that rewrites HTML or scripts.
 
 Set another `appId` for `TrysteroTransport` if your fork changes the rules, so that its players do not meet players of this site.
+
+## Releases
+
+The website always shows the newest `main`. A release is a named state of it, with the finished site as a ZIP file for your own hosting.
+
+1. Set the version in `package.json`, `apps/web/package.json` and `Cargo.toml`, and turn "Unreleased" in `CHANGELOG.md` into a section with that version and the date.
+2. Merge this, then tag the commit on `main`: `git tag v0.1.0 && git push origin v0.1.0`.
+3. `release.yml` runs all tests again and publishes the release with the notes from the changelog. It stops if the tag is not on `main` or does not match `package.json`.
+
+The files in the ZIP work from any folder of a web server. Open them over HTTPS, because browsers allow offline mode and online play only there.

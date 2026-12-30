@@ -57,9 +57,14 @@ export class Lab {
   async visitor(options: BrowserContextOptions = {}, settings: object = {}): Promise<Page> {
     const context = await this.browser.newContext({
       baseURL: ORIGIN,
-      permissions: ['clipboard-read', 'clipboard-write'],
+      // Others have no such permission, so only Chromium can check what was copied.
+      permissions: this.browser.browserType().name() === 'chromium' ? ['clipboard-read', 'clipboard-write'] : [],
       storageState: visitor({ board: 'flat', ...settings }),
       ...options,
+    });
+    // The WebKit of Playwright has no WebRTC. The network is made up anyway, so the name is enough.
+    await context.addInitScript(() => {
+      if (!('RTCPeerConnection' in globalThis)) Object.assign(globalThis, { RTCPeerConnection: () => undefined });
     });
     await context.route('**/assets/transport-*.js', (route) => {
       this.loads++;

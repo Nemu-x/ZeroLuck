@@ -2,15 +2,18 @@ import { type BrowserContext, test as base } from '@playwright/test';
 
 /**
  * Every browser test also proves that the security policy blocks nothing the site
- * needs: Chromium reports each violation on the console of the page.
+ * needs: browsers report each violation on the console of the page.
  */
 export const test = base.extend<{ policy: undefined }>({
   policy: [
-    async ({ browser }, use) => {
+    async ({ browser, browserName }, use) => {
       const blocked: string[] = [];
       const watch = (context: BrowserContext) =>
         context.on('console', (message) => {
-          if (/Content Security Policy/i.test(message.text())) blocked.push(message.text());
+          const text = message.text();
+          // Taking a picture in WebKit adds a stylesheet to the page.
+          if (browserName === 'webkit' && text.startsWith('Refused to apply a stylesheet')) return;
+          if (/Content[- ]Security[- ]Policy/i.test(text)) blocked.push(text);
         });
       browser.contexts().forEach(watch);
       const { newContext } = browser;

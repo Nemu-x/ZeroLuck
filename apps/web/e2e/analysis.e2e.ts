@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page } from '@playwright/test';
 import { test } from './test';
 import type { GameRecord } from '@zeroluck/storage';
-import { type GameId, noOverflow, point, selfPlay, start } from './helpers';
+import { type GameId, needs3D, noOverflow, point, selfPlay, start } from './helpers';
 import { button, heading, invite, join, Lab, myTurn } from './lab';
 import { ORIGIN, visitor } from './origin';
 
@@ -118,8 +118,9 @@ test('an online game can be analysed only once it is over', async ({ browser }) 
   await expect(host.locator('.analysis')).toHaveCount(0);
 });
 
-test('the battery saver: by itself on a low battery, otherwise as chosen', async ({ browser }) => {
+test('the battery saver: by itself on a low battery, otherwise as chosen', async ({ browser, browserName }) => {
   const page = await browser.newPage({ baseURL: ORIGIN, locale: 'en', storageState: visitor({ board: 'high' }) });
+  await needs3D(page, browserName);
   await page.addInitScript(() => {
     const battery = Object.assign(new EventTarget(), { charging: true, level: 0.1 });
     Object.assign(window, { battery });

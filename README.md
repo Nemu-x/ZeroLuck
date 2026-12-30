@@ -28,7 +28,7 @@ Website: https://zeroluck.nemux.dev. It can be installed and works offline, exce
 | `packages/localization` | English and Russian texts |
 | `apps/web` | The website (React, Vite), with one folder per game in `src/games` |
 
-The interface, the AI, replays and online play all use the same rules engine.
+The interface, the AI, replays and online play all use the same rules engine. [docs/architecture.md](docs/architecture.md) explains how the parts work together and why, [docs/replay-format.md](docs/replay-format.md) what a saved game looks like.
 
 ## Development
 
