@@ -50,10 +50,12 @@ pub struct Config {
 }
 impl Config {
     /// `None` if the size is not supported.
-    pub fn new(size: u8, pie: bool) -> Option<Self> {
-        (MIN_SIZE..=MAX_SIZE)
-            .contains(&size)
-            .then_some(Self { size, pie })
+    pub const fn new(size: u8, pie: bool) -> Option<Self> {
+        if size >= MIN_SIZE && size <= MAX_SIZE {
+            Some(Self { size, pie })
+        } else {
+            None
+        }
     }
     pub const fn size(self) -> u8 {
         self.size
@@ -134,6 +136,12 @@ impl Hex {
     }
     pub fn can_swap(&self) -> bool {
         self.config.pie && !self.swapped && self.stones == [1, 0]
+    }
+
+    /// Stones `p` still needs to join its sides if the opponent passes.
+    pub fn need(&self, p: Player) -> i32 {
+        let geo = board::Geometry::new(usize::from(self.size()));
+        eval::shortest(&geo, &board::Board::new(self), board::colour(p))
     }
 
     /// Builds a position for puzzles, tutorials and tests. `cells` goes row by row

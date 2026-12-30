@@ -2,7 +2,7 @@
 
 The AI is ordinary game-tree search written in Rust. It runs on the player's device, in a Web Worker, and uses the same rules engine as the interface. There is no neural network, no server and no randomness. It is not perfect: Nine Men's Morris is solved, this program does not use the solution, and it can lose.
 
-This page describes the shared search and Nine Men's Morris. How Bagh-Chal and Gomoku differ is in [Other games](#other-games).
+This page describes the shared search and Nine Men's Morris. How the others differ is in [Other games](#other-games).
 
 Measured results are in [ai-benchmarks.md](ai-benchmarks.md).
 
@@ -64,6 +64,8 @@ Every game maps the five names to settings of its own in `crates/catalog`.
 **Bagh-Chal** uses the shared search. The beginner searches one turn for the tigers and two for the goats, counts only captured goats and trapped tigers, and picks a weaker move in 45% of the positions. Casual searches two turns and slips in 20%. The others never slip: advanced searches 4 turns, expert 6, and master 40 within 20 million nodes and 3 to 8 seconds.
 
 **Gomoku** has its own threat search, because the board is large and most moves are pointless. Beginner and casual do not search at all: they look at the rows on the board. They always complete a four and block one, but overlook open threes in 76% and 20% of the positions, and choose among the 18 or 3 best-looking places. Advanced searches 2 stones deep, expert 4, and master 12 within 1.5 million nodes and 5 seconds.
+
+**Hex** has its own Monte Carlo tree search, described in [games/hex.md](games/hex.md#computer-player). Even five playouts of it beat a newcomer almost always, so beginner and casual do not use it. They place one stone and count how many each side still needs if the other one passes. The beginner forgets to count for the other side in 65% of the positions, but neither level overlooks a win one stone away. Advanced plays 100 playouts, expert 3,000 and master 150,000 within 5 seconds.
 
 ## Solved databases: research note
 

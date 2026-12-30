@@ -41,6 +41,7 @@ dependencies = [
  "bagh-chal",
  "game-core",
  "gomoku",
+ "hex",
  "morris",
 ]
 

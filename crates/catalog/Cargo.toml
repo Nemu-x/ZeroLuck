@@ -12,3 +12,4 @@ ai-core.workspace = true
 morris.workspace = true
 bagh-chal.workspace = true
 gomoku.workspace = true
+hex.workspace = true
