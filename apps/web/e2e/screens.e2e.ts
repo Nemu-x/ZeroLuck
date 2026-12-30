@@ -21,6 +21,8 @@ const SCENES: Record<GameId, readonly [number, readonly [number, number], (moves
   gomoku: [5, [4, 1], (moves) => moves.length - 1],
   // A turn that may go on.
   fanorona: [2, [4, 1], (moves) => moves.findIndex((code, i) => i > 8 && code >> 12 === 3)],
+  // The fight is on and some men are gone.
+  hnefatafl: [2, [1, 3], (moves) => Math.floor(moves.length / 2)],
   // The offer to swap.
   hex: [3, [2, 1], () => 1],
 };
@@ -107,7 +109,7 @@ for (const [size, locale, theme] of [
 ] as const) {
   for (const part of ['common', ...GAMES] as const) {
     test(`${part} screens: ${size}, ${locale}, ${theme}`, async ({ browser, browserName }) => {
-      if (part === 'common') test.setTimeout(180_000);
+      if (part === 'common' || browserName === 'webkit') test.setTimeout(180_000);
       const { page, shoot } = await open(browser, size, locale, theme);
       if (part === 'common') {
         // WebKit needs minutes for all of them on the machines of the CI. The other tests play them too.

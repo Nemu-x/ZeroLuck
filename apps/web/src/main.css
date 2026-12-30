@@ -372,6 +372,25 @@ html:has(.update) { scroll-padding-bottom: 140px; }
 .goat .eye { fill: #2a3140; }
 .tiger .stripes, .tiger .eye, .tiger .nose { fill: #2a1a0c; }
 .tiger .ink { fill: none; stroke: #2a1a0c; stroke-width: 3; stroke-linecap: round; }
+.tafl-attacker .face { fill: #161b24; stroke: #a9b7cb; stroke-width: 3.5; stroke-linejoin: round; }
+.tafl-attacker .facet { fill: #39455a; }
+.tafl-attacker .brass, .tafl-tip { fill: #dcae66; }
+.tafl-defender .face { fill: #f6efdf; stroke: #a8987a; stroke-width: 3; }
+.tafl-defender .groove-ring { fill: none; stroke: #a8987a; stroke-width: 5; }
+.tafl-defender .knob { fill: #a8987a; }
+.tafl-king .face { fill: #fffaf0; stroke: #8a6a2c; stroke-width: 3; }
+.tafl-king .rim { fill: none; stroke: #dcae66; stroke-width: 5; }
+.tafl-king .crown { fill: #b98528; stroke: #6b4a12; stroke-width: 3; stroke-linejoin: round; }
+.tafl-king .gem { fill: #8c0f1c; }
+.tafl-names text { font-size: 20px; }
+.tafl-camp { fill: #0b121d; opacity: 0.28; }
+.tafl-royal rect { fill: #0b121d; fill-opacity: 0.55; stroke: #dcae66; stroke-width: 4; }
+.tafl-royal path { fill: none; stroke: #dcae66; stroke-width: 4; stroke-linejoin: round; opacity: 0.85; }
+.tafl-seat { fill: #0b121d; opacity: 0.6; }
+.tafl-stone { stroke: #a9b7cb; stroke-width: 0.8; stroke-linejoin: round; }
+.tafl-stone.left { fill: #3a4557; }
+.tafl-stone.right { fill: #10151d; }
+.tafl-aim > :first-child { opacity: 0.55; }
 .shut-in .coat { fill: #a98f73; }
 .shut-in .halo { stroke: #ffb3a6; stroke-width: 4; stroke-dasharray: 9 7; }
 .ivory .piece-side { fill: #a4977c; }
@@ -448,6 +467,7 @@ html:has(.update) { scroll-padding-bottom: 140px; }
   .header:has(> .icon-button) .brand span { display: none; }
 }
 @media (max-width: 359px) {
+  .side-choice { flex-direction: column; gap: 4px; }
   .header .brand span { display: none; }
   .segments:has(> :nth-child(3):last-child) .segment { font-size: 0.9rem; }
   .pips { gap: 1px; }

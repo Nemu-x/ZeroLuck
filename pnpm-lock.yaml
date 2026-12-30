@@ -50,6 +50,9 @@ importers:
       '@zeroluck/board-hex-3d':
         specifier: workspace:*
         version: link:../../packages/board-hex-3d
+      '@zeroluck/board-hnefatafl-3d':
+        specifier: workspace:*
+        version: link:../../packages/board-hnefatafl-3d
       '@zeroluck/board-morris-3d':
         specifier: workspace:*
         version: link:../../packages/board-morris-3d

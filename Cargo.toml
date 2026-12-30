@@ -17,6 +17,7 @@ bagh-chal = { path = "crates/bagh-chal" }
 gomoku = { path = "crates/gomoku" }
 hex = { path = "crates/hex" }
 fanorona = { path = "crates/fanorona" }
+tafl = { path = "crates/tafl" }
 
 [profile.test]
 opt-level = 2

@@ -9,7 +9,7 @@ mod table;
 pub use level::{Budget, Level, Profile};
 pub use table::Table;
 
-use game_core::{Game, Outcome, mix};
+use game_core::{Game, Outcome, Player, mix};
 use table::Bound;
 
 pub const MATE: i32 = 1_000_000;
@@ -20,6 +20,11 @@ const MAX_PLY: usize = 128;
 /// Deeper requests are cut to this. Games with a move counter in
 /// [`Evaluate::search_key`] rely on it.
 pub const MAX_DEPTH: u8 = 40;
+/// Actions of an unfinished turn played out beyond the horizon before the static
+/// score is trusted anyway. A bound for games whose turns can be long.
+const MAX_TURN_EXTENSION: u8 = 12;
+/// Threats in one line that are followed beyond the horizon.
+const MAX_CHECKS: u8 = 3;
 const HISTORY_SIZE: usize = 1 << 13;
 const HISTORY_MAX: i32 = 1 << 14;
 
@@ -28,6 +33,19 @@ pub trait Evaluate: Game {
     /// Static score from the point of view of the player on move. Must stay
     /// well inside `-PROVEN..PROVEN`.
     fn evaluate(&self) -> i32;
+
+    /// The standard score as the given player sees it when the search thinks for
+    /// him, from the point of view of the player on move. Worth overriding in games
+    /// where the two sides play for different things.
+    fn evaluate_as(&self, _thinker: Player) -> i32 {
+        self.evaluate()
+    }
+
+    /// Must differ between the players if [`Evaluate::evaluate_as`] does, so that a
+    /// table shared by both never mixes their scores.
+    fn side_salt(_thinker: Player) -> u64 {
+        0
+    }
 
     /// A cruder score for the weak levels.
     fn evaluate_simple(&self) -> i32 {
@@ -49,6 +67,59 @@ pub trait Evaluate: Game {
     /// score. Chains of such moves must be finite.
     fn is_noisy(&self, _mv: Self::Move) -> bool {
         false
+    }
+
+    /// True while the player on move has already acted in this turn and has not
+    /// finished it, such as a capture still owed after closing a mill. Such a
+    /// position is not scored statically and never counts as repeated. A game
+    /// whose turns can take several actions must implement this.
+    fn mid_turn(&self) -> bool {
+        false
+    }
+
+    /// How much less deeply the quiet move at `index` is tried first when `depth`
+    /// turns are left. Must be below `depth`. Games with many legal moves can
+    /// afford more.
+    fn reduction(depth: u8, index: usize) -> u8 {
+        if depth >= 3 && index >= 2 {
+            1 + u8::from(index >= 5 && depth >= 4) + u8::from(index >= 12 && depth >= 6)
+        } else {
+            0
+        }
+    }
+
+    /// Appends the noisy moves in the order of `legal_moves`. Override it when
+    /// they can be found without listing every move.
+    fn noisy_moves(&self, out: &mut Vec<Self::Move>) {
+        let from = out.len();
+        self.legal_moves(out);
+        let mut at = 0;
+        out.retain(|mv| {
+            at += 1;
+            at <= from || self.is_noisy(*mv)
+        });
+    }
+
+    /// True if the player on move loses unless he answers a threat at once. The
+    /// static score of such a position is not trusted.
+    fn in_check(&self) -> bool {
+        false
+    }
+
+    /// With [`Evaluate::in_check`]: appends every move that can answer the threat.
+    fn answers(&self, out: &mut Vec<Self::Move>) {
+        self.legal_moves(out);
+    }
+
+    /// Appends moves that put the opponent in check and are not noisy. Beyond the
+    /// horizon only a few of them are tried in a row, so chains may be endless.
+    fn checks(&self, _out: &mut Vec<Self::Move>) {}
+
+    /// What a position that has occurred before is worth to the player on move.
+    /// A draw unless the rules say otherwise; `None` searches on as if it were new.
+    /// An estimate, not a proof: stay well inside `-PROVEN..PROVEN`.
+    fn repetition_score(&self) -> Option<i32> {
+        Some(0)
     }
 }
 
@@ -106,7 +177,8 @@ pub struct Slip {
 pub struct Settings<G> {
     pub limits: Limits,
     pub features: Features,
-    pub evaluate: fn(&G) -> i32,
+    /// Static score, given the player the search thinks for.
+    pub evaluate: fn(&G, Player) -> i32,
     /// Keeps scores of different evaluations apart in a shared table.
     pub salt: u64,
     pub slip: Option<Slip>,
@@ -119,7 +191,7 @@ impl<G: Evaluate> Settings<G> {
         Self {
             limits,
             features: Features::ALL,
-            evaluate: G::evaluate,
+            evaluate: G::evaluate_as,
             salt: 0,
             slip: None,
             skip_forced: false,
@@ -153,6 +225,10 @@ pub struct Report<M> {
 
 struct Searcher<'a, G: Evaluate> {
     game: G,
+    /// The player on move at the root.
+    thinker: Player,
+    /// Table keys of different evaluations must not meet.
+    salt: u64,
     set: &'a Settings<G>,
     table: &'a mut Table,
     stop: &'a mut dyn FnMut(Checkpoint) -> bool,
@@ -189,6 +265,13 @@ fn from_table(score: i32, ply: usize) -> i32 {
     }
 }
 
+/// What a line has used up beyond the horizon.
+#[derive(Clone, Copy, Default)]
+struct Spent {
+    actions: u8,
+    checks: u8,
+}
+
 struct Window {
     alpha: i32,
     beta: i32,
@@ -209,7 +292,7 @@ impl<G: Evaluate> Searcher<'_, G> {
     }
 
     fn key(&self) -> u64 {
-        self.game.search_key() ^ self.set.salt
+        self.game.search_key() ^ self.salt
     }
 
     fn history_index(&self, code: u32) -> usize {
@@ -221,7 +304,12 @@ impl<G: Evaluate> Searcher<'_, G> {
     /// generation order, so the result is reproducible.
     fn ordered(&self, tt_move: Option<u32>, ply: usize) -> Vec<(i32, G::Move)> {
         let mut moves = Vec::with_capacity(32);
-        self.game.legal_moves(&mut moves);
+        if self.game.in_check() {
+            self.game.answers(&mut moves);
+        }
+        if moves.is_empty() {
+            self.game.legal_moves(&mut moves);
+        }
         let mut ranked: Vec<_> = moves
             .into_iter()
             .map(|mv| {
@@ -253,9 +341,9 @@ impl<G: Evaluate> Searcher<'_, G> {
         let undo = self.game.make(mv);
         // An action that keeps the turn costs no depth, so a turn is never cut in half.
         let score = if self.game.current_player() == side {
-            self.node(depth, w.alpha, w.beta, ply + 1, true)
+            self.node(depth, w.alpha, w.beta, ply + 1)
         } else {
-            -self.node(depth - 1, -w.beta, -w.alpha, ply + 1, false)
+            -self.node(depth - 1, -w.beta, -w.alpha, ply + 1)
         };
         self.game.unmake(undo);
         score
@@ -284,46 +372,71 @@ impl<G: Evaluate> Searcher<'_, G> {
     }
 
     /// Result fixed by the rules, if any, for the player on move.
-    fn terminal(&self, ply: usize, mid_turn: bool) -> Option<i32> {
+    fn terminal(&self, ply: usize) -> Option<i32> {
         match self.game.outcome() {
             Outcome::Win(p, _) if p == self.game.current_player() => Some(MATE - ply as i32),
             Outcome::Win(..) => Some(ply as i32 - MATE),
             Outcome::Draw(_) => Some(0),
-            // One repetition is scored like the draw it leads to: the side that is
-            // ahead steers away from it, the side that is behind aims for it.
-            Outcome::Ongoing => (!mid_turn && self.game.is_repeated()).then_some(0),
+            // One repetition is scored like the result it leads to: the side that
+            // likes it aims for it, the other one steers away.
+            Outcome::Ongoing if !self.game.mid_turn() && self.game.is_repeated() => {
+                self.game.repetition_score()
+            }
+            Outcome::Ongoing => None,
         }
     }
 
-    /// Plays out forcing moves until the position is quiet.
-    fn quiesce(&mut self, mut alpha: i32, beta: i32, ply: usize, mid_turn: bool) -> i32 {
+    /// Plays out forcing moves until the position is quiet. `spent` counts what
+    /// has been followed beyond the horizon on the way here.
+    fn quiesce(&mut self, mut alpha: i32, beta: i32, ply: usize, spent: Spent) -> i32 {
         if self.out_of_budget() {
             return 0;
         }
         self.nodes += 1;
-        if let Some(score) = self.terminal(ply, mid_turn) {
+        if let Some(score) = self.terminal(ply) {
             return score;
         }
+        let mid_turn = self.game.mid_turn();
         let mut best = -INF;
-        if !mid_turn || ply + 1 >= MAX_PLY {
-            best = (self.set.evaluate)(&self.game);
+        if mid_turn && spent.actions >= MAX_TURN_EXTENSION {
+            return (self.set.evaluate)(&self.game, self.thinker);
+        }
+        let in_check = !mid_turn && self.game.in_check();
+        if !(mid_turn || in_check) || ply + 1 >= MAX_PLY {
+            best = (self.set.evaluate)(&self.game, self.thinker);
             if best >= beta || ply + 1 >= MAX_PLY {
                 return best;
             }
             alpha = alpha.max(best);
         }
         let mut moves = Vec::with_capacity(32);
-        self.game.legal_moves(&mut moves);
         // A turn in progress has to be finished; otherwise only forcing moves count.
-        moves.retain(|mv| mid_turn || self.game.is_noisy(*mv));
+        if mid_turn {
+            self.game.legal_moves(&mut moves);
+        } else if in_check {
+            self.game.answers(&mut moves);
+            if moves.is_empty() {
+                return (self.set.evaluate)(&self.game, self.thinker);
+            }
+        } else {
+            self.game.noisy_moves(&mut moves);
+        }
         moves.sort_by_cached_key(|mv| std::cmp::Reverse(self.game.move_hint(*mv)));
-        for mv in moves {
+        let checks_from = moves.len();
+        if !mid_turn && !in_check && spent.checks < MAX_CHECKS {
+            self.game.checks(&mut moves);
+        }
+        for (i, mv) in moves.into_iter().enumerate() {
+            let next = Spent {
+                actions: spent.actions + u8::from(mid_turn),
+                checks: spent.checks + u8::from(i >= checks_from),
+            };
             let side = self.game.current_player();
             let undo = self.game.make(mv);
             let score = if self.game.current_player() == side {
-                self.quiesce(alpha, beta, ply + 1, true)
+                self.quiesce(alpha, beta, ply + 1, next)
             } else {
-                -self.quiesce(-beta, -alpha, ply + 1, false)
+                -self.quiesce(-beta, -alpha, ply + 1, next)
             };
             self.game.unmake(undo);
             if self.aborted {
@@ -338,20 +451,19 @@ impl<G: Evaluate> Searcher<'_, G> {
         best
     }
 
-    /// `mid_turn` means the player on move has already acted in this turn.
-    fn node(&mut self, depth: u8, alpha: i32, beta: i32, ply: usize, mid_turn: bool) -> i32 {
+    fn node(&mut self, depth: u8, alpha: i32, beta: i32, ply: usize) -> i32 {
         if depth == 0 && self.set.features.quiescence {
-            return self.quiesce(alpha, beta, ply, mid_turn);
+            return self.quiesce(alpha, beta, ply, Spent::default());
         }
         if self.out_of_budget() {
             return 0;
         }
         self.nodes += 1;
-        if let Some(score) = self.terminal(ply, mid_turn) {
+        if let Some(score) = self.terminal(ply) {
             return score;
         }
         if depth == 0 || ply + 1 >= MAX_PLY {
-            return (self.set.evaluate)(&self.game);
+            return (self.set.evaluate)(&self.game, self.thinker);
         }
         let key = self.key();
         let entry = self.table.get(key);
@@ -374,15 +486,18 @@ impl<G: Evaluate> Searcher<'_, G> {
             }
         }
         let moves = self.ordered(entry.map(|e| e.mv), ply);
+        let in_check = self.game.in_check();
+        // An answer costs no depth, so threats cannot push trouble out of sight.
+        let reach = depth + u8::from(in_check);
         let (mut low, mut best, mut best_move) = (alpha, -INF, 0);
         for (i, (_, mv)) in moves.into_iter().enumerate() {
-            let quiet = !mid_turn && !self.game.is_noisy(mv);
-            let cut = if self.set.features.reductions && quiet && depth >= 3 && i >= 2 {
-                1 + u8::from(i >= 5 && depth >= 4) + u8::from(i >= 12 && depth >= 6)
+            let quiet = !self.game.mid_turn() && !in_check && !self.game.is_noisy(mv);
+            let cut = if self.set.features.reductions && quiet {
+                G::reduction(depth, i)
             } else {
                 0
             };
-            let score = self.late(mv, i, depth, cut, Window { alpha: low, beta }, ply);
+            let score = self.late(mv, i, reach, cut, Window { alpha: low, beta }, ply);
             if self.aborted {
                 return 0;
             }
@@ -496,7 +611,7 @@ impl<G: Evaluate> Searcher<'_, G> {
         let mut line = vec![self.root[0]];
         game.make(self.root[0]);
         while line.len() < limit && game.outcome() == Outcome::Ongoing {
-            let next = self.table.get(game.search_key() ^ self.set.salt);
+            let next = self.table.get(game.search_key() ^ self.salt);
             let Some(mv) = next.and_then(|e| G::decode_move(e.mv)) else {
                 break;
             };
@@ -531,8 +646,11 @@ pub fn search_with<G: Evaluate>(
     stop: &mut dyn FnMut(Checkpoint) -> bool,
 ) -> Report<G::Move> {
     table.next_search();
+    let salt = settings.salt ^ G::side_salt(game.current_player());
     let mut s = Searcher {
         game: game.clone(),
+        thinker: game.current_player(),
+        salt,
         set: settings,
         table,
         stop,

@@ -184,4 +184,5 @@ games! {
     gomoku: ::gomoku::Gomoku,
     hex: ::hex::Hex,
     fanorona: ::fanorona::Fanorona,
+    hnefatafl: ::tafl::Tafl,
 }

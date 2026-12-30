@@ -66,6 +66,10 @@ impl Evaluate for Fanorona {
     fn evaluate(&self) -> i32 {
         evaluate_with(self, &Weights::DEFAULT)
     }
+    /// A capture may go on.
+    fn mid_turn(&self) -> bool {
+        self.moving_piece().is_some()
+    }
 }
 
 /// Score for the player on move. Depends only on the position and the weights.

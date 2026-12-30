@@ -14,6 +14,7 @@ Nothing has been released yet. The website is built from `main`.
 - Twelve Men's Morris: diagonal mills, twelve pieces each, a 3D and a flat board of its own, a tutorial and five AI levels.
 - Hex on boards from 7 × 7 to 13 × 13, with the swap.
 - Fanorona, with captures by approach and withdrawal.
+- Hnefatafl by the Copenhagen rules: king, corners, shieldwalls, rings and forts.
 - Games for two on one device, or with a friend by invite link.
 - Clocks with an increment, in every game and also online. Players of an online match need the same version of the site.
 - Watching the computer play against itself.
