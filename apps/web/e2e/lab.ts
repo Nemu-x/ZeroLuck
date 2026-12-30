@@ -62,6 +62,10 @@ export class Lab {
       storageState: visitor({ board: 'flat', ...settings }),
       ...options,
     });
+    // The WebKit of Playwright has no WebRTC. The network is made up anyway, so the name is enough.
+    await context.addInitScript(() => {
+      if (!('RTCPeerConnection' in globalThis)) Object.assign(globalThis, { RTCPeerConnection: () => undefined });
+    });
     await context.route('**/assets/transport-*.js', (route) => {
       this.loads++;
       return route.fulfill({ contentType: 'text/javascript', body: TRANSPORT });

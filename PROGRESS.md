@@ -31,6 +31,7 @@ Only things that exist and were checked are listed as done.
 - Analysis of finished games: evaluation line, turning points and preferred moves, see `docs/analysis.md`
 - Taking back moves in local games
 - Battery saver: simpler 3D at 30 frames per second and shorter thinking, automatic where the browser reports the battery
+- Browser tests in Firefox and in WebKit, the engine of Safari, except offline mode, and in WebKit without real connections
 - Property-based tests: random games and damaged positions for every engine, and random saves, messages and clock runs
 
 ## Not done yet
@@ -44,4 +45,4 @@ Only things that exist and were checked are listed as done.
 - Hex and Fanorona: Master against Expert was measured at a fifth of the time only, and the 3D boards not on a real phone
 - AI strength on phones, against people and against a solved database is unmeasured
 - Master against Expert at full thinking time rests on only 32 games at a fifth of that time
-- Real phones, Firefox, Safari and real screen readers are untested
+- Real phones, Safari itself and real screen readers are untested

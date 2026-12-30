@@ -73,7 +73,9 @@ test('a record with one wrong value is refused, or read without it', () => {
   fc.assert(
     fc.property(record, fc.nat(), fc.jsonValue(), (saved, at, junk) => {
       const keys = Object.keys(saved);
-      const parsed = parseRecord({ ...saved, [keys[at % keys.length] as string]: junk });
+      // As a file would hold it, where -0 is 0.
+      const wrong = JSON.parse(JSON.stringify(junk));
+      const parsed = parseRecord({ ...saved, [keys[at % keys.length] as string]: wrong });
       // Whatever was accepted is a proper record itself.
       if (parsed) expect(parseRecord(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
     }),

@@ -175,7 +175,10 @@ for (const [size, locale, theme] of [
   ['small', 'en', 'light'],
   ['landscape', 'ru', 'dark'],
 ] as const) {
-  test(`clock and watch screens: ${size}, ${locale}, ${theme}`, async ({ browser }) => {
+  test(`clock and watch screens: ${size}, ${locale}, ${theme}`, async ({ browser, browserName }) => {
+    // The other tests of this file cover its behaviour, screens.e2e.ts its layout.
+    test.skip(browserName === 'webkit', 'turning the clock on by minutes takes WebKit too long');
+    test.setTimeout(180_000);
     const context = await browser.newContext({
       viewport: SIZES[size],
       locale,

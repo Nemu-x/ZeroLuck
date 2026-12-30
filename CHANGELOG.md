@@ -23,6 +23,7 @@ Nothing has been released yet. The website is built from `main`.
 - Analysis of finished games, with turning points and the engine's preferred moves.
 - Taking back moves against the computer and on one device. Such games against the computer do not count in the statistics.
 - A battery saver.
+- The header fits on phones with a wide system font. In Firefox for Android it could push the "Start game" button away from where it was drawn.
 - English and Russian, with light, dark and true-black themes.
 
 [Unreleased]: https://github.com/Nemu-x/ZeroLuck/commits/main

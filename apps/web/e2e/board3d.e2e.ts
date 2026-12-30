@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { point, savedMoves, start } from './helpers';
+import { needs3D, point, savedMoves, start } from './helpers';
 import { visitor } from './origin';
 import { test } from './test';
 
@@ -14,7 +14,8 @@ async function ivory(page: Page, x: number, y: number): Promise<number> {
     image.src = `data:image/png;base64,${data}`;
     await image.decode();
     const { width: w, height: h } = image;
-    const context = new OffscreenCanvas(w, h).getContext('2d') as OffscreenCanvasRenderingContext2D;
+    const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
     context.drawImage(image, 0, 0);
     const { data: rgba } = context.getImageData(0, 0, w, h);
     let bright = 0;
@@ -44,7 +45,8 @@ for (const [name, viewport, still] of [
   test.describe(name, () => {
     test.use({ viewport, storageState: visitor({ board: 'low', reduceMotion: still }) });
 
-    test('the 3D board takes presses and gives way to the keyboard', async ({ page }) => {
+    test('the 3D board takes presses and gives way to the keyboard', async ({ page, browserName }) => {
+      await needs3D(page, browserName);
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await start(page, [/One device/]);
@@ -75,7 +77,8 @@ for (const [name, viewport, still] of [
     });
 
     for (const game of ['bagh-chal', 'gomoku', 'twelve-mens-morris', 'hex', 'fanorona', 'hnefatafl'] as const) {
-      test(`the 3D board of ${game} takes a press`, async ({ page }) => {
+      test(`the 3D board of ${game} takes a press`, async ({ page, browserName }) => {
+        await needs3D(page, browserName);
         const errors: string[] = [];
         page.on('pageerror', (e) => errors.push(e.message));
         await start(page, [/One device/], game);
