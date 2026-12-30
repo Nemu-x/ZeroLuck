@@ -25,11 +25,19 @@ pub const MAX_DEPTH: u8 = 40;
 const MAX_TURN_EXTENSION: u8 = 12;
 /// Threats in one line that are followed beyond the horizon.
 const MAX_CHECKS: u8 = 3;
-const HISTORY_SIZE: usize = 1 << 13;
 const HISTORY_MAX: i32 = 1 << 14;
 
 /// What the search needs to know about a game beyond its rules.
 pub trait Evaluate: Game {
+    /// Move codes are told apart by this many low bits when the search remembers
+    /// which quiet moves were good. Raise it for a game with longer codes.
+    const HISTORY_BITS: u32 = 12;
+
+    /// The search may try what happens if a side does nothing: if it stands well even
+    /// then, its moves are not searched in full. Only for games where a turn is
+    /// nearly always worth something. Needs [`Evaluate::pass`].
+    const PASSES: bool = false;
+
     /// Static score from the point of view of the player on move. Must stay
     /// well inside `-PROVEN..PROVEN`.
     fn evaluate(&self) -> i32;
@@ -115,6 +123,13 @@ pub trait Evaluate: Game {
     /// horizon only a few of them are tried in a row, so chains may be endless.
     fn checks(&self, _out: &mut Vec<Self::Move>) {}
 
+    /// With [`Evaluate::PASSES`]: hands the turn to the other side without an action,
+    /// to be taken back with `unmake`. `None` when in check and where having to move
+    /// can be a disadvantage.
+    fn pass(&mut self) -> Option<Self::Undo> {
+        None
+    }
+
     /// What a position that has occurred before is worth to the player on move.
     /// A draw unless the rules say otherwise; `None` searches on as if it were new.
     /// An estimate, not a proof: stay well inside `-PROVEN..PROVEN`.
@@ -144,6 +159,8 @@ pub struct Features {
     pub reductions: bool,
     /// Use the finished part of an interrupted iteration.
     pub partial: bool,
+    /// Try passing first, see [`Evaluate::pass`].
+    pub passes: bool,
 }
 
 impl Features {
@@ -154,6 +171,7 @@ impl Features {
         quiescence: true,
         reductions: true,
         partial: true,
+        passes: true,
     };
     pub const NONE: Self = Self {
         hints: false,
@@ -162,6 +180,7 @@ impl Features {
         quiescence: false,
         reductions: false,
         partial: false,
+        passes: false,
     };
 }
 
@@ -234,6 +253,8 @@ struct Searcher<'a, G: Evaluate> {
     stop: &'a mut dyn FnMut(Checkpoint) -> bool,
     /// The first iteration ignores the clock, so there is always a searched move.
     may_stop: bool,
+    /// False right after a pass.
+    may_pass: bool,
     stopped: bool,
     aborted: bool,
     max_nodes: u64,
@@ -296,8 +317,8 @@ impl<G: Evaluate> Searcher<'_, G> {
     }
 
     fn history_index(&self, code: u32) -> usize {
-        (self.game.current_player().index() * HISTORY_SIZE / 2)
-            + (code as usize % (HISTORY_SIZE / 2))
+        (self.game.current_player().index() << G::HISTORY_BITS)
+            + (code as usize & ((1 << G::HISTORY_BITS) - 1))
     }
 
     /// Legal moves with their codes, best candidates first. Ties keep the
@@ -338,6 +359,7 @@ impl<G: Evaluate> Searcher<'_, G> {
     /// Score of `mv` for the player making it.
     fn child(&mut self, mv: G::Move, depth: u8, w: Window, ply: usize) -> i32 {
         let side = self.game.current_player();
+        let after_pass = !std::mem::replace(&mut self.may_pass, true);
         let undo = self.game.make(mv);
         // An action that keeps the turn costs no depth, so a turn is never cut in half.
         let score = if self.game.current_player() == side {
@@ -346,6 +368,7 @@ impl<G: Evaluate> Searcher<'_, G> {
             -self.node(depth - 1, -w.beta, -w.alpha, ply + 1)
         };
         self.game.unmake(undo);
+        self.may_pass = !after_pass;
         score
     }
 
@@ -451,6 +474,31 @@ impl<G: Evaluate> Searcher<'_, G> {
         best
     }
 
+    /// Whether the player on move would reach `beta` even without moving, by a search
+    /// that is less deep.
+    fn passing_holds(&mut self, depth: u8, beta: i32, narrow: bool, ply: usize) -> bool {
+        const LESS: u8 = 3;
+        let allowed = G::PASSES && self.set.features.passes && self.may_pass;
+        if !allowed
+            || !narrow
+            || depth < 2
+            || beta.abs() > PROVEN
+            || (self.set.evaluate)(&self.game, self.thinker) < beta
+        {
+            return false;
+        }
+        let Some(undo) = self.game.pass() else {
+            return false;
+        };
+        // Two passes in a row would only give the same position less depth.
+        self.may_pass = false;
+        let left = depth.saturating_sub(LESS);
+        let score = -self.node(left, -beta, 1 - beta, ply + 1);
+        self.may_pass = true;
+        self.game.unmake(undo);
+        score >= beta && !self.aborted
+    }
+
     fn node(&mut self, depth: u8, alpha: i32, beta: i32, ply: usize) -> i32 {
         if depth == 0 && self.set.features.quiescence {
             return self.quiesce(alpha, beta, ply, Spent::default());
@@ -484,6 +532,12 @@ impl<G: Evaluate> Searcher<'_, G> {
                 self.tt_hits += 1;
                 return s;
             }
+        }
+        if self.passing_holds(depth, beta, beta - alpha == 1, ply) {
+            return beta;
+        }
+        if self.aborted {
+            return 0;
         }
         let moves = self.ordered(entry.map(|e| e.mv), ply);
         let in_check = self.game.in_check();
@@ -655,6 +709,7 @@ pub fn search_with<G: Evaluate>(
         table,
         stop,
         may_stop: false,
+        may_pass: true,
         stopped: false,
         aborted: false,
         max_nodes: settings.limits.max_nodes,
@@ -662,7 +717,7 @@ pub fn search_with<G: Evaluate>(
         tt_probes: 0,
         tt_hits: 0,
         killers: vec![[u32::MAX; 2]; MAX_PLY],
-        history: vec![0; HISTORY_SIZE],
+        history: vec![0; 2 << G::HISTORY_BITS],
         root: vec![],
     };
     s.root = s.ordered(None, 0).into_iter().map(|(_, m)| m).collect();
