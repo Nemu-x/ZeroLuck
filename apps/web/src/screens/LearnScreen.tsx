@@ -3,12 +3,13 @@ import { useGame } from '../app/game';
 import { href } from '../app/router';
 import { useReducedMotion } from '../app/settings';
 import { playSound } from '../app/sound';
-import { buttonsOf, freshHand, type Hand, selectedOf, tap, targetsOf } from '../play/hand';
+import { buttonsOf, choicesOf, freshHand, type Hand, selectedOf, tap, targetsOf } from '../play/hand';
 import { answer, type AnyLesson, openLesson } from '../play/lesson';
 import { BoardStage } from '../ui/BoardStage';
 import { IconButton } from '../ui/controls';
 import { Mark } from '../ui/icons';
 import { Message, Page } from '../ui/Page';
+import { ChoiceButtons } from '../ui/table';
 
 const REPLY_MS = 700;
 const MISTAKE_MS = 900;
@@ -93,6 +94,8 @@ function LessonTable({ lesson, number }: { lesson: AnyLesson; number: number }) 
         ? t('learn.retry')
         : '';
 
+  const choices = canAct ? choicesOf(game, current, hand) : [];
+
   return (
     <div className="table lesson">
       <header className="table-bar">
@@ -124,6 +127,7 @@ function LessonTable({ lesson, number }: { lesson: AnyLesson; number: number }) 
           <p>{text}</p>
           {feedback && <p className={hand.aimed ? '' : 'notice'}>{feedback}</p>}
         </div>
+        {choices.length > 0 && <ChoiceButtons choices={choices} onPress={(point) => press(point, false)} />}
         <div className="row">
           {done &&
             (number === lessons.length ? (

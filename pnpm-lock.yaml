@@ -56,6 +56,9 @@ importers:
       '@zeroluck/board-morris-3d':
         specifier: workspace:*
         version: link:../../packages/board-morris-3d
+      '@zeroluck/board-raumschach-3d':
+        specifier: workspace:*
+        version: link:../../packages/board-raumschach-3d
       '@zeroluck/clock':
         specifier: workspace:*
         version: link:../../packages/clock

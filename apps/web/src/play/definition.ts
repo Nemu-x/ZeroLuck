@@ -57,6 +57,12 @@ export interface Definition<V, M> {
    * as ending the turn: it gets a button, see `button`.
    */
   readonly presses: (move: M, position: Position<V, M>) => readonly Press[];
+  /**
+   * Presses that are not points of the board but a choice with a name, such as what a
+   * pawn turns into: text keys by number, beyond the numbers of all points. When one of
+   * them comes next, the player gets buttons.
+   */
+  readonly choices?: Readonly<Record<number, string>>;
   /** Text key of the button for a move without presses, or for one that is easy to miss on the board. */
   readonly button?: (move: M) => string | undefined;
   /** What the player on move is asked to do: `turn.<this>` and `turn.<this>.text`. */

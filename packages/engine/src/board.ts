@@ -115,6 +115,28 @@ export interface TaflMove {
 /** Attackers are the first player, the king's side the second. */
 export type TaflBoardProps = BoardProps<TaflView, TaflMove>;
 
+export interface RaumschachView {
+  /**
+   * 125 cells, `level * 25 + rank * 5 + file` from Aa1 to Ee5: 0 empty, White's pawn,
+   * knight, bishop, unicorn, rook, queen and king 1 to 7, Black's the same plus 8.
+   */
+  readonly cells: readonly number[];
+  /** Cell of the king of the player on move, if he is in check. */
+  readonly check: number | null;
+}
+
+export interface RaumschachMove {
+  readonly type: 'move';
+  readonly from: number;
+  readonly to: number;
+  /** What a pawn became, 2 (knight) to 6 (queen). Null if it stayed what it was. */
+  readonly promotion: number | null;
+  /** What stood on `to`, 0 if nothing. */
+  readonly captured: number;
+}
+
+export type RaumschachBoardProps = BoardProps<RaumschachView, RaumschachMove>;
+
 export interface FanoronaView {
   /** 45 points, row by row from a1 (bottom left), nine per row: 0 empty, 1 first, 2 second player. */
   readonly points: readonly number[];

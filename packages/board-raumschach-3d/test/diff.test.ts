@@ -4,11 +4,14 @@ import type { RaumschachMove, RaumschachView } from '../src/types';
 
 const view = (on: Record<number, number>): RaumschachView => ({
   cells: Array.from({ length: 125 }, (_, p) => on[p] ?? 0),
+  check: null,
 });
 const move = (from: number, to: number, promotion: number | null = null): RaumschachMove => ({
+  type: 'move',
   from,
   to,
   promotion,
+  captured: 0,
 });
 const step = { from: 62, to: 93, takes: false, promotes: false };
 

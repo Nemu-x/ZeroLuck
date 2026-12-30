@@ -439,7 +439,8 @@ export class Stage extends BoardStage<StageProps, Kit> {
   }
 
   private syncMarks(wait: number) {
-    const { view, lastMove, targets, showHints, selected, winner, check } = this.props as StageProps;
+    const { view, lastMove, targets, showHints, selected, winner } = this.props as StageProps;
+    const { check } = view;
     const marks: Record<Exclude<MarkName, 'aim' | 'halo'>, Marks> = {
       target: new Map(),
       capture: new Map(),
