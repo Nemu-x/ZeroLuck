@@ -13,7 +13,7 @@ mod morris;
 mod session;
 
 pub use ai_core::{Level, Limits};
-pub use session::{Entry, Session};
+pub use session::{Entry, Judgement, Session};
 
 use game_core::Game;
 use session::Of;
@@ -37,6 +37,10 @@ pub trait Playable: Game + 'static {
     /// Rule variants by name, in the order players see them.
     const VARIANTS: &'static [(&'static str, Self::Config)];
 
+    /// How finished games of this game are analysed. Measure `scale` with
+    /// `ai-lab <id> calibrate`, and choose limits that take a phone about a second.
+    const ANALYSIS: Analysis = Analysis::USUAL;
+
     /// What the computer remembers from one move to the next, usually a table.
     type Memory: 'static;
 
@@ -57,6 +61,26 @@ pub trait Playable: Game + 'static {
     ) -> Thought;
 }
 
+/// Limits without a clock, so that every device comes to the same analysis.
+#[derive(Clone, Copy, Debug)]
+pub struct Analysis {
+    pub limits: Limits,
+    /// Puts the scores of [`Thought`] on a scale all games share: between two equal
+    /// players, the one with a score of `scale` gets about 73% of the points.
+    pub scale: f64,
+}
+
+impl Analysis {
+    /// Fits the shared search and evaluations that count a piece as about 100.
+    pub const USUAL: Self = Self {
+        limits: Limits {
+            max_depth: 40,
+            max_nodes: 300_000,
+        },
+        scale: 200.0,
+    };
+}
+
 /// Time, which only the front end can read. A clock that always says 0 leaves
 /// nothing but the reproducible limits.
 pub struct Clock<'a> {
@@ -71,7 +95,8 @@ pub struct Clock<'a> {
 pub struct Thought {
     /// `None` only if the game is over.
     pub best: Option<u32>,
-    /// For the player on move, in units of the game's own evaluation.
+    /// For the player on move, in units of the game's own evaluation. Only a proven
+    /// result may be beyond `ai_core::PROVEN`.
     pub score: i32,
     pub depth: u8,
     pub nodes: u64,

@@ -72,6 +72,17 @@ impl SearchResult {
     }
 }
 
+/// What an analysis says about a position.
+#[wasm_bindgen]
+pub struct Judgement {
+    #[wasm_bindgen(readonly)]
+    pub best: Option<u32>,
+    /// The share of the points the first player can expect among equals. Exactly 0
+    /// or 1 if and only if the result is proven.
+    #[wasm_bindgen(readonly)]
+    pub share: f64,
+}
+
 #[wasm_bindgen]
 pub struct Engine(Box<dyn Session>);
 
@@ -144,6 +155,20 @@ impl Engine {
             max_nodes: max_nodes as u64,
         };
         self.0.think(limits, &mut || now() >= end).into()
+    }
+
+    /// Judges the position reached by `moves` from the present one, which stays as it
+    /// is. Uses no clock, so every device gives the same answer. Judge a game from its
+    /// end backwards. Blocks its thread: call it from a Web Worker.
+    pub fn judge(&mut self, moves: &[u32]) -> Result<Judgement, JsError> {
+        let j = self
+            .0
+            .judge(moves)
+            .ok_or_else(|| JsError::new("illegal move"))?;
+        Ok(Judgement {
+            best: j.best,
+            share: j.share,
+        })
     }
 
     /// Chooses an action the way a named level plays. `timeScale` multiplies the
