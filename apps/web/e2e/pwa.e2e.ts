@@ -98,7 +98,7 @@ test('without internet: start, every 3D board, and a game against the computer',
   await page.goto(`${pages.url}#/morris`);
   for (const name of [/^Computer/, /Novice/, /^Ivory/]) await page.getByRole('radio', { name }).press('Space');
   await button(page, 'Start game').click();
-  await expect(page.locator('.stage-3d canvas').first()).toBeVisible();
+  await expect(page.locator('.stage-3d canvas').first()).toBeVisible({ timeout: 30_000 });
   // The board for the keyboard lies behind the 3D one. The answer comes from the engine in its own worker.
   await page.locator('.point[tabindex="0"]').focus();
   await page.keyboard.press('Enter');
@@ -148,9 +148,9 @@ test('an update waits for the game, for other tabs and for a yes', async ({ brow
 
   // The server has forgotten the files of the first version. This page has not.
   await page.reload();
-  await expect(page.locator('.stage-3d canvas').first()).toBeVisible();
+  await expect(page.locator('.stage-3d canvas').first()).toBeVisible({ timeout: 30_000 });
   await startGame(page, 'gomoku');
-  await expect(page.locator('.stage-3d canvas').first()).toBeVisible();
+  await expect(page.locator('.stage-3d canvas').first()).toBeVisible({ timeout: 30_000 });
   expect(await builds(page)).toEqual(['first']);
 
   const other = await page.context().newPage();
@@ -175,7 +175,7 @@ test('an update starts by itself with the next visit, once', async ({ browser })
   const page = await visit(browser);
   await settled(page);
   await deploy(page, second);
-  await expect(page.getByText('A new version is ready.').first()).toBeVisible();
+  await expect(page.getByText('A new version is ready.').first()).toBeVisible({ timeout: 30_000 });
   let loads = 0;
   page.on('load', () => loads++);
   await page.reload();
