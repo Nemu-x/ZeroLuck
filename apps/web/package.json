@@ -16,6 +16,7 @@
     "@zeroluck/board-morris-3d": "workspace:*",
     "@zeroluck/board-bagh-chal-3d": "workspace:*",
     "@zeroluck/board-gomoku-3d": "workspace:*",
+    "@zeroluck/clock": "workspace:*",
     "@zeroluck/engine": "workspace:*",
     "@zeroluck/localization": "workspace:*",
     "@zeroluck/network": "workspace:*",
