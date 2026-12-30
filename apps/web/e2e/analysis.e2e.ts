@@ -1,4 +1,5 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page } from '@playwright/test';
+import { test } from './test';
 import type { GameRecord } from '@zeroluck/storage';
 import { type GameId, noOverflow, point, selfPlay, start } from './helpers';
 import { button, heading, invite, join, Lab, myTurn } from './lab';

@@ -1,12 +1,15 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { point, savedMoves, start } from './helpers';
 import { visitor } from './origin';
+import { test } from './test';
 
 /** Share of ivory-bright pixels in a strip that runs down from a point of the page. */
 async function ivory(page: Page, x: number, y: number): Promise<number> {
   const [width, height] = [8, 56];
   const shot = await page.screenshot({ clip: { x: x - width / 2, y, width, height } });
-  return page.evaluate(async (data) => {
+  // An empty page, because the site itself allows no data: pictures.
+  const desk = await page.context().newPage();
+  const share = await desk.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
     await image.decode();
@@ -18,6 +21,8 @@ async function ivory(page: Page, x: number, y: number): Promise<number> {
     for (let i = 0; i < rgba.length; i += 4) if (Math.min(...rgba.subarray(i, i + 3)) > 130) bright++;
     return bright / (w * h);
   }, shot.toString('base64'));
+  await desk.close();
+  return share;
 }
 
 /** Waits until the 3D scene stands and returns its place on the page. */

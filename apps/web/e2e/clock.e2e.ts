@@ -1,7 +1,8 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page } from '@playwright/test';
 import { noOverflow, point, savedMoves, start } from './helpers';
 import { button, heading, invite, join, Lab, myTurn } from './lab';
 import { ORIGIN, visitor } from './origin';
+import { test } from './test';
 
 const time = (page: Page, side: 'top' | 'bottom') => page.locator(`.seat-${side}`).getByRole('timer');
 const status = (page: Page) => page.getByRole('status');
@@ -241,7 +242,9 @@ for (const [size, locale, theme] of [
       );
       expect(await crowded()).toBe(false);
       // Some systems have a much wider font than others.
-      await page.addStyleTag({ content: ':root { --sans: "DejaVu Sans", Verdana, sans-serif }' });
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty('--sans', '"DejaVu Sans", Verdana, sans-serif'),
+      );
       await shoot(`11-wide-font-${game}`);
       expect(await crowded()).toBe(false);
     }

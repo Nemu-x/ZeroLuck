@@ -8,6 +8,7 @@ import { rooms } from '../app/services';
 import type { OnlineGame } from '../online/game';
 import { type Problem, problemOf } from '../online/problems';
 import { useOnlineGame } from '../online/useOnlineGame';
+import { reloadFresh } from '../pwa/app';
 import { GameArt } from '../ui/GameArt';
 import { Message, Page } from '../ui/Page';
 import { OnlineTable } from './OnlineTable';
@@ -69,7 +70,7 @@ export default function RoomScreen({ invite }: { invite: Invite }) {
 function ReloadButton() {
   const t = useT();
   return (
-    <button type="button" className="button primary" onClick={() => location.reload()}>
+    <button type="button" className="button primary" onClick={() => void reloadFresh()}>
       {t('app.reload')}
     </button>
   );

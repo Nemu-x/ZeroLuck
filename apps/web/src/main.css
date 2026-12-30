@@ -146,6 +146,11 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 .switch input:checked { background: var(--accent); border-color: var(--accent); }
 .switch input:checked::after { translate: 20px; background: var(--on-accent); }
 
+/* A new version. It stands at the end of the page and stays in sight, so it never lies over the last lines. */
+html:has(.update) { scroll-padding-bottom: 140px; }
+.update { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+.update p { max-width: 30rem; text-align: center; }
+
 /* Reading pages */
 .rules, .settings, .games { width: 100%; max-width: 720px; margin: 0 auto; display: grid; align-content: start; gap: 28px; }
 .rules .lead { margin-top: -20px; }
@@ -433,6 +438,7 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
   .coordinates { display: none; }
 }
 @media (max-width: 479px) {
+  .update p { flex: 1 0 100%; }
   .segments:has(> :nth-child(3):last-child) .segment { padding-inline: 2px; }
   .segments:has(> :nth-child(3):last-child) .side-choice { flex-direction: column; gap: 4px; }
   .segments:has(> :nth-child(4):last-child) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }

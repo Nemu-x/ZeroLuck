@@ -15,6 +15,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "pictures": "node scripts/pictures.mjs",
     "licenses:write": "node scripts/licenses.mjs",
     "licenses:check": "node scripts/licenses.mjs --check"
   },

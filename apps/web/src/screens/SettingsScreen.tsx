@@ -8,6 +8,7 @@ import { canTellBattery } from '../app/battery';
 import { BOARDS, boardOf, THEMES, updateSettings, useSettings } from '../app/settings';
 import { cardOf, loadGame } from '../games';
 import { rebuild } from '../play/timeline';
+import { AppSection } from '../ui/AppSection';
 import { Choices, Confirm, type Question, Switch } from '../ui/controls';
 import { Page } from '../ui/Page';
 
@@ -136,6 +137,7 @@ export function SettingsScreen() {
         </div>
         <p role="status">{report}</p>
       </section>
+      <AppSection />
       <Confirm question={question} onClose={() => setQuestion(null)} />
     </Page>
   );

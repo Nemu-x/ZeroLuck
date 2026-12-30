@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { noOverflow, point, selfPlay } from './helpers';
 import { button, heading, invite, join, Lab, myTurn, pair, playOn } from './lab';
+import { test } from './test';
 
 const confirm = (page: Page, name: string) =>
   page.getByRole('dialog').getByRole('button', { name, exact: true }).click();

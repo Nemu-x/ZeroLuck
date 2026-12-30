@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { newEngine, point, press, savedMoves, selfPlay, start } from './helpers';
+import { test } from './test';
 
 test('a full game against the computer', async ({ page }) => {
   const errors: string[] = [];

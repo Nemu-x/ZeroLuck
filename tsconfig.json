@@ -11,7 +11,8 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["apps/*/src", "apps/*/e2e", "apps/*/*.ts", "packages/*/src", "packages/*/test"]
+  "include": ["apps/*/src", "apps/*/build", "apps/*/e2e", "apps/*/*.ts", "packages/*/src", "packages/*/test"]
 }

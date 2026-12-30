@@ -4,9 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Open-source strategy board games. No dice. No luck. Just skill." />
+    <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#0c1119" />
+    <meta name="version" content="%VERSION%" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.en.webmanifest" />
     <title>ZeroLuck</title>
+    <!-- No og:url: a messenger might replace an invite link with it and lose the part after the #. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ZeroLuck" />
+    <meta property="og:title" content="ZeroLuck — strategy board games" />
+    <meta property="og:description" content="No dice. No luck. Just skill. Play against the computer or a friend, free and open source." />
+    <meta property="og:image" content="https://zeroluck.nemux.dev/social.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A 3D strategy board with ivory and graphite pieces" />
+    <meta name="twitter:card" content="summary_large_image" />
     <script>
       // Applies the saved theme before the first paint.
       try {

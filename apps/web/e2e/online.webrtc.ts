@@ -1,6 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { newEngine, press, selfPlay } from './helpers';
 import { ORIGIN, visitor } from './origin';
+import { test } from './test';
 
 /** Both players sit on this machine, so success says nothing about two different networks. */
 test('a real game over WebRTC and public relays', async ({ browser }) => {
