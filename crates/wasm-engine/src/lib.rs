@@ -26,7 +26,7 @@ pub fn ruleset_version(game: &str) -> Result<String, JsError> {
     Ok(known(game)?.ruleset_version().to_owned())
 }
 
-/// Rule variants of a game, the default first.
+/// Rule variants of a game, in the order players see them.
 #[wasm_bindgen(js_name = gameVariants)]
 pub fn game_variants(game: &str) -> Result<Vec<String>, JsError> {
     let names = known(game)?.variants();

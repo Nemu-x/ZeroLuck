@@ -126,7 +126,7 @@ export function Board(props: BoardProps<GomokuView, GomokuMove>) {
       entry={lastMove?.to ?? CENTRE}
       fine
       describe={(cell) => t(['board.empty', 'board.first', 'board.second'][view.cells[cell] ?? 0] as string)}
-      preview={<circle className={`ghost-stone side-${player}`} r="43" />}
+      preview={() => <circle className={`ghost-stone side-${player}`} r="43" />}
     >
       {(touched) => (
         <Face

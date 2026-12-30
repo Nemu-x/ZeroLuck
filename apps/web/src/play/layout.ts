@@ -8,10 +8,13 @@ export interface Spot {
 export class Layout {
   readonly points: readonly number[];
   readonly #spots: readonly Spot[];
+  readonly #walk: readonly Spot[];
   readonly #far: Spot;
 
-  constructor(spots: readonly Spot[]) {
+  /** `walk` is the grid the arrow keys follow, if it is not the one that is seen. */
+  constructor(spots: readonly Spot[], walk = spots) {
     this.#spots = spots;
+    this.#walk = walk;
     this.points = spots.map((_, i) => i);
     this.#far = { x: Math.max(...spots.map((s) => s.x)), y: Math.max(...spots.map((s) => s.y)) };
   }
@@ -35,12 +38,13 @@ export class Layout {
    * preferring to stay on the same line. Null at the edge of the board.
    */
   neighbour(from: number, dx: number, dy: number, flipped: boolean): number | null {
-    const start = this.spot(from, flipped);
+    const turn = flipped ? -1 : 1;
+    const start = this.#walk[from] as Spot;
     let best: number | null = null;
     let bestCost = Infinity;
     for (const point of this.points) {
-      const spot = this.spot(point, flipped);
-      const [x, y] = [spot.x - start.x, spot.y - start.y];
+      const spot = this.#walk[point] as Spot;
+      const [x, y] = [(spot.x - start.x) * turn, (spot.y - start.y) * turn];
       const ahead = x * dx + y * dy;
       const aside = Math.abs(x * dy) + Math.abs(y * dx);
       if (ahead <= 0) continue;

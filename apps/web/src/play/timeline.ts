@@ -35,13 +35,14 @@ export function parseOutcome(text: string): GameResult | null {
 function read(game: Game, engine: Engine, last: Ply | null): Position {
   const player = engine.player as Side;
   const codes = engine.legalMoves();
+  const view = game.parseView(engine.view());
   let options: readonly Option[] | undefined;
   return {
-    view: game.parseView(engine.view()),
+    view,
     player,
     // Decoded on demand: a long game has many positions nobody will ask about.
     get options() {
-      return (options ??= Array.from(codes, (code) => ({ code, move: game.decodeMove(code) })));
+      return (options ??= Array.from(codes, (code) => ({ code, move: game.decodeMove(code, view) })));
     },
     result: parseOutcome(engine.outcome),
     lastMove: last?.move ?? null,
@@ -74,9 +75,9 @@ export class Timeline<V = unknown, M = unknown> {
   }
 
   play(code: number): boolean {
-    const player = this.current.player;
+    const { player, view } = this.current;
     if (!this.#engine.apply(code)) return false;
-    const move = this.#game.decodeMove(code) as M;
+    const move = this.#game.decodeMove(code, view) as M;
     const ply = { code, player, move, notation: this.#engine.notation(code) ?? '' };
     this.plies = [...this.plies, ply];
     this.positions = [...this.positions, this.#read(ply)];

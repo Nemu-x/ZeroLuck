@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
-import { GAME_IDS, type GameId, newEngine, point, press, savedMoves, selfPlay, start } from './helpers';
+import { GAME_IDS, type GameId, HEX_SWAP, newEngine, point, press, savedMoves, selfPlay, start } from './helpers';
 import { heading, invite, join, Lab, playOn } from './lab';
 import { ORIGIN, visitor } from './origin';
 import { test } from './test';
@@ -46,6 +46,90 @@ test('Gomoku: a full game against the computer', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('Hex: a full game against the computer', async ({ page }) => {
+  await start(page, [/^Computer$/, /Novice/, /^White/], 'hex');
+  await playToTheEnd(page, 'hex', 0, 1);
+  await expect(heading(page, 'You win')).toBeVisible();
+  await expect(page.getByText('The chain joins both sides').first()).toBeVisible();
+  await expect(page.locator('.chain').first()).toBeAttached();
+});
+
+test('Hex: the swap by a press, by its button and from the keyboard', async ({ page }) => {
+  await page.goto('/#/hex');
+  await expect(page.getByRole('radio', { name: /^11 × 11/ })).toBeChecked();
+  await start(page, [/^One device/], 'hex');
+  const swap = page.getByRole('button', { name: 'Swap: take the stone' });
+  const status = page.locator('p[role=status]');
+  await point(page, 'c2').click();
+  await expect(heading(page, 'Swap or place a stone?')).toBeVisible();
+  await expect(point(page, 'c2')).toHaveAccessibleName('c2, white stone, can be taken over');
+  await point(page, 'c2').click();
+  await expect(status).toContainText('Black swaps and takes over the stone. It moves from c2 to b3.');
+  await expect(point(page, 'b3')).toHaveAccessibleName('b3, black stone');
+  await expect(point(page, 'c2')).toHaveAccessibleName('c2, empty');
+  await expect(heading(page, 'Black has swapped')).toBeVisible();
+  expect(await savedMoves(page)).toEqual([(1 << 4) | 2, HEX_SWAP]);
+  await expect(swap).toHaveCount(0);
+
+  await start(page, [/^One device/], 'hex');
+  await point(page, 'g1').focus();
+  await page.keyboard.press('Enter');
+  await swap.press('Enter');
+  await expect(point(page, 'a7')).toHaveAccessibleName('a7, black stone, White’s side, Black’s side');
+
+  await start(page, [/^One device/], 'hex');
+  await point(page, 'c2').click();
+  await point(page, 'd4').click();
+  await expect(point(page, 'd4')).toHaveAccessibleName('d4, black stone');
+  await expect(swap).toHaveCount(0);
+});
+
+test('Hex: the keyboard and what it says', async ({ page }) => {
+  await start(page, [/^One device/], 'hex');
+  await page.locator('.point[tabindex="0"]').focus();
+  await expect(point(page, 'd4')).toBeFocused();
+  for (const [key, name] of [['ArrowDown', 'd5'], ['ArrowRight', 'e5'], ['ArrowUp', 'e4'], ['ArrowUp', 'e3']] as const) {
+    await page.keyboard.press(key);
+    await expect(point(page, name)).toBeFocused();
+  }
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
+  await expect(point(page, 'e1')).toHaveAccessibleName('e1, empty, White’s side');
+  await page.keyboard.press('Space');
+  await expect(page.locator('p[role=status]')).toContainText('White places on e1. Black to move Swap or place a stone?');
+});
+
+const turnAfter = async (moves: readonly number[]) => {
+  const engine = await newEngine(moves, 'fanorona');
+  return { player: engine.player, codes: [...engine.legalMoves()] };
+};
+
+test('Fanorona: a full game against the computer', async ({ page }) => {
+  await start(page, [/^Computer$/, /Novice/, /^White/], 'fanorona');
+  await playToTheEnd(page, 'fanorona', 0, 2);
+  await expect(heading(page, 'You win')).toBeVisible();
+});
+
+test('Fanorona: the choice between two groups', async ({ page }) => {
+  await start(page, [/^One device/], 'fanorona');
+  // The very first step along the third row has a black man in front and one behind.
+  await point(page, 'd3').click();
+  await point(page, 'e3').click();
+  await expect(heading(page, 'Which men do you take?')).toBeVisible();
+  await expect(point(page, 'f3')).toHaveAccessibleName('f3, black man, would be taken by approach, available');
+  await expect(point(page, 'c3')).toHaveAccessibleName('c3, black man, would be taken by withdrawal, available');
+  await point(page, 'g3').click();
+  await expect(page.getByText('Press one of the marked men, or the empty point to go back').first()).toBeVisible();
+  expect(await savedMoves(page)).toEqual([]);
+  // The empty point takes the step back.
+  await point(page, 'e3').click();
+  await expect(heading(page, 'Choose where to go')).toBeVisible();
+  await point(page, 'e3').click();
+  await point(page, 'c3').click();
+  await expect(page.locator('p[role=status]')).toContainText('White moves d3 to e3 and takes by withdrawal: c3.');
+  await expect(point(page, 'f3')).toHaveAccessibleName(/^f3, black man/);
+  expect(await savedMoves(page)).toEqual([(2 << 12) | (21 << 6) | 22]);
+});
+
 test('Twelve Men’s Morris: a full game against the computer', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -63,6 +147,8 @@ test('Twelve Men’s Morris: a full game against the computer', async ({ page })
 for (const [game, depth, titles] of [
   ['bagh-chal', [3, 4], ['Goats win', 'Tigers win']],
   ['gomoku', [4, 2], ['Black wins', 'White wins']],
+  ['hex', [2, 1], ['White wins', 'Black wins']],
+  ['fanorona', [3, 1], ['White wins', 'Black wins']],
   ['twelve-mens-morris', [4, 2], ['Ivory wins', 'Graphite wins']],
 ] as const) {
   test(`${game}: a game on one device, a refresh and the replay`, async ({ page }) => {
@@ -70,6 +156,7 @@ for (const [game, depth, titles] of [
     await start(page, [/^One device/], game);
     const half = Math.floor(moves.length / 2);
     for (const code of moves.slice(0, half)) await press(page, code, game);
+    await expect.poll(async () => (await savedMoves(page)).length).toBe(half);
     await page.reload();
     for (const code of moves.slice(half)) await press(page, code, game);
     const title = outcome.startsWith('draw') ? 'Draw' : titles[outcome.startsWith('win:0') ? 0 : 1];
@@ -122,9 +209,10 @@ async function tutorial(page: Page, game: GameId, lessons: readonly (readonly st
   for (const [i, names] of lessons.entries()) {
     await expect(page.getByText(`Lesson ${i + 1} of ${lessons.length}`)).toBeVisible();
     for (const name of names) {
-      await expect(point(page, name)).toBeVisible();
       await expect(page.locator('.point.target').first()).toBeAttached();
-      await point(page, name).click();
+      const target = name.length > 3 ? page.getByRole('button', { name }) : point(page, name);
+      await expect(target).toBeVisible();
+      await target.click();
     }
     await page.getByRole('link', { name: i < lessons.length - 1 ? 'Next lesson' : 'Play a game' }).click();
   }
@@ -149,6 +237,45 @@ test('Bagh-Chal: the whole tutorial', async ({ page }) => {
 
 test('Gomoku: the whole tutorial', async ({ page }) => {
   await tutorial(page, 'gomoku', [['g8', 'g9'], ['j10'], ['j9'], ['g10'], ['f8', 'j8'], ['h8', 'e8', 'i8']]);
+});
+
+test('Hex: the whole tutorial', async ({ page }) => {
+  await page.goto('/#/hex/learn/3');
+  await point(page, 'c1').click();
+  await expect(page.getByText('Not quite. Try another move.')).toBeVisible();
+  await tutorial(page, 'hex', [['a5'], ['e2'], ['c3'], ['c3', 'd1', 'a5'], ['b4'], ['c3', 'c4'], ['c4']]);
+});
+
+test('Fanorona: the whole tutorial', async ({ page }) => {
+  await page.goto('/#/fanorona/learn/3');
+  await point(page, 'e3').click();
+  await point(page, 'f3').click();
+  await point(page, 'g3').click();
+  await expect(page.getByText('Not quite. Try another move.')).toBeVisible();
+  await tutorial(page, 'fanorona', [
+    ['d2', 'd3'],
+    ['e3', 'f3'],
+    ['e3', 'f3', 'b3'],
+    ['b2', 'c3'],
+    ['b2', 'b3', 'c3'],
+    ['g2', 'f2', 'End turn'],
+    ['e2', 'e3', 'f3'],
+  ]);
+});
+
+test('Fanorona: the keyboard and what it says', async ({ page }) => {
+  await start(page, [/^One device/], 'fanorona');
+  await page.locator('.point[tabindex="0"]').focus();
+  await expect(point(page, 'a5')).toHaveAccessibleName('a5, black man');
+  await point(page, 'd2').focus();
+  const status = page.locator('p[role=status]');
+  await page.keyboard.press('Enter');
+  await expect(point(page, 'd2')).toHaveAccessibleName('d2, white man, selected');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowRight');
+  await expect(point(page, 'e3')).toHaveAccessibleName('e3, empty, available');
+  await page.keyboard.press('Space');
+  await expect(status).toContainText('White moves d2 to e3 and takes by approach: f4, g5. Black to move');
 });
 
 test('Twelve Men’s Morris: the whole tutorial, with the draw on a full board', async ({ page }) => {
@@ -235,7 +362,7 @@ test('every game stands in the library and none loads before it is needed', asyn
   await page.goto('/');
   await expect(page.locator('.hero-board')).toHaveCount(GAME_IDS.length);
   await page.waitForLoadState('networkidle');
-  expect(scripts.filter((url) => /\/(morris|family|twelve-mens-morris|bagh-chal|gomoku)-|wasm/.test(url))).toEqual([]);
+  expect(scripts.filter((url) => /\/(morris|family|twelve-mens-morris|bagh-chal|gomoku|hex|fanorona)-|wasm/.test(url))).toEqual([]);
   await page.getByRole('link', { name: 'Play Gomoku' }).click();
   await expect(page.getByRole('heading', { name: 'Gomoku' })).toBeVisible();
   expect(scripts.filter((url) => /\/(morris|family|twelve-mens-morris|bagh-chal)-/.test(url))).toEqual([]);
@@ -294,6 +421,57 @@ test.describe('with a finger on a small phone', () => {
     await point(page, 'i9').tap();
     await expect(point(page, 'i9')).toHaveAccessibleName('i9, white stone');
     expect(await savedMoves(page)).toHaveLength(2);
+  });
+
+  for (const size of [/^9 × 9/, /^11 × 11/, /^13 × 13/]) {
+    test(`Hex: a tap aims on ${size.source.slice(1)}, also at the stone to swap`, async ({ page }) => {
+      await page.goto('/#/hex');
+      await expect(page.getByRole('radio', { name: /^9 × 9/ })).toBeChecked();
+      await start(page, [/^One device/, size], 'hex');
+      const still = async (name: string, title: string) => {
+        const before = await point(page, name).boundingBox();
+        await point(page, name).tap();
+        await expect(heading(page, title)).toBeVisible();
+        expect(await point(page, name).boundingBox()).toEqual(before);
+      };
+      await still('f4', 'Aiming at f4');
+      await point(page, 'f4').tap();
+      await expect(heading(page, 'Swap or place a stone?')).toBeVisible();
+      await still('e5', 'Aiming at e5');
+      await still('f4', 'Aiming at f4');
+      await page.screenshot({ path: `test-results/screens/hex-aim-${size.source.replace(/\D/g, '')}.png` });
+      await expect(page.getByRole('button', { name: 'Place here' })).toHaveCount(0);
+      await point(page, 'f4').tap();
+      await expect(point(page, 'd6')).toHaveAccessibleName('d6, black stone');
+      await still('g7', 'Aiming at g7');
+    });
+  }
+
+  test('Fanorona: the board stays under the finger while a man goes on', async ({ page }) => {
+    await start(page, [/^One device/], 'fanorona');
+    const before = await point(page, 'a1').boundingBox();
+    const still = async () => expect(await point(page, 'a1').boundingBox()).toEqual(before);
+    await point(page, 'd3').tap();
+    await point(page, 'e3').tap();
+    await expect(heading(page, 'Which men do you take?')).toBeVisible();
+    await still();
+    await point(page, 'f3').tap();
+    // Play on until a man may capture again, which brings the button.
+    const moves = await savedMoves(page);
+    for (let goesOn = false; !goesOn; ) {
+      const { player, codes } = await turnAfter(moves);
+      const again = [];
+      for (const code of codes) if ((await turnAfter([...moves, code])).player === player) again.push(code);
+      goesOn = again.length > 0;
+      const code = (again[0] ?? codes[0]) as number;
+      await press(page, code, 'fanorona');
+      moves.push(code);
+    }
+    await expect(page.getByRole('button', { name: 'End turn' })).toBeVisible();
+    await still();
+    await page.getByRole('button', { name: 'End turn' }).tap();
+    await expect(page.getByRole('button', { name: 'End turn' })).toHaveCount(0);
+    await still();
   });
 
   test('Bagh-Chal: points are large enough for a single tap', async ({ page }) => {

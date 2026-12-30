@@ -1,6 +1,6 @@
 import { Suspense, useRef, useState } from 'react';
 import { useGame } from '../app/game';
-import { boardOf, useSettings } from '../app/settings';
+import { boardOf, useRoom, useSettings } from '../app/settings';
 import type { TableBoardProps } from '../play/definition';
 import { Fallback } from './Fallback';
 
@@ -27,6 +27,7 @@ interface StageProps extends Omit<TableBoardProps<unknown, unknown>, 'onPoint'> 
 export function BoardStage({ flat = false, onPress, ...props }: StageProps) {
   const { game } = useGame();
   const style = boardOf(useSettings());
+  const theme = useRoom();
   const [lost, setLost] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const finger = useRef(false);
@@ -58,7 +59,7 @@ export function BoardStage({ flat = false, onPress, ...props }: StageProps) {
                 return () => box?.removeEventListener('webglcontextlost', onLost, true);
               }}
             >
-              <Board3D {...props} onPoint={onPoint} quality={style} />
+              <Board3D {...props} onPoint={onPoint} quality={style} theme={theme} />
             </div>
             {/* For keyboards and screen readers. It shows itself once a key moves focus into it. */}
             <div className="stage-keys">{board}</div>

@@ -96,6 +96,19 @@ export const localeOf = (settings: Settings): Locale =>
 export const boardOf = (settings: Settings): BoardStyle =>
   settings.board ?? (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high');
 
+const darkQuery = () => matchMedia('(prefers-color-scheme: dark)');
+const subscribeDark = (listener: () => void) => {
+  const query = darkQuery();
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
+};
+/** The theme that is really shown. */
+export function useRoom(): Exclude<Theme, 'system'> {
+  const { theme } = useSettings();
+  const dark = useSyncExternalStore(subscribeDark, () => darkQuery().matches);
+  return theme === 'system' ? (dark ? 'dark' : 'light') : theme;
+}
+
 const motionQuery = () => matchMedia('(prefers-reduced-motion: reduce)');
 const subscribeMotion = (listener: () => void) => {
   const query = motionQuery();

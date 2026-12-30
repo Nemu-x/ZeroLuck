@@ -4,7 +4,7 @@ Measured on 30 December 2026 on a shared 28-thread desktop, Rust 1.94.1, four ga
 
 Every opening is a fixed sequence of placements, all different under the symmetries of the board, and is played twice with the sides swapped. The score counts a draw as half a point. The error is a 95% interval over opening pairs. "Within noise" means that the interval contains 50%.
 
-The tables down to "Tactics" are about Nine Men's Morris. [Bagh-Chal](#bagh-chal) and [Gomoku](#gomoku) follow after that, then [Twelve Men's Morris](#twelve-mens-morris).
+The tables down to "Tactics" are about Nine Men's Morris. [Bagh-Chal](#bagh-chal), [Gomoku](#gomoku), [Hex](#hex) and [Fanorona](#fanorona) follow after that, then [Twelve Men's Morris](#twelve-mens-morris).
 
 There were no illegal moves, timeouts or unfinished games in any of these matches.
 
@@ -119,7 +119,51 @@ Master against expert ran at a twentieth of the real thinking time, in five sepa
 
 Master against expert ran at a fifth of the real thinking time, in five separate parts. `learner` is a newcomer that also answers rows of three.
 
-**Not proven for either game:** master against expert at full thinking time, and strength against people.
+## Hex
+
+200 openings of two random stones on all four sizes in turn, each played twice: `ai-lab hex match casual beginner --pairs 200 --plies 2`. White moves first. Hex has no draws.
+
+| First | Second | Games | W / L | As White | As Black |
+| --- | --- | --- | --- | --- | --- |
+| beginner | newcomer | 400 | 194 / 206 | 101 / 99 | 93 / 107 |
+| beginner | learner | 400 | 80 / 320 | 36 / 164 | 44 / 156 |
+| beginner | random | 400 | 400 / 0 | 200 / 0 | 200 / 0 |
+| casual | learner | 400 | 189 / 211 | 99 / 101 | 90 / 110 |
+| casual | beginner | 400 | 337 / 63 | 169 / 31 | 168 / 32 |
+| advanced | casual | 400 | 393 / 7 | 197 / 3 | 196 / 4 |
+
+The upper levels search, so the size of the board matters to them. `--variant 9x9` picks one:
+
+| First | Second | Size | Games | W / L | As White | As Black |
+| --- | --- | --- | --- | --- | --- | --- |
+| expert | advanced | 7x7 | 100 | 72 / 28 | 46 / 4 | 26 / 24 |
+| expert | advanced | 9x9 | 100 | 85 / 15 | 47 / 3 | 38 / 12 |
+| expert | advanced | 11x11 | 100 | 92 / 8 | 48 / 2 | 44 / 6 |
+| expert | advanced | 13x13 | 100 | 98 / 2 | 49 / 1 | 49 / 1 |
+| master | expert | 7x7 | 24 | 17 / 7 | 11 / 1 | 6 / 6 |
+| master | expert | 9x9 | 24 | 21 / 3 | 12 / 0 | 9 / 3 |
+| master | expert | 11x11 | 24 | 22 / 2 | 12 / 0 | 10 / 2 |
+| master | expert | 13x13 | 24 | 22 / 2 | 12 / 0 | 10 / 2 |
+
+On 7x7 two random stones often decide the game before it starts, so good players win mostly with the same colour. Master against expert ran at a fifth of the real thinking time. `newcomer` heads home by the shortest way and blocks only when the other side is one stone from winning. `learner` also cuts whenever the other side is ahead. Both are crude programs, not people.
+
+## Fanorona
+
+200 openings of four random actions, each played twice: `ai-lab fanorona match casual beginner --pairs 200 --plies 4`. White moves first.
+
+| First | Second | Games | W / D / L | As White | As Black |
+| --- | --- | --- | --- | --- | --- |
+| beginner | newcomer | 400 | 198 / 18 / 184 | 108 / 8 / 84 | 90 / 10 / 100 |
+| beginner | random | 400 | 326 / 16 / 58 | 167 / 10 / 23 | 159 / 6 / 35 |
+| casual | newcomer | 400 | 342 / 21 / 37 | 181 / 7 / 12 | 161 / 14 / 25 |
+| casual | beginner | 400 | 341 / 24 / 35 | 186 / 5 / 9 | 155 / 19 / 26 |
+| advanced | casual | 400 | 398 / 0 / 2 | 198 / 0 / 2 | 200 / 0 / 0 |
+| expert | advanced | 400 | 341 / 54 / 5 | 168 / 29 / 3 | 173 / 25 / 2 |
+| master | expert | 90 | 63 / 22 / 5 | 30 / 12 / 3 | 33 / 10 / 2 |
+
+`newcomer` always takes the largest group it can take right now and otherwise plays anywhere. Master against expert ran at a fifth of the real thinking time, in three separate parts, on a computer that was busy with other work. The step from casual to advanced is by far the largest: whoever looks at how the captures go on beats whoever only counts men.
+
+**Not proven for any of these games:** master against expert at full thinking time, and strength against people.
 
 ## Twelve Men's Morris
 

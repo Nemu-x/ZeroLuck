@@ -1,4 +1,4 @@
-import type { Game } from './definition';
+import type { Game, Press } from './definition';
 import type { Option, Position } from './timeline';
 
 /** What the player has pressed on the way to a move. */
@@ -22,11 +22,18 @@ interface Path {
   readonly points: readonly number[];
 }
 
+/** Every way to press a move whose presses may leave a choice of points. */
+export const waysOf = (presses: readonly Press[]): readonly (readonly number[])[] =>
+  presses.reduce<readonly (readonly number[])[]>(
+    (ways, press) => ways.flatMap((way) => (typeof press === 'number' ? [press] : press).map((point) => [...way, point])),
+    [[]],
+  );
+
 const cache = new WeakMap<Position, readonly Path[]>();
 function pathsOf(game: Game, position: Position): readonly Path[] {
   let paths = cache.get(position);
   if (!paths) {
-    paths = position.options.map(({ code, move }) => ({ code, points: game.presses(move, position) }));
+    paths = position.options.flatMap(({ code, move }) => waysOf(game.presses(move, position)).map((points) => ({ code, points })));
     cache.set(position, paths);
   }
   return paths;
@@ -55,12 +62,13 @@ export function targetsOf(game: Game, position: Position, hand: Hand): ReadonlyS
   return new Set(next);
 }
 
-/** Legal moves that have no place on the board, such as ending the turn. */
+/** Legal moves that get a button: those without a place on the board, and those a game points out. */
 export function buttonsOf(game: Game, position: Position): readonly (Option & { readonly label: string })[] {
-  const codes = new Set(pathsOf(game, position).filter((p) => p.points.length === 0).map((p) => p.code));
-  return position.options
-    .filter((option) => codes.has(option.code))
-    .map((option) => ({ ...option, label: game.button?.(option.move) ?? 'turn.end' }));
+  const placeless = new Set(pathsOf(game, position).filter((p) => p.points.length === 0).map((p) => p.code));
+  return position.options.flatMap((option) => {
+    const label = game.button?.(option.move) ?? (placeless.has(option.code) ? 'turn.end' : undefined);
+    return label ? [{ ...option, label }] : [];
+  });
 }
 
 /** The point a board shows as picked up. */

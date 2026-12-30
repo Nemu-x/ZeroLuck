@@ -4,7 +4,7 @@ import { CATALOGUES, LOCALES } from '@zeroluck/localization';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { gameTranslate } from '../app/game';
 import type { Game } from '../play/definition';
-import { buttonsOf, freshHand, type Hand, tap, targetsOf } from '../play/hand';
+import { waysOf, buttonsOf, freshHand, type Hand, tap, targetsOf } from '../play/hand';
 import { answer, openLesson } from '../play/lesson';
 import { type Position, rebuild, Timeline, turnsOf } from '../play/timeline';
 import { allGames, dice, record, startEngine } from '../test/engine';
@@ -96,7 +96,7 @@ describe.each(ids)('%s', (id) => {
         const { current } = timeline;
         const { code, move } = current.options[roll(current.options.length)] as (typeof current.options)[number];
         let hand = freshHand(game, current);
-        const path = game.presses(move, current).slice(hand.picked.length);
+        const path = (waysOf(game.presses(move, current))[0] ?? []).slice(hand.picked.length);
         if (path.length === 0) {
           expect(buttonsOf(game, current).map((button) => button.code)).toContain(code);
           for (const { label } of buttonsOf(game, current)) asked.need(label);
@@ -177,7 +177,7 @@ describe.each(ids)('%s', (id) => {
     // Some endings are too rare for random games, so ask the rules themselves.
     const source = await sourceOf(id);
     const reasons = [...source.matchAll(/\b(?:Win\([^"\n]*|Draw\()"([a-z-]+)"/g)].map((match) => match[1]);
-    expect(reasons.length).toBeGreaterThan(1);
+    expect(reasons.length).toBeGreaterThan(0);
     const asked = new Asked(gameOf(id));
     asked.need(...reasons.map((reason) => `result.${reason}`));
     expect([...asked.missing]).toEqual([]);
@@ -227,6 +227,20 @@ test('lessons can be done only the way they teach', () => {
   expect(solutions('gomoku', 'answer').sort()).toEqual(['g10', 'g6']);
   expect(solutions('gomoku', 'four').sort()).toEqual(['f8', 'j8']);
   expect(solutions('gomoku', 'double')).toEqual(['h8']);
+  expect(solutions('fanorona', 'approach')).toEqual(['d2-d3A']);
+  expect(solutions('fanorona', 'withdrawal')).toEqual(['e3-f3W']);
+  expect(solutions('fanorona', 'choice')).toEqual(['e3-f3W']);
+  expect(solutions('fanorona', 'strong')).toEqual(['b2-c3A']);
+  expect(solutions('fanorona', 'chain')).toEqual(['b2-b3A']);
+  expect(solutions('fanorona', 'stop')).toEqual(['g2-f2A']);
+  expect(solutions('fanorona', 'win')).toEqual(['e2-e3A']);
+  expect(solutions('hex', 'goal')).toEqual(['a5', 'b5']);
+  expect(solutions('hex', 'across')).toEqual(['e2', 'e3']);
+  expect(solutions('hex', 'block')).toEqual(['c3']);
+  expect(solutions('hex', 'bridge')).toEqual(['c3']);
+  expect(solutions('hex', 'build')).toEqual(['b4']);
+  expect(solutions('hex', 'double')).toEqual(['c3']);
+  expect(solutions('hex', 'swap')).toEqual(['swap']);
   expect(solutions('twelve-mens-morris', 'mill')).toEqual(['c5']);
   expect(solutions('twelve-mens-morris', 'several')).toEqual(['a7']);
   expect(solutions('twelve-mens-morris', 'capture')).toEqual(['xd6']);

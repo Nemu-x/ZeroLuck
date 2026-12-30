@@ -51,6 +51,22 @@ describe('hand', () => {
     expect(freshHand(game, position(['4 5']))).toEqual(EMPTY_HAND);
   });
 
+  test('a list of points is one press on any of them', () => {
+    const lists = { ...game, presses: (move: string) => (move === 'on' ? [1, 2, [3, 4]] : [1, 2, [0]]) } as unknown as Game;
+    const here = position(['on', 'back']);
+    expect(targetsOf(lists, here, holding(1, 2))).toEqual(new Set([3, 4, 0]));
+    for (const point of [3, 4]) expect(tap(lists, here, holding(1, 2), point)).toEqual({ type: 'play', code: 0 });
+    expect(tap(lists, here, holding(1, 2), 0)).toEqual({ type: 'play', code: 1 });
+  });
+
+  test('a move on the board can have a button as well', () => {
+    const named = { ...game, button: (move: string) => (move === '7' ? 'turn.takeOver' : undefined) } as unknown as Game;
+    const here = position(['7', '8']);
+    expect(buttonsOf(named, here)).toMatchObject([{ code: 0, label: 'turn.takeOver' }]);
+    expect(tap(named, here, EMPTY_HAND, 7)).toEqual({ type: 'play', code: 0 });
+    expect(buttonsOf(game, here)).toEqual([]);
+  });
+
   test('a finger aims first and confirms with a second press', () => {
     const here = position(['7', '8']);
     const first = tap(game, here, EMPTY_HAND, 7, true);

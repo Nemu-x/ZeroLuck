@@ -12,7 +12,7 @@ use std::time::Instant;
 pub const HELP: &str = "\
 Players: beginner casual advanced expert master   the published levels
          newcomer      sees what is on the board now, otherwise plays anywhere
-         learner       Gomoku only: a newcomer who also answers rows of three
+         learner       Gomoku: also answers rows of three. Hex: also cuts the other off
          random        any legal move
          search:D:N    a search of depth D with at most N nodes";
 
@@ -98,6 +98,8 @@ fn newcomer(id: &str, game: &dyn Session, answers_threes: bool) -> Vec<u32> {
                 !next.legal().iter().any(|reply| reply >> 10 == 2)
             })
             .collect(),
+        "hex" => heading_home(&game.view(), me, answers_threes),
+        "fanorona" => biggest_capture(id, game, &legal),
         "morris" | "twelve-mens-morris" => {
             let after = |bytes: &[u8], code: u32| {
                 let mut next = catalog::find(id)
@@ -125,6 +127,92 @@ fn newcomer(id: &str, game: &dyn Session, answers_threes: bool) -> Vec<u32> {
         _ => vec![],
     };
     if good.is_empty() { legal } else { good }
+}
+
+/// Hex: cells on a shortest way home that touch what is already built. The other
+/// side is stopped one stone before the end or, by a learner, whenever it is ahead.
+fn heading_home(view: &[u8], me: Player, cuts: bool) -> Vec<u32> {
+    let size = usize::from(view[0]);
+    let cells = &view[3..];
+    let mine = me as u8 + 1;
+    let (own, theirs) = (ways(cells, size, mine), ways(cells, size, 3 - mine));
+    let ahead = theirs.0 < own.0;
+    let chosen = if own.0 > 1 && (theirs.0 == 1 || cuts && ahead) {
+        theirs.1
+    } else {
+        own.1
+    };
+    let built = |c: &&usize| near(**c, size).any(|n| cells[n] == mine);
+    let touching: Vec<usize> = chosen.iter().filter(built).copied().collect();
+    let cells = if touching.is_empty() {
+        chosen
+    } else {
+        touching
+    };
+    let code = |c: usize| (c / size * 16 + c % size) as u32;
+    cells.into_iter().map(code).collect()
+}
+
+fn near(cell: usize, size: usize) -> impl Iterator<Item = usize> {
+    let (col, row) = ((cell % size) as i32, (cell / size) as i32);
+    let on = move |x: i32| (0..size as i32).contains(&x);
+    [(-1, 0), (1, 0), (0, -1), (0, 1), (1, -1), (-1, 1)]
+        .into_iter()
+        .map(move |(c, r)| (col + c, row + r))
+        .filter(move |(c, r)| on(*c) && on(*r))
+        .map(move |(c, r)| r as usize * size + c as usize)
+}
+
+/// Stones `owner` still needs to join its sides, and the empty cells on ways that short.
+fn ways(cells: &[u8], size: usize, owner: u8) -> (u32, Vec<usize>) {
+    const FAR: u32 = 1_000;
+    let line = |c: usize| if owner == 1 { c / size } else { c % size };
+    let cost = |c: usize| match cells[c] {
+        0 => 1,
+        o if o == owner => 0,
+        _ => FAR,
+    };
+    let from = |edge: usize| {
+        let mut d: Vec<u32> = (0..cells.len())
+            .map(|c| if line(c) == edge { cost(c) } else { FAR })
+            .collect();
+        loop {
+            let mut changed = false;
+            for c in 0..cells.len() {
+                let best = near(c, size).map(|n| d[n]).min().unwrap_or(FAR) + cost(c);
+                if best < d[c] {
+                    d[c] = best;
+                    changed = true;
+                }
+            }
+            if !changed {
+                return d;
+            }
+        }
+    };
+    let (a, b) = (from(0), from(size - 1));
+    let through = |c: usize| a[c] + b[c] - cost(c).min(1);
+    let empty = || (0..cells.len()).filter(|c| cells[*c] == 0);
+    let least = empty().map(through).min().unwrap_or(FAR);
+    (least, empty().filter(|c| through(*c) == least).collect())
+}
+
+/// Fanorona: whatever takes the most men right now.
+fn biggest_capture(id: &str, game: &dyn Session, legal: &[u32]) -> Vec<u32> {
+    let men = |view: Vec<u8>| view[..45].iter().filter(|v| **v != 0).count();
+    let left = |code: u32| {
+        let mut next = catalog::find(id)
+            .and_then(|g| g.load(&game.bytes()))
+            .expect("own state");
+        next.apply(code);
+        men(next.view())
+    };
+    let fewest = legal.iter().map(|c| left(*c)).min().unwrap_or(0);
+    legal
+        .iter()
+        .copied()
+        .filter(|c| left(*c) == fewest)
+        .collect()
 }
 
 /// How far along a line of five the cell is: finishing and blocking a five first,
@@ -159,8 +247,12 @@ fn line_through(view: &[u8], cell: usize, me: Player, answers_threes: bool) -> u
 }
 
 /// Different short openings, always the same ones. Gomoku opens near the centre.
-fn openings(game: &dyn Entry, count: usize, plies: usize) -> Vec<(&'static str, Vec<u32>)> {
-    let variants = game.variants();
+fn openings(
+    game: &dyn Entry,
+    variants: &[&'static str],
+    count: usize,
+    plies: usize,
+) -> Vec<(&'static str, Vec<u32>)> {
     let mut seen = HashSet::new();
     let mut list = Vec::new();
     for seed in 0..count as u64 * 50 {
@@ -225,8 +317,10 @@ impl Outcomes {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn play(
     game: &'static dyn Entry,
+    variants: &[&'static str],
     contestants: [Contestant; 2],
     pairs: usize,
     plies: usize,
@@ -234,7 +328,7 @@ pub fn play(
     scale: Option<f64>,
     threads: usize,
 ) -> Outcomes {
-    let list = openings(game, skip + pairs, plies);
+    let list = openings(game, variants, skip + pairs, plies);
     let list = &list[skip.min(list.len())..];
     let results = parallel(list.len(), threads, |i| {
         let (variant, line) = &list[i];
@@ -323,7 +417,7 @@ mod tests {
         for game in catalog::GAMES {
             let run = |threads| {
                 let players = ["casual", "newcomer"].map(|p| Contestant::parse(p).unwrap());
-                play(*game, players, 3, 3, 0, None, threads)
+                play(*game, &game.variants(), players, 3, 3, 0, None, threads)
             };
             let (a, b) = (run(1), run(3));
             assert_eq!(a.pairs, b.pairs);
@@ -335,7 +429,7 @@ mod tests {
     fn a_player_draws_itself_over_a_pair() {
         for game in catalog::GAMES {
             let me = Contestant::parse("search:1:2000").unwrap();
-            let o = play(*game, [me, me], 3, 3, 0, None, 2);
+            let o = play(*game, &game.variants(), [me, me], 3, 3, 0, None, 2);
             assert_eq!(o.pairs, [0.5; 3]);
         }
     }

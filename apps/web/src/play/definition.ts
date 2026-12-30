@@ -6,6 +6,11 @@ import type { Position } from './timeline';
 
 export type Sound = 'place' | 'slide' | 'capture' | 'chime';
 
+/** The surroundings of a 3D board. */
+export type Room = 'dark' | 'light' | 'oled';
+
+export type Press = number | readonly number[];
+
 export interface Grid {
   /** Names of the points, as the engine's notation has them. */
   readonly names: readonly string[];
@@ -30,23 +35,27 @@ export interface Definition<V, M> {
   readonly id: string;
   /** Saved games and online matches under another version are refused. */
   readonly ruleset: string;
-  /** Names of the rule variants, the default first. */
+  /** Names of the rule variants, in the order the setup page offers them. */
   readonly variants: readonly [string, ...string[]];
+  /** The variant chosen beforehand, which may depend on the room there is. The first one if omitted. */
+  readonly suggested?: (narrow: boolean) => string;
   readonly texts: Readonly<Record<Locale, Messages>>;
   /** The sides play different roles, so statistics count them apart. */
   readonly asymmetric: boolean;
 
   readonly parseView: (bytes: Uint8Array) => V;
-  readonly decodeMove: (code: number) => M;
+  /** `before` is what the board showed when the move was made. */
+  readonly decodeMove: (code: number, before: V) => M;
 
   /**
    * The points to press, in order, to make a move: `[to]`, `[from, to]`, or more
-   * if two moves would otherwise look the same. Empty for a move that has no place
-   * on the board, such as ending the turn: it gets a button, see `button`.
+   * if two moves would otherwise look the same. A list among them stands for one
+   * press on any of its points. Empty for a move that has no place on the board, such
+   * as ending the turn: it gets a button, see `button`.
    */
-  readonly presses: (move: M, position: Position<V, M>) => readonly number[];
-  /** Text key of the button for a move without presses. */
-  readonly button?: (move: M) => string;
+  readonly presses: (move: M, position: Position<V, M>) => readonly Press[];
+  /** Text key of the button for a move without presses, or for one that is easy to miss on the board. */
+  readonly button?: (move: M) => string | undefined;
   /** What the player on move is asked to do: `turn.<this>` and `turn.<this>.text`. */
   readonly prompt: (position: Position<V, M>, picked: readonly number[], variant: string) => string;
   /** Why a press on `point` does nothing: `notice.<this>`. */
@@ -62,7 +71,7 @@ export interface Definition<V, M> {
   readonly grid: (view: V) => Grid;
   readonly Board: ComponentType<TableBoardProps<V, M>>;
   /** Null until there is one. Pass it through `lazy`, so that it loads on first use. */
-  readonly Board3D: ComponentType<TableBoardProps<V, M> & { readonly quality: Quality }> | null;
+  readonly Board3D: ComponentType<TableBoardProps<V, M> & { readonly quality: Quality; readonly theme: Room }> | null;
   /** A small still picture of a position. */
   readonly Diagram: ComponentType<{ readonly view: V }>;
   /** The piece that stands for a side. The two must differ in more than colour. */

@@ -9,7 +9,7 @@ use std::marker::PhantomData;
 pub trait Entry: Sync {
     fn id(&self) -> &'static str;
     fn ruleset_version(&self) -> &'static str;
-    /// The default comes first.
+    /// In the order players see them.
     fn variants(&self) -> Vec<&'static str>;
     fn start(&self, variant: &str) -> Option<Box<dyn Session>>;
     /// `None` if the bytes are not a state of this game.
