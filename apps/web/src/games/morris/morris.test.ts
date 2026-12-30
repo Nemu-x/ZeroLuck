@@ -68,3 +68,22 @@ test('the double mill works whichever pieces are taken', () => {
     expect((timeline.current.view as MorrisView).capturing).toBe(true);
   }
 });
+
+test('warns when the opponent can close a mill next, or may fly', () => {
+  const warn = (game: typeof morris, graphite: number[], variant = 'standard', reserve: [number, number] = [0, 0]) => {
+    const id = game === morris ? 'morris' : 'twelve-mens-morris';
+    const timeline = new Timeline(game, Engine.fromBytes(id, stateOf([[10, 14, 19, 21], graphite], reserve)));
+    return game.warning?.(timeline.current, variant);
+  };
+  // d7 and a7 wait for g7: a neighbour outside the mill can step in.
+  expect(warn(morris, [0, 1, 3, 15])).toBe('mill');
+  expect(warn(morris, [0, 1, 12, 22])).toBeUndefined();
+  // From the hand, or by a jump, any piece can.
+  expect(warn(morris, [0, 1, 12, 22], 'standard', [0, 1])).toBe('mill');
+  expect(warn(morris, [0, 1, 12])).toBe('mill');
+  expect(warn(morris, [0, 1, 12], 'no-flying')).toBeUndefined();
+  expect(warn(morris, [0, 12, 22])).toBe('fly');
+  expect(warn(morris, [0, 12, 22], 'no-flying')).toBeUndefined();
+  // One's own mill comes first.
+  expect(morris.warning?.(openLesson(morris, lessonOf('capture')).current, 'standard')).toBeUndefined();
+});

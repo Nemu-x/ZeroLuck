@@ -1,7 +1,7 @@
 import type { Side } from '@zeroluck/engine';
 import type { Analysis } from '@zeroluck/storage';
 import type { Game } from './definition';
-import { waysOf } from './hand';
+import { EMPTY_HAND, freshHand, type Hand, waysOf } from './hand';
 import { type Ply, type Position, turnsOf } from './timeline';
 
 /** How much better a side stands. Only `forced` is certain. */
@@ -105,4 +105,13 @@ export function markOf(game: Game, position: Position, code: number | null): Mar
   // Such boards are too full of points to mark one as free, so the move is aimed at.
   const aimed = picked.length === 0 && game.grid(position.view).across > COARSE ? target : null;
   return { selected: picked[0] ?? aimed, picked, targets, showHints: true };
+}
+
+/** The hand of somebody about to make this move, with only the last press missing. */
+export function handFor(game: Game, position: Position, code: number): Hand {
+  const mark = markOf(game, position, code);
+  if (!mark) return freshHand(game, position);
+  const { picked, selected } = mark;
+  const aimed = picked.length === 0 && selected !== null ? { point: selected, code } : null;
+  return { ...EMPTY_HAND, picked, aimed };
 }

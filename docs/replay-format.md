@@ -44,6 +44,7 @@ The keys of online rooms are never part of it.
 | `clock` | Optional: `control`, `lefts` (what the player had left after each action) and `left` (what both have now), in milliseconds. `control` is in seconds. See [time-control.md](time-control.md) |
 | `opening` | Optional, for games of the computer against itself: `seed` and how many `plies` followed from it |
 | `takenBack` | Optional, only ever `true`: a move was taken back in a game against the computer |
+| `helped` | Optional, only ever `true`: the engine suggested a move in a game against the computer |
 | `analysis` | Optional: what the engine thinks of each position. See [analysis.md](analysis.md) |
 
 What the number of a move means is defined by `encode_move` in the crate of the game. It never changes within one version of the rules.

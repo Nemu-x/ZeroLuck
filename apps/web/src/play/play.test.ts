@@ -164,6 +164,31 @@ describe('controller', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  test('a suggestion is taken in the hand, and doing something else puts it away', async () => {
+    const { asked, thinker } = manual();
+    const { game, save } = open({ seats: computer }, thinker);
+    game.suggest();
+    expect(game.getState()).toMatchObject({ advising: true, advice: null, canAct: true });
+    game.suggest();
+    expect(asked).toHaveLength(1);
+    asked[0]?.resolve(9);
+    await settle();
+    expect(game.getState()).toMatchObject({ advising: false, advice: 9, thinking: false });
+    expect(save.mock.lastCall?.[0]).toMatchObject({ helped: true, moves: [] });
+    game.drop();
+    expect(game.getState().advice).toBeNull();
+    // A move of one's own makes the question pointless.
+    game.suggest();
+    game.press(3);
+    asked[1]?.resolve(9);
+    await settle();
+    expect(game.getState()).toMatchObject({ advising: false, advice: null, thinking: true });
+    expect(game.getState().plies.map((p) => p.code)).toEqual([3]);
+    // Not while the computer thinks.
+    game.suggest();
+    expect(asked).toHaveLength(3);
+  });
+
   test('an answer that arrives after the game changed is dropped', async () => {
     const { asked, thinker } = manual();
     const { game } = open({ seats: computer }, thinker);

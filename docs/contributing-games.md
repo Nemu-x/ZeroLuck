@@ -71,6 +71,7 @@ Then add one card to `GAMES` in `apps/web/src/games/index.ts`. The name and tagl
 | `side.first`, `side.second`, `game.first.moves`, `game.second.moves` | Names of the sides |
 | `variant.<name>`, `variant.<name>.hint` | Setup, if there is more than one variant |
 | `turn.<prompt>`, `turn.<prompt>.text` | What the player should do now |
+| `warning.<warning>` | What a beginner might overlook, if the game defines `warning` |
 | `notice.<refusal>` | Why a press does nothing |
 | `result.first.won`, `result.second.won`, `result.<reason>` | The end of a game |
 | `say.…` | Moves in words, for screen readers |

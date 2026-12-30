@@ -32,6 +32,22 @@ function refusal({ view, player, options }: MorrisPosition, picked: readonly num
   return owner === 0 && picked.length > 0 ? 'unreachable' : 'not-yours';
 }
 
+/** Whether this side, if it were its turn, could complete a mill. */
+function canClose({ points, reserve }: MorrisView, side: Side, flying: boolean, { mills }: Lines): boolean {
+  const own = (p: number) => points[p] === side + 1;
+  const free = (reserve[side] ?? 0) > 0 || (flying && points.filter((p) => p === side + 1).length === 3);
+  return mills.some((mill) => {
+    const gap = mill.find((p) => points[p] === 0);
+    if (gap === undefined || mill.filter(own).length !== 2) return false;
+    if (free) return true;
+    // Neighbours stand next to each other in some mill.
+    return mills.some((other) => {
+      const at = other.indexOf(gap);
+      return at >= 0 && other.some((p, i) => Math.abs(i - at) === 1 && own(p) && !mill.includes(p));
+    });
+  });
+}
+
 function Tray({ view, side, pieces }: { view: MorrisView; side: Side; pieces: number }) {
   const other: Side = side === 0 ? 1 : 0;
   const onBoard = view.points.filter((p) => p === other + 1).length;
@@ -91,6 +107,14 @@ export function morrisGame({ lines, pieces, Board3D, ...own }: Family): Game {
       return phase === 'move' && picked.length > 0 ? 'moveTo' : phase;
     },
     refusal,
+    warning({ view, player }, variant) {
+      if (view.capturing) return undefined;
+      const other: Side = player === 0 ? 1 : 0;
+      const flying = variant === 'standard';
+      if (canClose(view, other, flying, lines)) return 'mill';
+      const few = (view.reserve[other] ?? 0) === 0 && view.points.filter((p) => p === other + 1).length === 3;
+      return flying && few ? 'fly' : undefined;
+    },
     sound: ({ view, lastMove }) => (view.capturing ? 'chime' : (lastMove?.type ?? 'place')),
     say(t, side, move) {
       const name = (point: number) => POINT_NAMES[point] ?? '';
