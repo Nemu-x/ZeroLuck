@@ -127,7 +127,7 @@ test('the battery saver: by itself on a low battery, otherwise as chosen', async
   });
   await start(page, [/One device/]);
   const canvas = page.locator('.stage-3d canvas').first();
-  await expect(canvas).toBeVisible({ timeout: 20_000 });
+  await expect(canvas).toBeVisible({ timeout: 60_000 });
   await canvas.evaluate((c) => c.setAttribute('data-first', ''));
   await page.evaluate(() => {
     const { battery } = window as unknown as { battery: EventTarget & { charging: boolean } };
@@ -135,8 +135,8 @@ test('the battery saver: by itself on a low battery, otherwise as chosen', async
     battery.dispatchEvent(new Event('chargingchange'));
   });
   // Another quality needs another canvas.
-  await expect(page.locator('canvas[data-first]')).toHaveCount(0);
-  await expect(canvas).toBeVisible();
+  await expect(page.locator('canvas[data-first]')).toHaveCount(0, { timeout: 30_000 });
+  await expect(canvas).toBeVisible({ timeout: 30_000 });
   await page.goto('/#/settings');
   await expect(page.getByRole('radio', { name: 'Automatic' })).toBeChecked();
   await page.getByRole('radio', { name: 'Off', exact: true }).press('Space');
@@ -151,57 +151,68 @@ const SIZES = {
   landscape: { width: 844, height: 390 },
 } as const;
 
-async function screens(browser: Browser, size: keyof typeof SIZES, locale: string, theme: string, board: string) {
-  const context = await browser.newContext({
-    viewport: SIZES[size],
-    locale,
-    hasTouch: size !== 'desktop',
-    baseURL: ORIGIN,
-    storageState: visitor({ theme, board, time: { initial: 180, increment: 2 } }),
-  });
-  const page = await context.newPage();
-  const shoot = async (name: string, fullPage = false) => {
-    await page.waitForTimeout(700);
-    await noOverflow(page);
-    await page.screenshot({ path: `test-results/screens/analysis-${size}-${locale}-${theme}-${name}.png`, fullPage });
-  };
-  for (const [game, variant] of [
-    ['morris', 'standard'],
-    ['bagh-chal', 'standard'],
-    ['gomoku', 'freestyle'],
-    ['hex', '7x7'],
-    ['fanorona', 'standard'],
-  ] as const) {
-    await open(page, await finished(game, variant, [1, 3]));
-    if (game === 'morris') await shoot('1-before', true);
-    await button(page, ANALYSE).click();
-    await expect(now(page)).toBeVisible({ timeout: 60_000 });
-    const first = page.locator('.turning-points button').first();
-    if (await first.count()) await first.click();
-    await shoot(`2-${game}`, true);
-  }
-  await page.goto('/#/settings');
-  await shoot('3-settings', true);
-  await start(page, []);
-  await shoot('4-toolbar');
-  // The keys reach the flat board even where a 3D one is shown.
-  await point(page, 'a7').press('Enter');
-  await expect(button(page, /^(Take back|Вернуть ход)$/)).toBeEnabled();
-  await button(page, /^(Take back|Вернуть ход)$/).click();
-  await shoot('5-take-back');
-  await context.close();
-}
+const GAMES = [
+  ['morris', 'standard'],
+  ['bagh-chal', 'standard'],
+  ['gomoku', 'freestyle'],
+  ['hex', '7x7'],
+  ['fanorona', 'standard'],
+] as const;
 
+// One test for each screen: a machine without a graphics card draws a 3D board slowly, and the tests share it.
 for (const [size, locale, theme, board] of [
-  ['desktop', 'en', 'dark', 'high'],
+  ['desktop', 'en', 'dark', 'medium'],
   ['desktop', 'ru', 'light', 'flat'],
   ['phone', 'ru', 'dark', 'medium'],
   ['small', 'ru', 'oled', 'flat'],
   ['small', 'en', 'light', 'flat'],
   ['landscape', 'ru', 'dark', 'flat'],
 ] as const) {
-  test(`analysis screens: ${size}, ${locale}, ${theme}`, ({ browser }) => {
-    test.setTimeout(120_000);
-    return screens(browser, size, locale, theme, board);
+  const visit = async (browser: Browser, shown: string) => {
+    const context = await browser.newContext({
+      viewport: SIZES[size],
+      locale,
+      hasTouch: size !== 'desktop',
+      baseURL: ORIGIN,
+      storageState: visitor({ theme, board: shown, time: { initial: 180, increment: 2 } }),
+    });
+    const page = await context.newPage();
+    const shoot = async (name: string, fullPage = false) => {
+      await page.waitForTimeout(700);
+      await noOverflow(page);
+      await page.screenshot({ path: `test-results/screens/analysis-${size}-${locale}-${theme}-${name}.png`, fullPage });
+    };
+    return { context, page, shoot };
+  };
+
+  for (const [game, variant] of GAMES) {
+    test(`analysis screens: ${size}, ${locale}, ${theme}, ${game}`, async ({ browser }) => {
+      test.setTimeout(150_000);
+      // The 3D boards of the other games have their own tests.
+      const { context, page, shoot } = await visit(browser, game === 'morris' ? board : 'flat');
+      await open(page, await finished(game, variant, [1, 3]));
+      if (game === 'morris') await shoot('1-before', true);
+      await button(page, ANALYSE).click();
+      await expect(now(page)).toBeVisible({ timeout: 90_000 });
+      const first = page.locator('.turning-points button').first();
+      if (await first.count()) await first.click();
+      await shoot(`2-${game}`, true);
+      await context.close();
+    });
+  }
+
+  test(`settings and toolbar screens: ${size}, ${locale}, ${theme}`, async ({ browser }) => {
+    test.setTimeout(150_000);
+    const { context, page, shoot } = await visit(browser, board);
+    await page.goto('/#/settings');
+    await shoot('3-settings', true);
+    await start(page, []);
+    await shoot('4-toolbar');
+    // The keys reach the flat board even where a 3D one is shown.
+    await point(page, 'a7').press('Enter');
+    await expect(button(page, /^(Take back|Вернуть ход)$/)).toBeEnabled();
+    await button(page, /^(Take back|Вернуть ход)$/).click();
+    await shoot('5-take-back');
+    await context.close();
   });
 }
