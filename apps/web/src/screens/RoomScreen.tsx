@@ -13,7 +13,8 @@ import { GameArt } from '../ui/GameArt';
 import { Message, Page } from '../ui/Page';
 import { OnlineTable } from './OnlineTable';
 
-const supported = () => 'RTCPeerConnection' in globalThis && Boolean(globalThis.crypto?.subtle);
+/** Without WebRTC the match goes through relays. */
+const supported = () => Boolean(globalThis.crypto?.subtle);
 
 /** Everything between opening an invite link and the end of the match. */
 export default function RoomScreen({ invite }: { invite: Invite }) {

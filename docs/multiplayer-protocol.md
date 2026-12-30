@@ -2,7 +2,7 @@
 
 Version 2, which added [clocks](#clocks). The code is in `packages/network`. What it cannot do is in [multiplayer-limitations.md](multiplayer-limitations.md).
 
-Two browsers talk directly over WebRTC. Each runs its own copy of the rules engine. Only moves and match actions are sent, never positions, and both sides check everything they receive.
+Two browsers talk directly over WebRTC, or through public relays where a network blocks that. Each runs its own copy of the rules engine. Only moves and match actions are sent, never positions, and both sides check everything they receive.
 
 ## Layers
 
@@ -10,6 +10,8 @@ Two browsers talk directly over WebRTC. Each runs its own copy of the rules engi
 | --- | --- | --- |
 | Transport | `transport.ts` | Carries text between the peers of a room. May lose, repeat or reorder it |
 | `TrysteroTransport` | `trystero.ts` | WebRTC, with public Nostr relays for signaling |
+| `RelayTransport` | `relay.ts`, `nostr.ts` | The match itself through public Nostr relays, encrypted |
+| `FallbackTransport` | `fallback.ts` | Runs both and shows the session one of them. The app uses this one |
 | `InMemoryTransport` | `memory.ts` | Tests, with loss, duplication, delay, reordering and drops |
 | `MatchSession` | `session.ts` | The match. Knows nothing about WebRTC or any particular game |
 | Messages | `messages.ts` | Strict runtime schemas and size limits |
@@ -19,6 +21,18 @@ A game plugs in as a `GameDefinition`: `gameId`, `rulesetVersion` and `create(va
 ## Invitation
 
 `createInvite()` makes a 128-bit room id and a 256-bit secret with Web Crypto. Both go in the URL fragment (`#/<game>/room/<id>/<secret>` in the app), which browsers do not send to the web server. The secret is the Trystero password, so relays see only encrypted connection offers and a hashed room topic.
+
+## Through relays
+
+`FallbackTransport` runs WebRTC and the relays side by side. A player counts as present over WebRTC while that connection stands. Otherwise the relays take over: 6 seconds after a new player was heard there, at once if WebRTC reports a failure or the other side already uses the relays, and after 1.5 seconds if they were needed in this room before. When WebRTC comes back, the match returns to it. The session sees each change as a player who left and came back, so it needs no rules of its own for this.
+
+Everything on the relays is an ephemeral Nostr event, sent to six relays at once and taken once. The topic is derived from the invite, and the signing key is new for every connection.
+
+- **Outer layer.** AES-GCM with a key derived from the invite (HKDF). A relay sees only sizes and times.
+- **Inner layer** for everything the session sends: AES-GCM with a key that only the two players can work out, from one ECDH key pair (P-256) each. A peer's id is its public key, so a message that opens was made by that peer. Somebody else with the invite can neither read nor forge it. Sender and receiver are part of what is authenticated.
+- **`here`** announces a player with the id it has on WebRTC, so that both ways can be matched. It is sent on entering, when asked, every 10 seconds while the relays carry the match and every 30 seconds otherwise. Whoever is silent for 65 seconds is gone.
+
+The proof in `hello-ack` names the ids of the way that is in use.
 
 ## Establishing a link
 
@@ -116,6 +130,6 @@ The rules for players are in [time-control.md](time-control.md). Without a clock
 
 `pnpm test` runs the protocol against a small game and the real Morris engine, including random runs with faults, drops and reloads, with and without clocks. These use the in-memory transport and prove nothing about real networks.
 
-`pnpm --filter @zeroluck/network smoke:webrtc` plays between two headless Chromium contexts over real WebRTC and public relays. It is not part of `pnpm test`.
+`pnpm --filter @zeroluck/network smoke:webrtc` plays between two headless Chromium contexts over real WebRTC and public relays. `smoke:relay` does the same with WebRTC kept from finding a route. Neither is part of `pnpm test`.
 
-`pnpm --filter @zeroluck/web e2e` plays online games in the production build. The tests replace the `transport` chunk with one that talks to the test process, so the site itself contains no test code. `pnpm --filter @zeroluck/web e2e:webrtc` plays one whole game in the app over real WebRTC. CI does not run it.
+`pnpm --filter @zeroluck/web e2e` plays online games in the production build. The tests replace the `transport` chunk with one that talks to the test process, so the site itself contains no test code. `pnpm --filter @zeroluck/web e2e:webrtc` plays one whole game in the app over real WebRTC and one through relays. CI does not run it.

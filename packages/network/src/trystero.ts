@@ -54,6 +54,10 @@ export class TrysteroTransport implements Transport {
     if (this.#room) throw new Error('already connected');
     this.#set('connecting');
     const { appId, turnServers, relayOnly, signalingUrls } = this.#options;
+    if (!this.#options.joinRoom && !('RTCPeerConnection' in globalThis)) {
+      this.#set('failed', 'transport-error');
+      throw new Error('this browser has no WebRTC');
+    }
     try {
       const room = (this.#options.joinRoom ?? joinRoom)(
         {

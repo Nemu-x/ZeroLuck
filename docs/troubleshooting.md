@@ -13,7 +13,8 @@ Before trying anything that deletes data, open **Settings → Saved games → Ex
 
 - Both of you need the page open at the same time, and the whole link.
 - **"Your versions differ":** both open the start page, press Update if it is offered, and open the link again.
-- **"Your networks block a direct connection":** try another network, for example mobile data instead of office Wi-Fi, or turn a VPN off or on. Some networks do not allow such connections at all. [Why](multiplayer-limitations.md#connections-that-fail)
+- **"Your networks block a direct connection":** the way through public relays did not work either. Reload the page on both devices, so that both have the newest version. Then try another network, for example mobile data instead of office Wi-Fi, or turn a VPN off or on.
+- **"Through public servers"** below the name of the game: not an error. Your network blocks direct connections, so the encrypted moves take another way. [Why](multiplayer-limitations.md#connections-that-fail)
 - **"No connection service answers":** the public relays are away or blocked. Try later or from another network.
 
 ## The site does not update

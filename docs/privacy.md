@@ -13,9 +13,10 @@ The battery saver can read the charge level in browsers that offer it. The value
 | When | Who | What |
 | --- | --- | --- |
 | You open the site, or it looks for a new version | GitHub Pages, which hosts it | Your IP address and the requested files. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) |
-| You open or join an online room | Public Nostr relays | Your IP address, the time, a hash of the room's name and encrypted connection offers |
+| You open or join an online room | Public Nostr relays | Your IP address, the time, a hash of the room's name, encrypted connection offers and signs of life |
 | You open or join an online room | STUN servers of Google and Cloudflare | Your IP address and the time |
-| You play online | Your opponent | Your moves and, usually, your IP address |
+| You play online and a network blocks the direct connection | The same relays | Also your encrypted moves: their size and time, not their content |
+| You play online | Your opponent | Your moves and, unless the match goes through relays, usually your IP address |
 
 Games against the computer and on one device contact none of these after the site has loaded. The AI runs in your browser.
 

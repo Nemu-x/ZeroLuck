@@ -18,7 +18,7 @@ flowchart TD
   end
   screens -->|"position"| worker["AI worker<br/>packages/ai-worker"]
   worker -->|"move"| screens
-  network <-->|"WebRTC, encrypted"| friend["The friend's browser"]
+  network <-->|"WebRTC, or encrypted through public relays"| friend["The friend's browser"]
   sw["Service worker"] -->|"files, also offline"| page
 ```
 
@@ -50,7 +50,7 @@ Three choices shape the contract:
 | `engine` | Loads the module and turns the bytes of a position into typed views |
 | `ai-worker` | Runs searches and analyses in Web Workers, cancels them and restarts a crashed one |
 | `clock` | Time control without reading the time itself |
-| `network` | Invites, encryption, the match protocol, and transports: WebRTC through [Trystero](https://github.com/dmotz/trystero), or in memory for tests |
+| `network` | Invites, encryption, the match protocol, and transports: WebRTC through [Trystero](https://github.com/dmotz/trystero), public Nostr relays where that is blocked, or in memory for tests |
 | `storage` | Saved games, online rooms and statistics |
 | `localization` | Shared texts in English and Russian. The words of a game are kept with the game |
 | `board-kit-3d`, `board-*-3d` | The 3D boards |
@@ -96,7 +96,7 @@ Positions are never stored. They are rebuilt from the moves, so a damaged or inv
 
 | Decision | Reason | Price |
 | --- | --- | --- |
-| Static files only | Free to host, nothing to break into, no data about players | No accounts, no ranking, no neutral clock. Some networks block direct connections |
+| Static files only | Free to host, nothing to break into, no data about players | No accounts, no ranking, no neutral clock. Where a network blocks direct connections, relays of other people carry the match |
 | Rust and WebAssembly | Fast enough for a strong computer player on a phone, and the same result on every device | A second language and one more build step |
 | One thread for the AI | Several threads need HTTP headers that GitHub Pages cannot send | Less strength at the highest levels |
 | 3D board on top of a flat one | Keyboards and screen readers use the flat one, which also works without WebGL | Two boards per game |

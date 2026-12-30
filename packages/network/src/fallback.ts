@@ -1,9 +1,13 @@
-import { isRelayId, type RelayTransport } from './relay';
+import type { Invite } from './invite';
+import { isRelayId, type RelayOptions, RelayTransport } from './relay';
 import { Listeners } from './transport';
 import type { PeerChange, Transport, TransportErrorCode, TransportStatus } from './transport';
+import { TrysteroTransport, type TrysteroOptions } from './trystero';
 
 /** How long a direct connection may take before the relays step in. */
 const GRACE_MS = 6_000;
+/** The same, once the relays have been needed in this room. */
+const SHORT_GRACE_MS = 1_500;
 /** After a direct connection stands, the peer may need a moment to see it too. */
 const SETTLE_MS = 5_000;
 
@@ -37,6 +41,8 @@ export class FallbackTransport implements Transport {
   readonly #detours = new Map<string, Detour>();
   #blocked: ReturnType<typeof setTimeout> | null = null;
   #open = false;
+  /** The relays have carried messages here, so a direct connection is unlikely. */
+  #needed = false;
 
   constructor(direct: Transport, relay: RelayTransport) {
     this.#direct = direct;
@@ -140,6 +146,7 @@ export class FallbackTransport implements Transport {
     if (!this.#open) return;
     const alive = this.#alive(peerId);
     if (joined) {
+      this.#needed = false;
       this.#joined.set(peerId, performance.now());
       this.#dead.delete(peerId);
       for (const [id, detour] of this.#detoursOf(peerId)) this.#hide(id, detour);
@@ -158,7 +165,7 @@ export class FallbackTransport implements Transport {
     if (!this.#open) return;
     if (joined) {
       const detour: Detour = { shown: false, grace: null };
-      detour.grace = setTimeout(() => this.#endGrace(peerId, detour), GRACE_MS);
+      detour.grace = setTimeout(() => this.#endGrace(peerId, detour), this.#needed ? SHORT_GRACE_MS : GRACE_MS);
       this.#detours.set(peerId, detour);
       return;
     }
@@ -217,7 +224,23 @@ export class FallbackTransport implements Transport {
       this.#dead.add(twin);
       this.#changes.emit({ peerId: twin, joined: false });
     }
+    this.#needed = true;
     this.#show(id, detour);
     this.#messages.emit(data, id);
   }
+}
+
+/** What the app uses: WebRTC, and public Nostr relays where a network blocks that. */
+export function createFallbackTransport(
+  invite: Invite,
+  options: TrysteroOptions & Pick<RelayOptions, 'urls'> = {},
+): FallbackTransport {
+  const direct = new TrysteroTransport(invite, options);
+  const { appId, urls } = options;
+  const relay = new RelayTransport(invite, {
+    ...(appId === undefined ? {} : { appId }),
+    ...(urls === undefined ? {} : { urls }),
+    twin: () => direct.selfId,
+  });
+  return new FallbackTransport(direct, relay);
 }

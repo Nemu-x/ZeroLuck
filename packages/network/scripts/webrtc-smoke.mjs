@@ -2,6 +2,8 @@
 // public Nostr relays for signaling. Needs internet access and, once:
 //   pnpm --filter @zeroluck/network exec playwright-core install chromium-headless-shell
 // or set SMOKE_CHROMIUM to the path of a Chromium that is already installed.
+// `--blocked` keeps WebRTC from finding any route, so that the match has to go through
+// the relays, as in a network that blocks direct connections.
 // Success on one machine says nothing about two different networks.
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -9,18 +11,20 @@ import { createServer } from 'vite';
 
 const LIMIT = 45_000;
 const MOVES = 12;
+const blocked = process.argv.includes('--blocked');
 const root = fileURLToPath(new URL('./smoke', import.meta.url));
 const report = { ok: false, step: 'starting' };
 const began = performance.now();
 const since = (from) => Math.round(performance.now() - from);
 
 /** Remembers connections so the report can say which kind of route was used. */
-function watchConnections() {
+function watchConnections(blocked) {
   const Native = window.RTCPeerConnection;
   window.connections = [];
   window.RTCPeerConnection = class extends Native {
-    constructor(...args) {
-      super(...args);
+    constructor(config, ...more) {
+      // Only TURN is allowed, and there is none.
+      super(blocked ? { iceServers: [], iceTransportPolicy: 'relay' } : config, ...more);
       window.connections.push(this);
     }
   };
@@ -66,7 +70,7 @@ try {
 
   const open = async (url) => {
     const context = await browser.newContext();
-    await context.addInitScript(watchConnections);
+    await context.addInitScript(watchConnections, blocked);
     const page = await context.newPage();
     page.on('pageerror', (error) => (report.pageErrors ??= []).push(error.message));
     page.on('websocket', (socket) => {
@@ -87,6 +91,8 @@ try {
 
   report.pairedMs = await until('peers pair', () => both((s) => s?.status === 'playing'));
   report.routes = await host.evaluate(() => window.routes());
+  report.relayed = (await state(host)).relayed;
+  if (report.relayed !== blocked) throw new Error('the match took the wrong way');
 
   const agree = async (ply) => {
     const [a, b] = await Promise.all([state(host), state(guest)]);

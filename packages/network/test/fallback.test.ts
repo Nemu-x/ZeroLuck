@@ -133,6 +133,18 @@ test('without a direct connection the match goes through the relays', async () =
   for (const secret of [invite.roomId, invite.secret, 'hello', 'direct', 'stateHash']) expect(wire).not.toContain(secret);
 });
 
+test('a player who comes back over the relays need not wait long', async () => {
+  const { invite, guest, host, playing } = pair(null);
+  await playing(true);
+  const saved = guest.export();
+  await Promise.all([guest.leave(), run(700)]);
+  const back = MatchSession.restore({ transport: line(invite, null).transport, game: race }, saved);
+  sessions.push(back);
+  void back.start();
+  await run(3_000);
+  expect([host, back].map((s) => s.getState().status)).toEqual(['playing', 'playing']);
+});
+
 test('a direct connection is preferred, and the relays take over when it breaks', async () => {
   const { a, playing, move } = pair(new InMemoryHub());
   await playing(false);

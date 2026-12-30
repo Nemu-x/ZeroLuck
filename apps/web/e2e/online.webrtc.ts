@@ -4,10 +4,23 @@ import { ORIGIN, visitor } from './origin';
 import { test } from './test';
 
 /** Both players sit on this machine, so success says nothing about two different networks. */
-test('a real game over WebRTC and public relays', async ({ browser }) => {
+for (const blocked of [false, true]) test(`a real game ${blocked ? 'through public relays' : 'over WebRTC'}`, async ({ browser }) => {
   test.setTimeout(240_000);
   const open = async () => {
     const context = await browser.newContext({ baseURL: ORIGIN, storageState: visitor({ board: 'flat' }) });
+    // Only TURN is allowed, and there is none: like a network that blocks direct connections.
+    if (blocked) {
+      await context.addInitScript(() => {
+        const Native = window.RTCPeerConnection;
+        // Playwright's WebKit on Windows has none to begin with.
+        if (!Native) return;
+        window.RTCPeerConnection = class extends Native {
+          constructor() {
+            super({ iceServers: [], iceTransportPolicy: 'relay' });
+          }
+        };
+      });
+    }
     return context.newPage();
   };
   const [host, guest] = [await open(), await open()];
@@ -28,6 +41,9 @@ test('a real game over WebRTC and public relays', async ({ browser }) => {
   await guest.goto(await host.getByRole('textbox').inputValue());
   await guest.getByRole('button', { name: 'Join the game' }).click();
   await timed('paired after', myTurn(host, 60_000));
+
+  for (const page of [host, guest]) await expect(page.getByText('Through public servers')).toHaveCount(blocked ? 1 : 0);
+  await host.screenshot({ path: `test-results/screens/online-${blocked ? 'relayed' : 'direct'}.png` });
 
   const { moves, outcome } = await selfPlay([4, 1]);
   const engine = await newEngine();
