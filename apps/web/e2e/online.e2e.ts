@@ -8,8 +8,6 @@ const confirm = (page: Page, name: string) =>
   page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
 
 test('a whole game by link, with reloads, history and statistics', async ({ browser }) => {
-  // WebKit takes a minute on a fast computer.
-  test.setTimeout(180_000);
   const { moves, outcome } = await selfPlay([4, 1]);
   const lab = new Lab(browser);
   const [host, guest] = [await lab.visitor(), await lab.visitor()];

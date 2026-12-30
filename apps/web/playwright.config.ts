@@ -8,7 +8,8 @@ const firefoxUserPrefs = { 'webgl.force-enabled': true };
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
-  timeout: 90_000,
+  // Whole games in WebKit take a minute on a fast computer, and the machines of the CI are slow.
+  timeout: process.env['CI'] ? 180_000 : 90_000,
   // The machines of the CI draw 3D boards without a graphics card.
   expect: { timeout: process.env['CI'] ? 20_000 : 5_000 },
   workers: 3,
