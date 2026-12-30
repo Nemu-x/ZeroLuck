@@ -1,7 +1,7 @@
 //! Hides the type of a game, so that front ends can choose one by its id.
 
-use crate::{Clock, Playable, Thought};
-use ai_core::{Level, Limits};
+use crate::{Analysis, Clock, Playable, Thought};
+use ai_core::{Level, Limits, PROVEN};
 use game_core::{Outcome, Player};
 use std::marker::PhantomData;
 
@@ -11,9 +11,20 @@ pub trait Entry: Sync {
     fn ruleset_version(&self) -> &'static str;
     /// In the order players see them.
     fn variants(&self) -> Vec<&'static str>;
+    fn analysis(&self) -> Analysis;
     fn start(&self, variant: &str) -> Option<Box<dyn Session>>;
     /// `None` if the bytes are not a state of this game.
     fn load(&self, bytes: &[u8]) -> Option<Box<dyn Session>>;
+}
+
+/// What an analysis says about a position.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Judgement {
+    /// `None` only if the game is over.
+    pub best: Option<u32>,
+    /// The share of the points the first player can expect among equals. Exactly 0
+    /// or 1 if and only if the result is proven.
+    pub share: f64,
 }
 
 /// One game in progress, with moves as codes.
@@ -29,6 +40,10 @@ pub trait Session {
     fn view(&self) -> Vec<u8>;
     fn play(&mut self, level: Level, clock: &Clock) -> Thought;
     fn think(&mut self, limits: Limits, stop: &mut dyn FnMut() -> bool) -> Thought;
+    /// Judges the position reached by `moves` from the present one, which stays as
+    /// it is. `None` if one of them is illegal. What was learned about one position
+    /// helps with the next, so a game is best judged from its end backwards.
+    fn judge(&mut self, moves: &[u32]) -> Option<Judgement>;
 }
 
 pub(crate) struct Of<G>(PhantomData<fn() -> G>);
@@ -55,6 +70,9 @@ impl<G: Playable> Entry for Of<G> {
     }
     fn variants(&self) -> Vec<&'static str> {
         G::VARIANTS.iter().map(|(name, _)| *name).collect()
+    }
+    fn analysis(&self) -> Analysis {
+        G::ANALYSIS
     }
     fn start(&self, variant: &str) -> Option<Box<dyn Session>> {
         let (_, config) = G::VARIANTS.iter().find(|(name, _)| *name == variant)?;
@@ -98,4 +116,32 @@ impl<G: Playable> Session for Running<G> {
     fn think(&mut self, limits: Limits, stop: &mut dyn FnMut() -> bool) -> Thought {
         self.game.think(limits, stop, &mut self.memory)
     }
+    fn judge(&mut self, moves: &[u32]) -> Option<Judgement> {
+        let mut game = self.game.clone();
+        for code in moves {
+            game.apply(G::decode_move(*code)?).ok()?;
+        }
+        let first = game.current_player() == Player::First;
+        let (best, share) = match game.outcome() {
+            Outcome::Win(p, _) => return Some(judged(None, f64::from(p == Player::First))),
+            Outcome::Draw(_) => return Some(judged(None, 0.5)),
+            Outcome::Ongoing => {
+                let t = game.think(G::ANALYSIS.limits, &mut || false, &mut self.memory);
+                (t.best, share(t.score, G::ANALYSIS.scale))
+            }
+        };
+        Some(judged(best, if first { share } else { 1.0 - share }))
+    }
+}
+
+fn judged(best: Option<u32>, share: f64) -> Judgement {
+    Judgement { best, share }
+}
+
+/// Certainty is reserved for proofs.
+fn share(score: i32, scale: f64) -> f64 {
+    if score.abs() > PROVEN {
+        return f64::from(score > 0);
+    }
+    (1.0 / (1.0 + (-f64::from(score) / scale).exp())).clamp(0.001, 0.999)
 }

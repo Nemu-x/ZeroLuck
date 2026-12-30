@@ -1,5 +1,5 @@
-import { expect, test, vi } from 'vitest';
-import { AiCancelled, AiClient, AiFailed, budgetOf, type Level, type WorkerLike } from '../src/index';
+import { describe, expect, test, vi } from 'vitest';
+import { AiCancelled, AiClient, AiFailed, analyse, budgetOf, type Level, type WorkerLike } from '../src/index';
 import type { ThinkRequest } from '../src/protocol';
 
 class FakeWorker implements WorkerLike {
@@ -29,6 +29,51 @@ function setup() {
   const worker = (i: number) => workers[i] as FakeWorker;
   return { client, workers, worker, think: () => client.think('morris', new Uint8Array(), 1) };
 }
+
+describe('an analysis', () => {
+  const begin = () => {
+    const worker = new FakeWorker();
+    const stop = new AbortController();
+    const onStep = vi.fn();
+    const game = { game: 'morris', variant: 'standard', moves: [4, 5] };
+    const done = analyse(game, { signal: stop.signal, onStep, spawn: () => worker });
+    return { worker, stop, onStep, done };
+  };
+
+  test('comes from the last position to the first and ends its worker', async () => {
+    const { worker, onStep, done } = begin();
+    worker.answer({ ply: 2, best: null, share: 1 });
+    worker.answer({ ply: 1, best: 5, share: 0.99996 });
+    expect(worker.terminate).not.toHaveBeenCalled();
+    worker.answer({ ply: 0, best: 4, share: 0.5 });
+    expect(await done).toEqual({ shares: [500, 999, 1000], best: [4, 5, null] });
+    expect(onStep.mock.calls).toEqual([[1, 3], [2, 3], [3, 3]]);
+    expect(worker.terminate).toHaveBeenCalledOnce();
+  });
+
+  test('can be cancelled', async () => {
+    const { worker, stop, done } = begin();
+    worker.answer({ ply: 2, best: null, share: 1 });
+    stop.abort();
+    await expect(done).rejects.toBeInstanceOf(AiCancelled);
+    expect(worker.terminate).toHaveBeenCalledOnce();
+  });
+
+  test('fails when the worker crashes, reports an error or falls silent', async () => {
+    vi.useFakeTimers();
+    for (const trouble of [
+      (w: FakeWorker) => w.crash(),
+      (w: FakeWorker) => w.answer({ error: 'illegal move' }),
+      () => vi.advanceTimersByTime(30_000),
+    ]) {
+      const { worker, done } = begin();
+      trouble(worker);
+      await expect(done).rejects.toBeInstanceOf(AiFailed);
+      expect(worker.terminate).toHaveBeenCalledOnce();
+    }
+    vi.useRealTimers();
+  });
+});
 
 test('keeps one worker for consecutive searches', async () => {
   const { workers, worker, think } = setup();

@@ -20,6 +20,9 @@ Nothing has been released yet. The website is built from `main`.
 - Watching the computer play against itself.
 - The site works without internet and can be installed. New versions wait until no game is running.
 - A content security policy, the licences of the software used and the version, both in the settings, and a picture for link previews.
+- Analysis of finished games, with turning points and the engine's preferred moves.
+- Taking back moves against the computer and on one device. Such games against the computer do not count in the statistics.
+- A battery saver.
 - English and Russian, with light, dark and true-black themes.
 
 [Unreleased]: https://github.com/Nemu-x/ZeroLuck/commits/main

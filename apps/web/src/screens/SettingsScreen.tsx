@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useI18n } from '../app/i18n';
 import { href } from '../app/router';
 import { engineReady, rooms, store } from '../app/services';
+import { canTellBattery } from '../app/battery';
 import { BOARDS, boardOf, THEMES, updateSettings, useSettings } from '../app/settings';
 import { cardOf, loadGame } from '../games';
 import { rebuild } from '../play/timeline';
@@ -63,6 +64,20 @@ export function SettingsScreen() {
         onChange={(board) => updateSettings({ board })}
         choices={BOARDS.map((value) => ({ value, label: t(`settings.board.${value}`) }))}
       />
+      <div className="field">
+        <Choices
+          legend={t('settings.saver')}
+          value={settings.saver === null ? (canTellBattery ? 'auto' : 'off') : settings.saver ? 'on' : 'off'}
+          onChange={(value) => updateSettings({ saver: value === 'auto' ? null : value === 'on' })}
+          choices={(canTellBattery ? (['auto', 'on', 'off'] as const) : (['on', 'off'] as const)).map((value) => ({
+            value,
+            label: t(`settings.saver.${value}`),
+          }))}
+        />
+        <p className="fine">
+          {t('settings.saver.text')} {canTellBattery && t('settings.saver.auto.text')}
+        </p>
+      </div>
       <section aria-labelledby="settings-game">
         <h2 id="settings-game">{t('settings.game')}</h2>
         <Switch

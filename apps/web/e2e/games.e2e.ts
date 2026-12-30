@@ -161,7 +161,7 @@ for (const [game, depth, titles] of [
     for (const code of moves.slice(half)) await press(page, code, game);
     const title = outcome.startsWith('draw') ? 'Draw' : titles[outcome.startsWith('win:0') ? 0 : 1];
     await expect(heading(page, title)).toBeVisible();
-    expect(await savedMoves(page)).toEqual(moves);
+    await expect.poll(() => savedMoves(page)).toEqual(moves);
 
     await page.getByRole('button', { name: 'To the start' }).click();
     await expect(page.getByText('Start position')).toBeVisible();

@@ -17,11 +17,11 @@ interface Job {
   reject: (error: Error) => void;
 }
 
-const startWorker = (): WorkerLike =>
+export const startWorker = (): WorkerLike =>
   new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 
 /** Far beyond the longest thinking time: a worker silent for this long hangs. */
-const HUNG_MS = 20_000;
+export const HUNG_MS = 20_000;
 
 /**
  * Runs one search at a time. A search blocks its worker, so cancelling means

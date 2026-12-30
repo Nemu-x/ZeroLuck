@@ -273,6 +273,34 @@ html:has(.update) { scroll-padding-bottom: 140px; }
 .replay input::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; border: 4px solid var(--bg); background: var(--accent); }
 .replay input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; border: 4px solid var(--bg); background: var(--accent); }
 
+.analysis { display: grid; gap: 10px; margin-top: 12px; min-width: 0; }
+.analysis h3 { margin: 6px 0 0; font-size: 1rem; font-weight: 650; }
+.analysis-run { display: flex; align-items: end; gap: 12px; }
+.analysis-run label { flex: 1; display: grid; gap: 6px; }
+.analysis progress { appearance: none; width: 100%; height: 10px; border: 0; border-radius: 5px; background: var(--raised); overflow: hidden; accent-color: var(--accent); }
+.analysis progress::-webkit-progress-bar { background: var(--raised); }
+.analysis progress::-webkit-progress-value { background: var(--accent); }
+.analysis progress::-moz-progress-bar { background: var(--accent); }
+.prompt .analysis-now { display: grid; min-height: 3em; color: var(--text); }
+.analysis-now span { color: var(--muted); }
+.chart-frame { display: grid; gap: 3px; }
+.chart { position: relative; height: 96px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; touch-action: pan-y; }
+.chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chart polygon { fill: var(--accent); opacity: 0.2; }
+.chart polyline { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.chart line { stroke: var(--control); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.chart i { position: absolute; pointer-events: none; }
+.chart-cursor { inset-block: 0; width: 1px; background: var(--text); opacity: 0.6; }
+.chart-point { width: 10px; height: 10px; margin: -5px; rotate: 45deg; background: var(--danger); border: 2px solid var(--surface); }
+.chart-now { width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--text); border: 2px solid var(--surface); }
+.turning-points { display: grid; gap: 4px; }
+.turning-points button { display: grid; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: none; text-align: left; overflow-wrap: anywhere; }
+.turning-points button:hover { background: var(--raised); }
+.turning-points span { color: var(--muted); font-size: 0.9rem; }
+.turning-points [aria-current] { box-shadow: inset 3px 0 var(--accent); background: var(--raised); }
+.analysis summary { min-height: 32px; cursor: pointer; }
+.analysis details li { padding: 2px 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+
 .lesson { grid-template-areas: 'bar' 'top' 'stage' 'bottom' 'prompt' 'actions'; }
 .lesson .prompt { min-height: 188px; }
 .lesson .icon-button:only-child { margin-left: -11px; }
@@ -419,7 +447,7 @@ html:has(.update) { scroll-padding-bottom: 140px; }
   .header .brand span { display: none; }
   .segments:has(> :nth-child(3):last-child) .segment { font-size: 0.9rem; }
   .pips { gap: 1px; }
-  .actions .icon-button { min-width: 40px; padding: 0 9px; }
+  .actions .icon-button { min-width: 36px; padding: 0 7px; }
   .watch .button { padding: 0 8px; }
   .numbers .button { padding: 0 8px; font-size: 0.95rem; }
   .clock { font-size: 1.1rem; padding: 3px 7px; }
@@ -466,7 +494,10 @@ html:has(.update) { scroll-padding-bottom: 140px; }
   .history { display: block; grid-area: history; position: relative; overflow: auto; padding: 12px 10px; border-block: 1px solid var(--line); }
   .seat-bottom { margin-top: 10px; }
   .actions { justify-content: flex-start; padding-top: 8px; }
-  .actions .icon-button { font-size: 0.9rem; gap: 6px; }
+  .actions .icon-button { min-width: 42px; padding: 0 9px; font-size: 0.9rem; gap: 6px; }
+  /* The analysis scrolls, and the moves keep some room. */
+  .table:has(.analysis-now) { grid-template-rows: auto auto minmax(0, 3fr) minmax(90px, 1fr) auto auto; }
+  .table:has(.analysis-now) .prompt { overflow-y: auto; }
   .wide-only { display: inline; }
   .narrow-only { display: none; }
   .lesson { grid-template: 'stage bar' auto 'stage prompt' auto 'stage actions' 1fr / minmax(0, 1fr) 368px; }

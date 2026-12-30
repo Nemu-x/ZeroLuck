@@ -153,3 +153,18 @@ test('a running online match with clocks goes on with the time that was left', a
     for (const side of [0, 1] as const) expect(table.clock?.left[side]).toBeLessThanOrEqual(before?.left[side] ?? 0);
   }
 });
+
+/** Written by the first version with analyses and moves taken back. Never regenerate it. */
+test('games saved with an analysis or a move taken back open unchanged', async () => {
+  const text = await readFile(new URL('../../fixtures/v0.1-analysis.json', import.meta.url), 'utf8');
+  const { games } = (JSON.parse(text) as { export: { games: GameRecord[] } }).export;
+  expect(games.map((game) => game.v)).toEqual([1, 3, 2]);
+  for (const row of games) {
+    expect(parseRecord(row)).toEqual(row);
+    expect(rebuild(await loadGame(row.game), row), row.id).not.toBeNull();
+  }
+  // Two games against the computer, of which one does not count.
+  const { levels, shared } = computeStats(games);
+  expect(sum(levels.flat())).toEqual({ won: 0, lost: 1, drawn: 0 });
+  expect(shared).toBe(1);
+});

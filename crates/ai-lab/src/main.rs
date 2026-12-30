@@ -1,6 +1,7 @@
 //! Tournaments and benchmarks for the ZeroLuck AI.
 
 mod arena;
+mod calibrate;
 mod engine;
 mod ladder;
 mod report;
@@ -19,8 +20,9 @@ Usage: ai-lab match FIRST SECOND [options]   paired games between two engines
        ai-lab dump ENGINE [options]          self-play positions as CSV, to fit weights
        ai-lab GAME match FIRST SECOND [options]   any game, each side counted
        ai-lab GAME levels [options]               every level against the next one
+       ai-lab GAME calibrate [LEVEL] [options]    fit the scale of the analysis
 
-The last two are for the games on the website. They count the sides separately,
+The last three are for the games on the website. They count the sides separately,
 take --pairs, --plies, --skip, --threads and --variant, and run without a clock
 unless --time-scale is given. The others are for the Morris games, see --game.
 
@@ -243,6 +245,19 @@ fn ladder(game: &'static dyn catalog::Entry, args: &Args) -> Result<bool, String
         Some(_) => return Err("only --time-scale applies here".into()),
     };
     let names = args.names.iter().map(String::as_str).collect::<Vec<_>>();
+    let mut variants = game.variants();
+    if let Some(only) = &args.variant {
+        variants.retain(|v| v == only);
+        if variants.is_empty() {
+            return Err(format!("no variant {only}"));
+        }
+    }
+    if let ["calibrate", level @ ..] = names.as_slice() {
+        let level = level.first().unwrap_or(&"advanced");
+        let player = ladder::Contestant::parse(level)?;
+        println!("{}", calibrate::run(game, &variants, player, args));
+        return Ok(true);
+    }
     let matches: Vec<[&str; 2]> = match names.as_slice() {
         ["levels"] => Level::ALL
             .windows(2)
@@ -251,13 +266,6 @@ fn ladder(game: &'static dyn catalog::Entry, args: &Args) -> Result<bool, String
         ["match", a, b] => vec![[a, b]],
         _ => return Err(format!("{USAGE}\n\n{}", ladder::HELP)),
     };
-    let mut variants = game.variants();
-    if let Some(only) = &args.variant {
-        variants.retain(|v| v == only);
-        if variants.is_empty() {
-            return Err(format!("no variant {only}"));
-        }
-    }
     println!("{}", ladder::heading());
     for names in matches {
         let players = [

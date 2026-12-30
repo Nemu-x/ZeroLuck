@@ -20,7 +20,8 @@ Add the crate to the workspace dependencies in the root `Cargo.toml`.
    - `VARIANTS`: names and settings, in the order players see them.
    - `view`: the bytes a board needs to draw the position.
    - `play`: how each of the five levels plays. `alpha_beta::play` runs the shared search with a `Profile` per level. A game with a search of its own calls that instead, as `gomoku.rs` does, and keeps its table in `Memory`.
-   - `think`: a search with fixed limits, used by tests and the tutorial.
+   - `think`: a search with fixed limits, used by tests, the tutorial and the [analysis](analysis.md). Only a proven result may have a score beyond `ai_core::PROVEN`, because the app then speaks of a forced win.
+   - `ANALYSIS`: optional. Node limit and scale for the analysis of finished games. Choose a limit that takes a phone about a second, then run `cargo run --release -p ai-lab -- <id> calibrate --pairs 300 --plies 6` and multiply `scale` by the printed factor. If the search counts something other than positions, bring your own text `analysis.limits`.
 2. Add the module and one line in `GAMES` in `crates/catalog/src/lib.rs`, and the dependency in `crates/catalog/Cargo.toml`.
 
 The WebAssembly module and `ai-lab` now know the game. `pnpm wasm` rebuilds the module.
