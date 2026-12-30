@@ -4,6 +4,15 @@ Notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/
 
 ## [Unreleased]
 
+### Fixed
+
+- On the 3D boards a piece in the hand can be put back by pressing it again, and another one can be taken instead. Only the flat boards allowed this.
+
+### Added
+
+- Escape, or a press beside the points of the board, puts the piece in the hand back.
+- A labelled way out of every game, lesson and online match. It used to be the logo alone.
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

@@ -76,6 +76,47 @@ for (const [name, viewport, still] of [
       expect(errors).toEqual([]);
     });
 
+    test('a piece in the hand goes back to its place on the 3D board', async ({ page, browserName }) => {
+      await needs3D(page, browserName);
+      await start(page, [/One device/]);
+      const { box } = await scene(page);
+      const placing = 'd3 d2 d1 a4 a1 g1 g4 d6 d7 f4 e4 c4 c3 b4 d3 d3 e3 c5 f2';
+      for (const name of placing.split(' ')) await point(page, name).press('Enter');
+      // The flat board lies on top while the keyboard is in use.
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      const landing = page.getByRole('heading', { name: 'Choose where to go' });
+      const picked = page.locator('.stage-keys .point[aria-pressed="true"]');
+      // d7 is the first piece on the way down the middle line.
+      const x = box.x + box.width / 2;
+      let y = box.y + box.height * 0.1;
+      for (; y < box.y + box.height * 0.5 && !(await landing.isVisible()); y += box.height * 0.02) {
+        await page.mouse.click(x, y);
+        await page.waitForTimeout(150);
+      }
+      y -= box.height * 0.02;
+      await expect(picked).toHaveAccessibleName(/^d7,/);
+
+      await page.mouse.click(x, y);
+      await expect(landing).toBeHidden();
+      await expect(picked).toHaveCount(0);
+
+      await point(page, 'c5').press('Enter');
+      await expect(picked).toHaveAccessibleName(/^c5,/);
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      await page.mouse.click(x, y);
+      await expect(picked).toHaveAccessibleName(/^d7,/);
+
+      await page.keyboard.press('Escape');
+      await expect(landing).toBeHidden();
+
+      await page.mouse.click(x, y);
+      await expect(landing).toBeVisible();
+      await page.screenshot({ path: `test-results/screens/3d-${name}-picked.png` });
+      await page.mouse.click(box.x + 6, box.y + 6);
+      await expect(landing).toBeHidden();
+      expect(await savedMoves(page)).toHaveLength(19);
+    });
+
     for (const game of ['bagh-chal', 'gomoku', 'twelve-mens-morris', 'hex', 'fanorona', 'hnefatafl', 'raumschach'] as const) {
       test(`the 3D board of ${game} takes a press`, async ({ page, browserName }) => {
         await needs3D(page, browserName);

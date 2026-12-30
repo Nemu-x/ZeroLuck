@@ -94,7 +94,7 @@ export interface Board3DProps<P extends AnyStageProps> {
   readonly spec: BoardSpec<P>;
   readonly board: P;
   readonly quality: Quality;
-  readonly onPoint: (point: number) => void;
+  readonly onPoint: (point: number | null) => void;
 }
 
 /** Canvas, pointer handling and life cycle of a board. Fills its parent, which must have a size. */
@@ -145,8 +145,7 @@ export function Board3D<P extends AnyStageProps>({
       return;
     }
     if (event.button !== 0) return;
-    const found = spec.preview ? pointAt(event) : null;
-    const point = found !== null && board.targets.has(found) ? found : null;
+    const point = spec.preview ? pointAt(event) : null;
     press.current = {
       id: event.pointerId,
       x: event.clientX,
@@ -154,7 +153,7 @@ export function Board3D<P extends AnyStageProps>({
       turning: false,
       point,
     };
-    if (point === null) return;
+    if (point === null || board.targets.size === 0) return;
     stageRef.current?.preview(point);
     if (event.pointerType === 'mouse') return;
     const box = event.currentTarget.getBoundingClientRect();
@@ -168,7 +167,9 @@ export function Board3D<P extends AnyStageProps>({
       const point = event.pointerType === 'mouse' ? pointAt(event) : null;
       // Without hints the cursor must not give away which points are playable.
       const active =
-        point !== null && board.targets.size > 0 && (!board.showHints || board.targets.has(point));
+        point !== null &&
+        board.targets.size > 0 &&
+        (!board.showHints || board.targets.has(point) || point === board.selected);
       setCursor(active ? 'pointer' : 'default');
       if (spec.preview) stageRef.current?.preview(active ? point : null);
       return;
@@ -195,8 +196,7 @@ export function Board3D<P extends AnyStageProps>({
     if (from?.id !== event.pointerId) return;
     drop();
     if (from.turning) return;
-    const point = spec.preview ? from.point : pointAt(event);
-    if (point !== null && board.targets.has(point)) onPoint(point);
+    onPoint(spec.preview ? from.point : pointAt(event));
   };
 
   return (

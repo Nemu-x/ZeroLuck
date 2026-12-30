@@ -11,6 +11,7 @@ export const en = {
 
   'nav.home': 'ZeroLuck, home',
   'nav.back': 'Back',
+  'nav.toHome': 'Home',
   'nav.main': 'Main',
   'nav.games': 'My games',
   'nav.settings': 'Settings',

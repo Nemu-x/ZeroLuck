@@ -64,7 +64,7 @@ test('leaving a thinking computer and coming back', async ({ page }) => {
   await start(page, [/^Computer$/, /Master/, /Graphite/]);
   await expect(page.getByRole('heading', { name: 'Computer is thinking' })).toBeVisible();
   await expect.poll(() => page.workers().length).toBe(1);
-  await page.getByRole('link', { name: 'ZeroLuck, home' }).click();
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
   await expect.poll(() => page.workers().length).toBe(0);
   await page.getByRole('link', { name: /Continue/ }).click();
   await expect(page.getByRole('heading', { name: 'Place a piece' })).toBeVisible({ timeout: 15_000 });

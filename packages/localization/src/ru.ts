@@ -13,6 +13,7 @@ export const ru: Catalogue = {
 
   'nav.home': 'ZeroLuck, на главную',
   'nav.back': 'Назад',
+  'nav.toHome': 'На главную',
   'nav.main': 'Главное меню',
   'nav.games': 'Мои партии',
   'nav.settings': 'Настройки',

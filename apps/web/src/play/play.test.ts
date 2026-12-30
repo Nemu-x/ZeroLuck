@@ -5,7 +5,7 @@ import morris from '../games/morris';
 import { record, startEngine } from '../test/engine';
 import { GameController, type GameDeps, type Thinker } from './controller';
 import type { Game } from './definition';
-import { buttonsOf, EMPTY_HAND, freshHand, selectedOf, tap, targetsOf } from './hand';
+import { buttonsOf, EMPTY_HAND, freshHand, putBack, selectedOf, tap, targetsOf } from './hand';
 import { lastTurn, type Ply, type Position, rebuild, turnsOf } from './timeline';
 
 beforeAll(startEngine);
@@ -49,6 +49,17 @@ describe('hand', () => {
     expect(buttonsOf(game, here)).toMatchObject([{ code: 2, label: 'turn.end' }]);
     expect(freshHand(game, position(['4 5', '3 6'], true)).picked).toEqual([]);
     expect(freshHand(game, position(['4 5']))).toEqual(EMPTY_HAND);
+  });
+
+  test('everything in the hand can be put back at once', () => {
+    const here = position(['1 2 3', '1 2 0']);
+    expect(putBack(game, here, holding(1, 2))).toEqual(EMPTY_HAND);
+    expect(putBack(game, here, { ...EMPTY_HAND, aimed: { point: 1, code: 0 } })).toEqual(EMPTY_HAND);
+    expect(putBack(game, here, { ...EMPTY_HAND, notice: 'far' })).toEqual(EMPTY_HAND);
+    expect(putBack(game, here, EMPTY_HAND)).toBe(EMPTY_HAND);
+    // The piece that has to go on stays.
+    const going = position(['4 5 6', '4 5 7', ''], true);
+    expect(putBack(game, going, holding(4, 5)).picked).toEqual([4]);
   });
 
   test('a list of points is one press on any of them', () => {
@@ -138,6 +149,19 @@ describe('controller', () => {
     await settle();
     expect(game.getState()).toMatchObject({ thinking: false, canAct: true });
     expect(save.mock.lastCall?.[0].moves).toEqual([0, 5]);
+  });
+
+  test('a piece in the hand goes back without a move', () => {
+    const moves = [0, 8, 1, 9, 2, (2 << 10) | 8];
+    const { game, save } = open({ moves }, manual().thinker);
+    game.press(23, true);
+    expect(game.getState().hand.aimed).not.toBeNull();
+    game.drop();
+    expect(game.getState().hand).toEqual(EMPTY_HAND);
+    const before = game.getState();
+    game.drop();
+    expect(game.getState()).toBe(before);
+    expect(save).not.toHaveBeenCalled();
   });
 
   test('an answer that arrives after the game changed is dropped', async () => {

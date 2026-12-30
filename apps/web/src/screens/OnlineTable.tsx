@@ -14,7 +14,7 @@ import { AnalysisPanel, sayPosition } from '../ui/Analysis';
 import { BoardStage } from '../ui/BoardStage';
 import { ClockVoice } from '../ui/clock';
 import { Confirm, IconButton, type Question } from '../ui/controls';
-import { Mark } from '../ui/icons';
+import { TableBar } from '../ui/TableBar';
 import {
   History,
   HistoryButton,
@@ -120,17 +120,7 @@ export function OnlineTable({
 
   return (
     <div className={result ? 'table online finished' : 'table online'}>
-      <header className="table-bar">
-        <a className="brand" href={href.home} aria-label={t('nav.home')} title={t('nav.home')}>
-          <Mark />
-        </a>
-        <h1>{name}</h1>
-        <p>
-          <a className="text-link" href={href.home}>
-            {t('room.leave')}
-          </a>
-        </p>
-      </header>
+      <TableBar title={name} exit={t('room.leave')} />
       <main id="content" tabIndex={-1} className="table-stage" aria-label={name}>
         <BoardStage
           view={position.view}
@@ -145,6 +135,7 @@ export function OnlineTable({
           flipped={bottom === 1}
           reducedMotion={reducedMotion}
           onPress={online.press}
+          onDrop={online.drop}
         />
       </main>
       <div className="seat-top">

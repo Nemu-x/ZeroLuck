@@ -3,11 +3,11 @@ import { useGame } from '../app/game';
 import { href } from '../app/router';
 import { useReducedMotion } from '../app/settings';
 import { playSound } from '../app/sound';
-import { buttonsOf, choicesOf, freshHand, type Hand, selectedOf, tap, targetsOf } from '../play/hand';
+import { buttonsOf, choicesOf, freshHand, type Hand, putBack, selectedOf, tap, targetsOf } from '../play/hand';
 import { answer, type AnyLesson, openLesson } from '../play/lesson';
 import { BoardStage } from '../ui/BoardStage';
 import { IconButton } from '../ui/controls';
-import { Mark } from '../ui/icons';
+import { TableBar } from '../ui/TableBar';
 import { Message, Page } from '../ui/Page';
 import { ChoiceButtons } from '../ui/table';
 
@@ -98,13 +98,11 @@ function LessonTable({ lesson, number }: { lesson: AnyLesson; number: number }) 
 
   return (
     <div className="table lesson">
-      <header className="table-bar">
-        <a className="brand" href={href.home} aria-label={t('nav.home')} title={t('nav.home')}>
-          <Mark />
-        </a>
-        <h1>{t('learn.title')}</h1>
-        <p>{t('learn.step', { step: number, total: lessons.length })}</p>
-      </header>
+      <TableBar
+        title={t('learn.title')}
+        text={t('learn.step', { step: number, total: lessons.length })}
+        exit={t('nav.toHome')}
+      />
       <main id="content" tabIndex={-1} className="table-stage" aria-label={t('learn.title')}>
         <BoardStage
           flat
@@ -119,6 +117,7 @@ function LessonTable({ lesson, number }: { lesson: AnyLesson; number: number }) 
           flipped={false}
           reducedMotion={reducedMotion}
           onPress={press}
+          onDrop={() => canAct && setProgress({ ...progress, hand: putBack(game, current, hand) })}
         />
       </main>
       <section className="prompt" aria-labelledby="lesson-title">
