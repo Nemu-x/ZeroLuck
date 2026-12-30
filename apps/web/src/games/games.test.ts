@@ -241,5 +241,13 @@ test('lessons can be done only the way they teach', () => {
   expect(solutions('hex', 'build')).toEqual(['b4']);
   expect(solutions('hex', 'double')).toEqual(['c3']);
   expect(solutions('hex', 'swap')).toEqual(['swap']);
+  expect(solutions('twelve-mens-morris', 'mill')).toEqual(['c5']);
+  expect(solutions('twelve-mens-morris', 'several')).toEqual(['a7']);
+  expect(solutions('twelve-mens-morris', 'capture')).toEqual(['xd6']);
+  expect(solutions('twelve-mens-morris', 'moving')).toEqual(['b6-a7']);
+  expect(solutions('twelve-mens-morris', 'double')).toEqual(['a7-b6']);
+  expect(solutions('twelve-mens-morris', 'flying')).toEqual(['d2-e5']);
+  expect(solutions('twelve-mens-morris', 'full')).toEqual(['g1']);
+  expect(solutions('twelve-mens-morris', 'winning')).toEqual(['c4-c3']);
 });
 

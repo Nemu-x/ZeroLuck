@@ -70,11 +70,21 @@ export function IsoMen({ id, r, men }: { id: string; r: number; men: readonly { 
     });
 }
 
-/** The slab with its shadow. `id` keeps the gradients of several pictures on a page apart. */
-export function IsoBoard({ id, shape = SQUARE, children }: { id: string; shape?: Shape; children: ReactNode }) {
+/** The slab with its shadow. `id` keeps the gradients of several pictures on a page apart, `stone` is a class that colours the slab. */
+export function IsoBoard({
+  id,
+  stone = '',
+  shape = SQUARE,
+  children,
+}: {
+  id: string;
+  stone?: string;
+  shape?: Shape;
+  children: ReactNode;
+}) {
   const edges = Array.from({ length: 11 }, (_, i) => plate(shape, 29, i * 2 - 22));
   return (
-    <svg className="hero-board" viewBox="-272 -176 544 366" aria-hidden="true">
+    <svg className={`hero-board ${stone}`.trim()} viewBox="-272 -176 544 366" aria-hidden="true">
       <defs>
         <linearGradient id={`${id}-slab`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" className="slab-light" />

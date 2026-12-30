@@ -1,9 +1,10 @@
 use crate::{Clock, Playable, Thought, alpha_beta};
 use ai_core::{Level, Limits, Table};
 use game_core::Player;
-use morris::{Config, Morris};
+use morris::{Config, MorrisGame, Variant};
 
-impl Playable for Morris {
+/// Nine and Twelve Men's Morris play by the same levels and look alike to a board.
+impl<V: Variant> Playable for MorrisGame<V> {
     const VARIANTS: &'static [(&'static str, Config)] = &[
         ("standard", Config { flying: true }),
         ("no-flying", Config { flying: false }),

@@ -21,6 +21,7 @@ const PRESSES = {
     const path = move.type === 'slide' ? [move.from, move.to] : [move.type === 'capture' ? move.at : move.to];
     return path.map((p) => MORRIS[p] as string);
   },
+  'twelve-mens-morris': (code: number): string[] => PRESSES.morris(code),
   'bagh-chal'(code: number) {
     const move = decodeBaghChalMove(code);
     return (move.type === 'place' ? [move.to] : [move.from, move.to]).map((p) => BAGH_CHAL[p] as string);
@@ -33,6 +34,7 @@ const PRESSES = {
   hex: (code: number) => (code === HEX_SWAP ? [] : [`${String.fromCharCode(97 + (code & 15))}${(code >> 4) + 1}`]),
 } as const;
 export type GameId = keyof typeof PRESSES;
+export const GAME_IDS = Object.keys(PRESSES) as readonly GameId[];
 
 /** The buttons of moves that need no press on the board. */
 const BUTTONS: Readonly<Record<string, RegExp>> = {

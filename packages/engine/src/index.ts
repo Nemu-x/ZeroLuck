@@ -6,6 +6,7 @@ export {
   gameVariants,
   rulesetVersion,
 } from '../pkg/wasm_engine.js';
+export * from './load';
 export * from './board';
 // Each game in a file of its own, so that a page loads only the one it shows.
 export * from './bagh-chal';

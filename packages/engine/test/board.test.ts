@@ -9,6 +9,7 @@ import {
   Engine,
   initEngine,
   mirrorHexCell,
+  MORRIS_DIAGONALS,
   MORRIS_MILLS,
   parseBaghChalView,
   parseFanoronaView,
@@ -22,8 +23,11 @@ beforeAll(async () => {
   await initEngine({ module_or_path: wasm });
 });
 
-test('decoded moves and mills agree with the engine', () => {
-  const game = new Engine('morris', 'standard');
+test.each([
+  ['morris', MORRIS_MILLS],
+  ['twelve-mens-morris', [...MORRIS_MILLS, ...MORRIS_DIAGONALS]],
+] as const)('decoded moves and mills agree with the engine: %s', (id, lines) => {
+  const game = new Engine(id, 'standard');
   let mills = 0;
   while (game.outcome === 'ongoing') {
     const mover = game.player + 1;
@@ -38,7 +42,7 @@ test('decoded moves and mills agree with the engine', () => {
     }
     expect(view.points[move.to]).toBe(mover);
     if (move.type === 'slide') expect(view.points[move.from]).toBe(0);
-    const closed = MORRIS_MILLS.some(
+    const closed = lines.some(
       (m) => m.includes(move.to) && m.every((p) => view.points[p] === mover),
     );
     expect(view.capturing).toBe(closed);

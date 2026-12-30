@@ -254,7 +254,8 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 .lesson .icon-button:only-child { margin-left: -11px; }
 .lessons { grid-area: actions; }
 .lessons ol { display: flex; justify-content: space-between; }
-.lessons a { display: grid; place-content: center; min-width: 38px; min-height: 44px; border-radius: 10px; text-decoration: none; color: var(--muted); }
+.lessons li { flex: 0 1 38px; min-width: 0; }
+.lessons a { display: grid; place-content: center; min-height: 44px; border-radius: 10px; text-decoration: none; color: var(--muted); }
 .lessons a:hover { background: var(--raised); }
 .lessons a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lessons [aria-current] { color: var(--accent); box-shadow: inset 0 -3px var(--accent); border-radius: 0; }
@@ -263,6 +264,9 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 .board { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .board.fine { touch-action: pinch-zoom; }
 .diagram { height: auto; }
+/* Twelve Men's Morris lies on green stone, as its 3D board does. */
+.green-stone { --slab-light: #3f6450; --slab-dark: #1f3a2d; --slab-edge: #11211a; }
+[data-theme='oled'] .green-stone { --slab-light: #29443a; --slab-dark: #12241c; --slab-edge: #08110d; }
 .slab-light { stop-color: var(--slab-light); }
 .slab-dark { stop-color: var(--slab-dark); }
 .slab-edge { fill: var(--slab-edge); }

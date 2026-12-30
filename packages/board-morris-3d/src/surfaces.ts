@@ -18,23 +18,13 @@ export const SLATE: SurfaceSource = /* glsl */ `
     return vec4(col, cloud * 0.35 + 0.05 * grain + 0.1 * fbm(uv * 60.0));
   }`;
 
-export const WALNUT: SurfaceSource = /* glsl */ `
-  vec4 surface(vec2 uv, out float rough) {
-    vec2 p = vec2(uv.x * 8.0, uv.y);
-    float bend = fbm(vec2(p.x * 0.5, p.y * 1.5)) - 0.5;
-    float rings = fbm(vec2(p.x * 0.35 + 5.0, (p.y + bend * 0.45) * 13.0));
-    float pores = noise(vec2(p.x * 9.0, (p.y + bend * 0.3) * 150.0));
-    float dark = smoothstep(0.35, 0.72, rings);
-    vec3 col = mix(vec3(0.060, 0.030, 0.017), vec3(0.016, 0.009, 0.007), dark);
-    col *= 0.72 + 0.4 * pores;
-    rough = 0.40 + 0.15 * dark - 0.1 * pores;
-    return vec4(col, 0.25 * rings + 0.12 * pores);
-  }`;
-
-/** Not a surface but a light: the whole net of lines, lit steadily and by a wave from the centre. */
-export const NET = /* glsl */ `
+/**
+ * Not a surface but a light: the whole net of lines, lit steadily and by a wave from the
+ * centre. `more` can bring further lines into the distance `d`.
+ */
+export const net = (more = '') => /* glsl */ `
   vec2 m = abs(vP); float sq = max(m.x, m.y); float d = 9.0;
   for (int i = 1; i <= 3; i++) d = min(d, abs(sq - float(i)));
-  if (sq > 1.0 && sq < 3.0) d = min(d, min(m.x, m.y));
+  if (sq > 1.0 && sq < 3.0) d = min(d, min(m.x, m.y));${more}
   float across = band(d, 0.024) + 0.36 * soft(d, 0.1) + 0.1 * soft(d, 0.3);
   a = across * (uSteady + 1.5 * soft(sq - uGrow, 0.4)) * (1.0 - smoothstep(3.0, 3.4, sq));`;

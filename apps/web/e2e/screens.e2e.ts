@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
-import { type GameId, noOverflow, press, selfPlay, start } from './helpers';
+import { GAME_IDS, type GameId, noOverflow, press, selfPlay, start } from './helpers';
 import { ORIGIN, visitor } from './origin';
 
 const SIZES = {
@@ -13,6 +13,8 @@ const SIZES = {
 const SCENES: Record<GameId, readonly [number, readonly [number, number], (moves: readonly number[]) => number]> = {
   // The capture that a mill has earned is still due.
   morris: [3, [4, 1], (moves) => moves.findIndex((code) => code >> 10 === 2)],
+  // A full board needs more care than these two take, so the lesson shows it.
+  'twelve-mens-morris': [8, [4, 1], (moves) => moves.findIndex((code) => code >> 10 === 2)],
   // Some goat has been caught.
   'bagh-chal': [4, [3, 4], (moves) => moves.findIndex((code) => code >> 10 === 2) + 4],
   gomoku: [5, [4, 1], (moves) => moves.length - 1],
@@ -22,7 +24,7 @@ const SCENES: Record<GameId, readonly [number, readonly [number, number], (moves
   hex: [3, [2, 1], () => 1],
 };
 
-const GAMES = ['morris', 'bagh-chal', 'gomoku', 'hex', 'fanorona'] as const;
+const GAMES = GAME_IDS;
 type Shoot = (name: string, fullPage?: boolean) => Promise<void>;
 
 /** A page of the given kind and a camera that also checks that nothing overflows. */
@@ -70,7 +72,7 @@ async function gameScreens(page: Page, shoot: Shoot, game: GameId) {
 
 async function commonScreens(page: Page, shoot: Shoot, wide: boolean) {
   await page.goto('/');
-  await expect(page.locator('.hero-board')).toHaveCount(GAMES.length);
+  await expect(page.locator('.hero-board')).toHaveCount(GAME_IDS.length);
   await page.waitForTimeout(500);
   await shoot('home', true);
   for (const game of GAMES) await playThrough(page, game);

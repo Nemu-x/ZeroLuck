@@ -1,7 +1,7 @@
-import { Engine, initEngine } from '@zeroluck/engine';
+import { Engine, loadEngine } from '@zeroluck/engine';
 import type { ThinkRequest, ThinkResponse } from './protocol';
 
-const ready = initEngine();
+const ready = loadEngine();
 const reply = (message: ThinkResponse) => self.postMessage(message);
 
 self.onmessage = async ({ data }: MessageEvent<ThinkRequest>) => {

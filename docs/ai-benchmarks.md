@@ -4,7 +4,7 @@ Measured on 30 December 2026 on a shared 28-thread desktop, Rust 1.94.1, four ga
 
 Every opening is a fixed sequence of placements, all different under the symmetries of the board, and is played twice with the sides swapped. The score counts a draw as half a point. The error is a 95% interval over opening pairs. "Within noise" means that the interval contains 50%.
 
-The tables down to "Tactics" are about Nine Men's Morris. [Bagh-Chal](#bagh-chal), [Gomoku](#gomoku) and [Hex](#hex) follow after that.
+The tables down to "Tactics" are about Nine Men's Morris. [Bagh-Chal](#bagh-chal), [Gomoku](#gomoku), [Hex](#hex) and [Fanorona](#fanorona) follow after that, then [Twelve Men's Morris](#twelve-mens-morris).
 
 There were no illegal moves, timeouts or unfinished games in any of these matches.
 
@@ -147,7 +147,51 @@ The upper levels search, so the size of the board matters to them. `--variant 9x
 
 On 7x7 two random stones often decide the game before it starts, so good players win mostly with the same colour. Master against expert ran at a fifth of the real thinking time. `newcomer` heads home by the shortest way and blocks only when the other side is one stone from winning. `learner` also cuts whenever the other side is ahead. Both are crude programs, not people.
 
+## Fanorona
+
+200 openings of four random actions, each played twice: `ai-lab fanorona match casual beginner --pairs 200 --plies 4`. White moves first.
+
+| First | Second | Games | W / D / L | As White | As Black |
+| --- | --- | --- | --- | --- | --- |
+| beginner | newcomer | 400 | 198 / 18 / 184 | 108 / 8 / 84 | 90 / 10 / 100 |
+| beginner | random | 400 | 326 / 16 / 58 | 167 / 10 / 23 | 159 / 6 / 35 |
+| casual | newcomer | 400 | 342 / 21 / 37 | 181 / 7 / 12 | 161 / 14 / 25 |
+| casual | beginner | 400 | 341 / 24 / 35 | 186 / 5 / 9 | 155 / 19 / 26 |
+| advanced | casual | 400 | 398 / 0 / 2 | 198 / 0 / 2 | 200 / 0 / 0 |
+| expert | advanced | 400 | 341 / 54 / 5 | 168 / 29 / 3 | 173 / 25 / 2 |
+| master | expert | 90 | 63 / 22 / 5 | 30 / 12 / 3 | 33 / 10 / 2 |
+
+`newcomer` always takes the largest group it can take right now and otherwise plays anywhere. Master against expert ran at a fifth of the real thinking time, in three separate parts, on a computer that was busy with other work. The step from casual to advanced is by far the largest: whoever looks at how the captures go on beats whoever only counts men.
+
 **Not proven for any of these games:** master against expert at full thinking time, and strength against people.
+
+## Twelve Men's Morris
+
+The levels of the website, measured on 30 December 2026. 200 openings of four placements, by turns with and without flying, each played twice: `ai-lab twelve-mens-morris match casual beginner --pairs 200 --plies 4`
+
+| First | Second | Games | W / D / L | Score of first | Moving first | Moving second |
+| --- | --- | --- | --- | --- | --- | --- |
+| beginner | newcomer | 400 | 72 / 2 / 326 | 18.2% ± 3.7 | 51 / 1 / 148 | 21 / 1 / 178 |
+| beginner | random | 200 | 200 / 0 / 0 | 100% | 100 / 0 / 0 | 100 / 0 / 0 |
+| casual | beginner | 400 | 398 / 2 / 0 | 99.8% ± 0.3 | 200 / 0 / 0 | 198 / 2 / 0 |
+| advanced | casual | 400 | 301 / 19 / 80 | 77.6% ± 3.5 | 180 / 6 / 14 | 121 / 13 / 66 |
+| expert | advanced | 400 | 282 / 18 / 100 | 72.8% ± 3.4 | 185 / 4 / 11 | 97 / 14 / 89 |
+| master | expert | 150 | 85 / 10 / 55 | 60.0% ± 4.7 | 66 / 5 / 4 | 19 / 5 / 51 |
+
+The last two rows ran at a twentieth of the real thinking time (`--time-scale 0.05`), master against expert in five separate parts, so they depend on the machine. In one of the five parts, 51.7% ± 8.9, master's lead was within noise. `newcomer` closes a mill when it can, otherwise avoids moves that let the other side close one, and else plays anywhere.
+
+**Moving first is a large advantage in this game**, at least after random openings. Each level against itself:
+
+| Game | Level | Games | The side moving first: W / D / L |
+| --- | --- | --- | --- |
+| Twelve Men's Morris | advanced | 200 | 142 / 8 / 50 |
+| Twelve Men's Morris | expert, a twentieth of the time | 60 | 49 / 2 / 9 |
+| Nine Men's Morris | advanced | 200 | 73 / 59 / 68 |
+| Nine Men's Morris | expert, a twentieth of the time | 60 | 24 / 29 / 7 |
+
+More measurements of the search and the evaluation are in the [rules page](games/twelve-mens-morris.md#the-computer-player).
+
+**Not proven:** expert and master at full thinking time, and strength against people.
 
 ## Running it
 

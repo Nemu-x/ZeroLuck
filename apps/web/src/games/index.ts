@@ -28,6 +28,16 @@ export const GAMES: readonly [Card, ...Card[]] = [
     load: () => import('./morris'),
   },
   {
+    id: 'twelve-mens-morris',
+    name: { en: 'Twelve Men’s Morris', ru: 'Мельница на двенадцать' },
+    tagline: {
+      en: 'Twelve pieces each. The diagonals count too.',
+      ru: 'По двенадцать фишек. Диагонали тоже в счёт.',
+    },
+    Art: lazy(() => import('./twelve-mens-morris/Art')),
+    load: () => import('./twelve-mens-morris'),
+  },
+  {
     id: 'bagh-chal',
     name: { en: 'Bagh-Chal', ru: 'Багх-Чал' },
     tagline: {

@@ -168,6 +168,14 @@ export async function join(page: Page, link: string): Promise<void> {
   await button(page, /^(Join the game|Вступить в игру)$/).click();
 }
 
+/** Waits until both pages are at the table and connected. Until then a board takes no presses. */
+export async function linked(...pages: readonly Page[]): Promise<void> {
+  for (const page of pages) {
+    await expect(page.locator('.seat-bottom .seat')).toBeVisible();
+    await expect(heading(page, /^(Reconnecting|Восстанавливаем связь|Your opponent left|Соперник вышел)$/)).toHaveCount(0);
+  }
+}
+
 export const myTurn = (page: Page) => expect(page.locator('.seat-bottom .seat.active')).toBeVisible();
 
 export async function pair(browser: Browser, game: GameId = 'morris'): Promise<{ lab: Lab; host: Page; guest: Page; link: string }> {
@@ -188,6 +196,7 @@ export async function playOn(
   game: GameId = 'morris',
 ): Promise<void> {
   const engine = await newEngine(before, game);
+  await linked(host, guest);
   for (const code of moves) {
     const page = engine.player === 0 ? host : guest;
     await myTurn(page);
