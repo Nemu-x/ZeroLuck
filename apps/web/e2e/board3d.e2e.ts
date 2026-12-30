@@ -138,6 +138,8 @@ for (const [name, viewport, still] of [
           await page.mouse.click(box.x + box.width / 2, box.y + box.height * y);
           await page.waitForTimeout(150);
           if (await confirm.isVisible()) await confirm.click();
+          // On a slow machine the answer takes longer, and a second press would put the man back.
+          if (game === 'fanorona' || game === 'hnefatafl') await landing.waitFor({ timeout: 1_500 }).catch(() => undefined);
           // A man of Fanorona is in the hand. The empty point is in the middle of the board.
           // The attacker of Hnefatafl stands in front of the others and has room beside him.
           for (const middle of [0.46, 0.5, 0.42]) {
