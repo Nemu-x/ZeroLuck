@@ -41,8 +41,11 @@ const wrap = (body: string) => /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
-/** Signed-distance marks drawn on the board. Shapes differ, so colour is never the only cue. */
-const MARKS = {
+/**
+ * Signed-distance marks drawn on the board. Shapes differ, so colour is never the only cue.
+ * Sized for pieces about 0.8 across. A board may pass its own bodies to `Glow` as well.
+ */
+export const MARKS = {
   /** An empty point that can be moved to: the eyelet lights up. */
   target: 'a = 0.62 * (1.0 - smoothstep(0.085, 0.13, r)) + 0.2 * soft(r, 0.25);',
   /** One of the player's own pieces that can move. */
@@ -80,33 +83,34 @@ const MARKS = {
     float head = soft(gone - uGrow + 0.3, 0.28);
     float across = band(vP.y, 0.024) + 0.42 * soft(vP.y, 0.1) + 0.13 * soft(vP.y, 0.26);
     a = across * soft(end, 0.2) * (lit * uSteady + head * 1.3);`,
-  /** The whole net of lines, lit steadily and by a wave from the centre. */
-  net: `
-    vec2 m = abs(vP); float sq = max(m.x, m.y); float d = 9.0;
-    for (int i = 1; i <= 3; i++) d = min(d, abs(sq - float(i)));
-    if (sq > 1.0 && sq < 3.0) d = min(d, min(m.x, m.y));
-    float across = band(d, 0.024) + 0.36 * soft(d, 0.1) + 0.1 * soft(d, 0.3);
-    a = across * (uSteady + 1.5 * soft(sq - uGrow, 0.4)) * (1.0 - smoothstep(3.0, 3.4, sq));`,
 } as const;
 
 export type MarkKind = keyof typeof MARKS;
+
+/** `light` adds to the board, `paint` covers it (for bright surfaces), `shadow` is paint below both. */
+export type GlowMode = 'light' | 'paint' | 'shadow';
 
 const plane = /* @__PURE__ */ new PlaneGeometry(1, 1);
 
 /** One flat, camera-independent glow. All glows share a quad; each kind shares a program. */
 export class Glow extends Mesh<PlaneGeometry, ShaderMaterial> {
-  constructor(kind: MarkKind, colour: Color, gain: number, size: [number, number] = [1.6, 1.6]) {
-    const shadow = kind === 'contact';
+  constructor(
+    body: string,
+    colour: Color,
+    gain: number,
+    size: [number, number] = [1.6, 1.6],
+    mode: GlowMode = 'light',
+  ) {
     super(
       plane,
       new ShaderMaterial({
         vertexShader: VERTEX,
-        fragmentShader: wrap(MARKS[kind]),
+        fragmentShader: wrap(body),
         transparent: true,
         depthWrite: false,
         // Written as display colours; with bloom the output pass maps the whole frame.
         toneMapped: false,
-        blending: shadow ? NormalBlending : AdditiveBlending,
+        blending: mode === 'light' ? AdditiveBlending : NormalBlending,
         uniforms: {
           uSize: { value: size },
           uColour: { value: colour.clone().multiplyScalar(gain) },
@@ -119,7 +123,7 @@ export class Glow extends Mesh<PlaneGeometry, ShaderMaterial> {
     );
     // The shader lays the quad flat, so the default bounds do not apply.
     this.frustumCulled = false;
-    this.renderOrder = shadow ? 1 : 2;
+    this.renderOrder = mode === 'shadow' ? 1 : 2;
     this.visible = false;
   }
 
@@ -133,10 +137,17 @@ export class Glow extends Mesh<PlaneGeometry, ShaderMaterial> {
   }
 
   /** Spans two points; `origin` is where the light starts. */
-  static line(from: Vector3, to: Vector3, origin: Vector3, colour: Color, gain: number) {
+  static line(
+    from: Vector3,
+    to: Vector3,
+    origin: Vector3,
+    colour: Color,
+    gain: number,
+    mode: GlowMode = 'light',
+  ) {
     const along = to.clone().sub(from);
     const length = along.length();
-    const glow = new Glow('line', colour, gain, [length + 0.7, 1.2]);
+    const glow = new Glow(MARKS.line, colour, gain, [length + 0.7, 1.2], mode);
     glow.position.copy(from).add(to).multiplyScalar(0.5);
     glow.rotation.y = Math.atan2(-along.z, along.x);
     glow.set('uOrigin', origin.clone().sub(glow.position).dot(along.normalize()));

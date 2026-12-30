@@ -8,10 +8,12 @@
   "scripts": {
     "demo": "vite demo",
     "demo:build": "vite build demo",
+    "check": "node scripts/check.mjs",
     "shoot": "node scripts/shoot.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
+    "@zeroluck/board-kit-3d": "workspace:*",
     "@zeroluck/engine": "workspace:*",
     "three": "^0.188.0"
   },
