@@ -1,5 +1,6 @@
 import {
   type BoardProps,
+  MORRIS_DIAGONALS,
   MORRIS_MILLS,
   type MorrisMove,
   type MorrisView,
@@ -10,11 +11,28 @@ import { useGame } from '../../app/game';
 import { boxOf, FlatBoard, FreeMark, MoverMark, placeOf, PreyMark, Slab, UNIT } from '../../ui/FlatBoard';
 import { LAYOUT, POINT_NAMES } from './points';
 
+/** What tells the boards of the Morris games apart. */
+export interface Lines {
+  readonly mills: readonly (readonly [number, number, number])[];
+  /** The lines between the rings, as an SVG path. */
+  readonly links: string;
+}
+const SIDE_LINKS = 'M350 50V250M350 450V650M50 350H250M450 350H650';
+export const NINE: Lines = { mills: MORRIS_MILLS, links: SIDE_LINKS };
+export const TWELVE: Lines = {
+  mills: [...MORRIS_MILLS, ...MORRIS_DIAGONALS],
+  links: `${SIDE_LINKS}M50 50L250 250M650 50L450 250M650 650L450 450M50 650L250 450`,
+};
+
 /** Points of the mills closed by the last action, while the capture is still due. */
-export function closedMill(view: MorrisView, lastMove: MorrisMove | null): readonly number[] {
+export function closedMill(
+  view: MorrisView,
+  lastMove: MorrisMove | null,
+  { mills }: Lines = NINE,
+): readonly number[] {
   if (!view.capturing || !lastMove || lastMove.type === 'capture') return [];
   const { to } = lastMove;
-  const closed = MORRIS_MILLS.filter(
+  const closed = mills.filter(
     (mill) => mill.includes(to) && mill.every((p) => view.points[p] === view.points[to]),
   );
   return [...new Set(closed.flat())];
@@ -55,6 +73,7 @@ export function PieceIcon({ side }: { side: Side }) {
 }
 
 interface FaceProps {
+  readonly lines: Lines;
   readonly view: MorrisView;
   readonly player: Side;
   readonly selected: number | null;
@@ -67,9 +86,9 @@ interface FaceProps {
 
 /** Slab, lines and pieces: everything that is only looked at. */
 function Face(props: FaceProps) {
-  const { view, player, selected, lastMove, closedMill, winner, flipped, animate } = props;
+  const { lines, view, player, selected, lastMove, closedMill, winner, flipped, animate } = props;
   const slab = useId();
-  const mills = MORRIS_MILLS.filter((mill) => mill.every((p) => closedMill.includes(p)));
+  const mills = lines.mills.filter((mill) => mill.every((p) => closedMill.includes(p)));
   const from = lastMove?.type === 'slide' ? placeOf(LAYOUT, lastMove.from, flipped) : null;
   const landed = lastMove && lastMove.type !== 'capture' ? lastMove.to : null;
   return (
@@ -87,7 +106,7 @@ function Face(props: FaceProps) {
               rx="3"
             />
           ))}
-          <path d="M350 50V250M350 450V650M50 350H250M450 350H650" />
+          <path d={lines.links} />
         </g>
       ))}
       {POINT_NAMES.map((name, p) => {
@@ -159,10 +178,19 @@ function Face(props: FaceProps) {
 const VIEW_BOX = boxOf(6, 6);
 
 /** A still picture of a position. */
-export function Diagram({ view, closedMill = [] }: { view: MorrisView; closedMill?: readonly number[] }) {
+export function Picture({
+  lines,
+  view,
+  closedMill = [],
+}: {
+  lines: Lines;
+  view: MorrisView;
+  closedMill?: readonly number[];
+}) {
   return (
     <svg className="board diagram" viewBox={VIEW_BOX} aria-hidden="true">
       <Face
+        lines={lines}
         view={view}
         player={0}
         selected={null}
@@ -176,7 +204,7 @@ export function Diagram({ view, closedMill = [] }: { view: MorrisView; closedMil
   );
 }
 
-export function Board(props: BoardProps<MorrisView, MorrisMove>) {
+export function MorrisBoard({ lines, ...props }: BoardProps<MorrisView, MorrisMove> & { lines: Lines }) {
   const { view, player, selected, lastMove, winner, flipped, reducedMotion } = props;
   const { t } = useGame();
   return (
@@ -190,11 +218,12 @@ export function Board(props: BoardProps<MorrisView, MorrisMove>) {
     >
       {() => (
         <Face
+          lines={lines}
           view={view}
           player={player}
           selected={selected}
           lastMove={lastMove}
-          closedMill={closedMill(view, lastMove)}
+          closedMill={closedMill(view, lastMove, lines)}
           winner={winner}
           flipped={flipped}
           animate={!reducedMotion}

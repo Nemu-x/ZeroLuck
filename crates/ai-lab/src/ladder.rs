@@ -98,6 +98,30 @@ fn newcomer(id: &str, game: &dyn Session, answers_threes: bool) -> Vec<u32> {
                 !next.legal().iter().any(|reply| reply >> 10 == 2)
             })
             .collect(),
+        "morris" | "twelve-mens-morris" => {
+            let after = |bytes: &[u8], code: u32| {
+                let mut next = catalog::find(id)
+                    .and_then(|g| g.load(bytes))
+                    .expect("own state");
+                next.apply(code);
+                next
+            };
+            // The last byte of a view tells that a mill has been closed.
+            let closes = |s: &dyn Session| s.view().last() == Some(&1);
+            let bytes = game.bytes();
+            let (mills, other): (Vec<u32>, _) =
+                legal.iter().partition(|c| closes(&*after(&bytes, **c)));
+            if mills.is_empty() {
+                let safe = |code: &u32| {
+                    let next = after(&bytes, *code);
+                    let bytes = next.bytes();
+                    !next.legal().iter().any(|r| closes(&*after(&bytes, *r)))
+                };
+                other.into_iter().filter(safe).collect()
+            } else {
+                mills
+            }
+        }
         _ => vec![],
     };
     if good.is_empty() { legal } else { good }

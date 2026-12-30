@@ -147,3 +147,8 @@ export interface FanoronaBoardProps extends BoardProps<FanoronaView, FanoronaMov
     readonly withdrawal: readonly number[];
   } | null;
 }
+
+/** The four further mills of Twelve Men's Morris, which join the corners of the rings. */
+export const MORRIS_DIAGONALS: readonly (readonly [number, number, number])[] = [0, 2, 4, 6].map(
+  (k) => [k, k + 8, k + 16] as const,
+);

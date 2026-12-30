@@ -163,6 +163,18 @@ fn views_describe_the_board() {
     let v = s.view();
     assert_eq!((v[0], v[1], v[2], v[26]), (0, 0, 2, 1));
 
+    // Three on the diagonal a7, b6, c5 close a mill, and a capture is due.
+    let mut s = find("twelve-mens-morris")
+        .unwrap()
+        .start("standard")
+        .unwrap();
+    for point in [0, 1, 8, 3, 16] {
+        assert!(s.apply(point));
+    }
+    let v = s.view();
+    assert_eq!((v.len(), v[0], v[1]), (27, 1, 2));
+    assert_eq!(v[24..], [9, 10, 1]);
+
     let s = gomoku("h8 a1 h9 a3 h10 a5 h11 a7 h12");
     let v = s.view();
     assert_eq!((v[112], v[210], v.len()), (1, 2, 225 + 5));
