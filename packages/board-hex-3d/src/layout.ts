@@ -11,8 +11,8 @@ export const ROW = Math.sqrt(3) / 2;
 /** From the centre of a cell to its corners. */
 export const CORNER = 1 / Math.sqrt(3);
 /** Width of the owned edges and of the wooden frame around them. */
-export const BORDER = 0.46;
-export const FRAME = 0.3;
+export const BORDER = 0.41;
+export const FRAME = 0.2;
 export const TABLE_Y = -0.4;
 /** The shadow camera and the table are made for boards of about this radius. */
 const RADIUS = 6.7;

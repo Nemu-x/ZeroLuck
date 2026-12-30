@@ -78,6 +78,8 @@ export class Stage extends BoardStage<StageProps, Kit> {
   private readonly scale: number;
   private turned = 0;
   private lit: Side | null = null;
+  /** The first player's stone on its way to its mirror cell. */
+  private leaving: Actor | null = null;
   private hovered: number | null = null;
   /** Lights the cell of a stone that may be taken over. */
   private offered: Marks = new Map();
@@ -224,6 +226,8 @@ export class Stage extends BoardStage<StageProps, Kit> {
   protected override quiet() {
     super.quiet();
     this.ticker.stop('swap');
+    this.leaving?.dispose();
+    this.leaving = null;
     this.ticker.stop('axis');
     this.axis.light(0, 0);
     this.axis.visible = false;
@@ -317,7 +321,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
     const flight = 1.15;
     const [a, b] = [this.spot(from), this.spot(to)];
     const old = this.herds[0].enter(0);
-    this.stones.delete(from);
+    this.leaving = old;
     const fresh = this.enter(to, 1);
     for (const actor of [old, fresh]) actor.floor.copy(a);
     fresh.size = 0;
@@ -348,6 +352,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
       },
       done: () => {
         old.dispose();
+        this.leaving = null;
         this.rest(fresh, to);
         this.ring(b, 0.55, 1.9, 0.6);
         this.flash(toWorld(b, this.stand), PALE, 3, 0.7);
@@ -499,7 +504,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
       }
       // Round studs for the round stones, brass lozenges for the cut ones.
       const studs = new InstancedMesh(side === 0 ? pips : badges, look.inlay, (size - 1) * 2);
-      const middle = -(CORNER * 0.75 + (CORNER + BORDER)) / 2 - 0.06;
+      const middle = -(CORNER * 0.75 + (CORNER + BORDER)) / 2 - 0.05;
       for (let i = 0; i < size - 1; i++) {
         const cell = side === 0 ? i : i * size;
         const next = side === 0 ? i + 1 : (i + 1) * size;
