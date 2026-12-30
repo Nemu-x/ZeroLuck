@@ -139,7 +139,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
     };
     this.fields = {
       target: field('target', JADE, 1.35),
-      goal: field('goal', JADE, 1.6),
+      goal: field('goal', JADE, 1.1),
       movable: field('movable', JADE, 1.2),
       selected: field('selected', JADE, 1.4),
       aim: field('aim', JADE, 1.2),
