@@ -9,8 +9,6 @@ const morris: GameDefinition<Engine> = {
   create: (variant) => new Engine('morris', variant),
 };
 
-const SAVED = 'zeroluck-smoke';
-
 /** The driver opens the host without a fragment and the guest with the invite link. */
 async function open() {
   await initEngine();
@@ -22,16 +20,17 @@ async function open() {
   const urls = relay ? { urls: [relay] } : {};
   const transport = createFallbackTransport(invite, { appId: 'zeroluck-smoke', signalingUrls, ...urls });
   const options = { transport, game: morris };
-  const saved = sessionStorage.getItem(SAVED);
+  // The driver keeps the session over a reload, so its secrets are stored nowhere.
+  const { saved } = window as { saved?: string };
   const session = saved
     ? MatchSession.restore(options, JSON.parse(saved))
     : received
       ? MatchSession.join(options)
       : MatchSession.host({ ...options, variant: 'standard' });
-  session.subscribe(() => sessionStorage.setItem(SAVED, JSON.stringify(session.export())));
   Object.assign(window, {
     smoke: {
       link: inviteUrl(location.href, invite),
+      save: () => JSON.stringify(session.export()),
       state: () => ({ ...session.getState(), hash: session.game?.stateHash() ?? null }),
       playFirst: () => session.play(session.game?.legalMoves()[0] ?? -1),
       resign: () => session.resign(),

@@ -101,6 +101,8 @@ try {
   };
   for (let ply = 1; ply <= MOVES; ply++) {
     if (ply === MOVES / 2) {
+      const saved = await guest.evaluate(() => window.smoke.save());
+      await guest.addInitScript((session) => Object.assign(window, { saved: session }), saved);
       await guest.reload();
       report.reloadMs = await until('guest returns after a reload', () => agree(ply - 1));
     }
