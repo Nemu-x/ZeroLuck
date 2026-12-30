@@ -419,6 +419,9 @@ importers:
 
   packages/network:
     dependencies:
+      '@noble/secp256k1':
+        specifier: 3.3.0
+        version: 3.3.0
       '@zeroluck/clock':
         specifier: workspace:*
         version: link:../clock

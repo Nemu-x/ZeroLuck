@@ -25,6 +25,10 @@ export interface Transport {
   /** Valid once `connect` has resolved. */
   readonly selfId: string;
   readonly status: TransportStatus;
+  /** My id as this peer knows it, where that differs between peers. */
+  selfIdFor?(peerId: string): string;
+  /** Messages for this peer go through servers of other people. */
+  isRelayed?(peerId: string): boolean;
   connect(): Promise<void>;
   send(data: string, peerId: string): void;
   disconnect(): Promise<void>;
