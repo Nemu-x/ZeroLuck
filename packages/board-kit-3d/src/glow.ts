@@ -132,6 +132,11 @@ export class Glow extends Mesh<PlaneGeometry, ShaderMaterial> {
     if (name === 'uAlpha') this.visible = value > 0.002;
   }
 
+  tint(colour: Color, gain: number) {
+    const value = (this.material.uniforms.uColour as { value: Color }).value;
+    value.copy(colour).multiplyScalar(gain);
+  }
+
   get alpha(): number {
     return (this.material.uniforms.uAlpha as { value: number }).value;
   }

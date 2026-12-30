@@ -12,8 +12,13 @@ export class Token {
   /** Where `lift` is heading. */
   raised = false;
 
-  constructor(turn: number, scale = 1, shadow = 1.3) {
-    this.shade = new Glow(MARKS.contact, new Color(0, 0, 0), 1, [shadow, shadow], 'shadow');
+  /** `spread` is the width of the contact shadow relative to a piece 0.8 across. */
+  constructor(
+    turn: number,
+    scale = 1,
+    private readonly spread = 1,
+  ) {
+    this.shade = new Glow(MARKS.contact, new Color(0, 0, 0), 1, [1.3, 1.3], 'shadow');
     this.body.rotation.y = turn;
     this.group.scale.setScalar(scale);
     this.shade.set('uAlpha', 1);
@@ -26,7 +31,7 @@ export class Token {
     this.group.position.copy(this.floor);
     this.body.position.y = height;
     this.shade.set('uAlpha', 0.95 / (1 + height * 5));
-    this.shade.scale.setScalar(1 + height * 0.35);
+    this.shade.scale.setScalar(this.spread * (1 + height * 0.35));
   }
 
   dispose() {
