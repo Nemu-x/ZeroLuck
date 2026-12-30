@@ -195,7 +195,7 @@ More measurements of the search and the evaluation are in the [rules page](games
 
 ## Master against expert at full thinking time
 
-Played by the `AI tournament` workflow on the machines of GitHub Actions, 12 games in each of three independent parts, every opening twice with the sides swapped. This is the only match here in which both levels had the time they have on the website.
+The results of the other levels are above. These matches were played by the `AI tournament` workflow on the machines of GitHub Actions, 12 games in each of three independent parts, every opening twice with the sides swapped. This is the only match here in which both levels had the time they have on the website.
 
 | Game | Games | W / D / L | Score of master | Worst part |
 | --- | --- | --- | --- | --- |
@@ -205,6 +205,8 @@ Played by the `AI tournament` workflow on the machines of GitHub Actions, 12 gam
 | Gomoku | 36 | 27 / 0 / 9 | 75.0% | 66.7% |
 | Hex | 36 | 28 / 0 / 8 | 77.8% | 58.3% |
 | Fanorona | 36 | 27 / 7 / 2 | 84.7% | 79.2% |
+
+In Hnefatafl the same match ended 17 / 2 / 17, so Expert was given a limit there. Since then Master wins 51 / 0 / 9, see its [rules page](games/hnefatafl.md#levels). Raumschach was not part of this run; there Master has only been measured at a fifth of its time.
 
 With 36 games the scores themselves are rough, and in Twelve Men's Morris the lead is the least certain.
 

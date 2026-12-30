@@ -4,14 +4,14 @@ version = 4
 
 [[package]]
 name = "ai-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "game-core",
 ]
 
 [[package]]
 name = "ai-lab"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ai-core",
  "catalog",
@@ -27,7 +27,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "bagh-chal"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ai-core",
  "game-core",
@@ -47,7 +47,7 @@ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "catalog"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ai-core",
  "bagh-chal",
@@ -95,7 +95,7 @@ dependencies = [
 
 [[package]]
 name = "fanorona"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ai-core",
  "game-core",
@@ -103,7 +103,7 @@ dependencies = [
 
 [[package]]
 name = "game-core"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "getrandom"
@@ -119,14 +119,14 @@ dependencies = [
 
 [[package]]
 name = "gomoku"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "game-core",
 ]
 
 [[package]]
 name = "hex"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ai-core",
  "game-core",
@@ -140,7 +140,7 @@ checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "morris"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ai-core",
  "game-core",
@@ -222,7 +222,7 @@ dependencies = [
 
 [[package]]
 name = "raumschach"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ai-core",
  "game-core",
@@ -253,7 +253,7 @@ dependencies = [
 
 [[package]]
 name = "tafl"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ai-core",
  "game-core",
@@ -317,7 +317,7 @@ dependencies = [
 
 [[package]]
 name = "wasm-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "catalog",
  "game-core",

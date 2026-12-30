@@ -9,7 +9,7 @@ What exists is listed in [PROGRESS.md](PROGRESS.md) and [CHANGELOG.md](CHANGELOG
 - Online play without a game server
 - Clocks, replays, analysis, offline use, English and Russian
 
-## Done since
+## Done with v0.2.0
 
 - Raumschach, chess in three dimensions, as the eighth game
 - AI matches at full thinking time
