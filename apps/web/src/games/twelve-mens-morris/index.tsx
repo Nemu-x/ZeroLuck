@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { TWELVE } from '../morris/Board';
 import { morrisGame, picture } from '../morris/family';
 import { LESSONS } from './lessons';
@@ -9,8 +10,7 @@ export default morrisGame({
   texts: { en, ru },
   lines: TWELVE,
   pieces: 12,
-  // The 3D board goes here once board-morris-3d draws the diagonals, through `lazy` as in ../morris/index.tsx.
-  Board3D: null,
+  Board3D: lazy(() => import('@zeroluck/board-morris-3d/twelve')),
 
   rules: [
     { key: 'goal' },

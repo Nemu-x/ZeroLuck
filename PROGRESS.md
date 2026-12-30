@@ -19,7 +19,8 @@ Only things that exist and were checked are listed as done.
 - Bagh-Chal and Gomoku in the app: computer, one device, online, tutorial, rules, replays
 - Five levels each for Bagh-Chal and Gomoku, measured with the sides swapped
 - Games, statistics and online matches saved by the first version still open, covered by fixtures
-- Rules engines and AI for Hex, Fanorona and Twelve Men's Morris, not in the app yet
+- Twelve Men's Morris in the app with a 3D and a flat board, sharing its code with Nine Men's Morris
+- Rules engines and AI for Hex and Fanorona, not in the app yet
 - 3D boards for Bagh-Chal and Gomoku in the app, not tried on a real phone
 - 3D boards for Hex, Hnefatafl and Fanorona, not in the app yet
 
@@ -28,7 +29,7 @@ Only things that exist and were checked are listed as done.
 - Online play between different networks and on real phones is untested
 - TURN servers cannot be set in the app
 - Offline mode
-- Bagh-Chal and Gomoku: Master against Expert at full thinking time is unmeasured
+- Bagh-Chal, Gomoku and Twelve Men's Morris: Master against Expert at full thinking time is unmeasured
 - AI strength on phones, against people and against a solved database is unmeasured
 - Master against Expert at full thinking time rests on only 32 games at a fifth of that time
 - Real phones, Firefox, Safari and real screen readers are untested

@@ -16,12 +16,15 @@ export interface Lines {
   readonly mills: readonly (readonly [number, number, number])[];
   /** The lines between the rings, as an SVG path. */
   readonly links: string;
+  /** A class that colours the slab. */
+  readonly stone?: string;
 }
 const SIDE_LINKS = 'M350 50V250M350 450V650M50 350H250M450 350H650';
 export const NINE: Lines = { mills: MORRIS_MILLS, links: SIDE_LINKS };
 export const TWELVE: Lines = {
   mills: [...MORRIS_MILLS, ...MORRIS_DIAGONALS],
   links: `${SIDE_LINKS}M50 50L250 250M650 50L450 250M650 650L450 450M50 650L250 450`,
+  stone: 'green-stone',
 };
 
 /** Points of the mills closed by the last action, while the capture is still due. */
@@ -93,7 +96,9 @@ function Face(props: FaceProps) {
   const landed = lastMove && lastMove.type !== 'capture' ? lastMove.to : null;
   return (
     <>
-      <Slab id={slab} width={6} height={6} />
+      <g className={lines.stone}>
+        <Slab id={slab} width={6} height={6} />
+      </g>
       {['groove', 'inlay'].map((name) => (
         <g key={name} className={name}>
           {[0, 1, 2].map((ring) => (

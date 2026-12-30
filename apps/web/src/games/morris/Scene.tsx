@@ -49,16 +49,17 @@ export interface SceneProps {
   /** Keeps the colours of several pictures on a page apart. */
   readonly id: string;
   readonly diagonals?: boolean;
+  readonly stone?: string;
   readonly pieces: readonly (readonly [number, Side])[];
   /** Both ends of the mill that lights up. */
   readonly mill: readonly [number, number];
 }
 
 /** A Morris board in the library. */
-export function Scene({ id, diagonals = false, pieces, mill }: SceneProps) {
+export function Scene({ id, diagonals = false, stone, pieces, mill }: SceneProps) {
   const [from, to] = [place(mill[0]), place(mill[1])];
   return (
-    <IsoBoard id={id}>
+    <IsoBoard id={id} stone={stone}>
       <g className="inlay">
         {[0, 1, 2].map((r) => (
           <path key={r} d={ring(r)} />

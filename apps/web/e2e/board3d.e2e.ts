@@ -69,7 +69,7 @@ for (const [name, viewport, still] of [
       expect(errors).toEqual([]);
     });
 
-    for (const game of ['bagh-chal', 'gomoku'] as const) {
+    for (const game of ['bagh-chal', 'gomoku', 'twelve-mens-morris'] as const) {
       test(`the 3D board of ${game} takes a press`, async ({ page }) => {
         const errors: string[] = [];
         page.on('pageerror', (e) => errors.push(e.message));
