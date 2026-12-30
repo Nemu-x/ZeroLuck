@@ -217,3 +217,35 @@ fn views_describe_the_board() {
     assert_eq!((v[112], v[210], v.len()), (1, 2, 225 + 5));
     assert_eq!(v[225..], [52, 67, 82, 97, 112]);
 }
+
+#[test]
+fn a_raumschach_view_holds_the_cube_the_turn_and_check() {
+    let mut s = find("raumschach").unwrap().start("maack").unwrap();
+    let v = s.view();
+    assert_eq!(v.len(), 125 + 2);
+    // From Aa1 by file, then rank, then level.
+    assert_eq!(v[..10], [5, 2, 7, 2, 5, 1, 1, 1, 1, 1]);
+    assert_eq!(v[25..35], [3, 4, 6, 3, 4, 1, 1, 1, 1, 1]);
+    assert_eq!(v[50..75], [0; 25]);
+    assert_eq!(v[90..100], [9, 9, 9, 9, 9, 12, 11, 14, 12, 11]);
+    assert_eq!(v[115..125], [9, 9, 9, 9, 9, 13, 10, 15, 10, 13]);
+    assert_eq!(v[125..], [0, 0]);
+
+    // A move is from | to << 7 | promotion << 14.
+    let code = |from: u32, to: u32| from | to << 7;
+    assert_eq!(s.notation(code(26, 82)).unwrap(), "Bb1-Dc2");
+    assert_eq!(s.notation(code(116, 121) | 6 << 14).unwrap(), "Eb4-Eb5=Q");
+    assert!(s.apply(code(26, 88)), "Bb1-Dd3");
+    assert_eq!((s.view()[26], s.view()[88]), (0, 4));
+    assert_eq!(s.view()[125..], [1, 0]);
+    // The shortest mate we know: White is on move and in check.
+    for name in ["Dd5-Bb3", "Bc1-Dc3", "Dc5-Ac2"] {
+        let legal = s.legal().into_iter();
+        let mut named = legal.filter(|c| s.notation(*c).unwrap() == name);
+        let code = named.next().unwrap();
+        drop(named);
+        assert!(s.apply(code));
+    }
+    assert_eq!(s.view()[125..], [0, 1]);
+    assert_eq!(s.outcome(), Outcome::Win(Player::Second, "checkmate"));
+}

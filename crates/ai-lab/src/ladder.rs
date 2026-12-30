@@ -100,7 +100,15 @@ fn newcomer(id: &str, game: &dyn Session, answers_threes: bool) -> Vec<u32> {
             .collect(),
         "hex" => heading_home(&game.view(), me, answers_threes),
         "fanorona" => biggest_capture(id, game, &legal),
-        "hnefatafl" => wins_and_losses(id, game, &legal),
+        "hnefatafl" => wins_and_losses(id, game, &legal, |_, _| 1),
+        "raumschach" => wins_and_losses(id, game, &legal, |piece, me| {
+            let worth = [0, 1, 3, 3, 3, 5, 9, 0][usize::from(piece % 8)];
+            if usize::from(piece / 8) == me.index() {
+                -worth
+            } else {
+                worth
+            }
+        }),
         "morris" | "twelve-mens-morris" => {
             let after = |bytes: &[u8], code: u32| {
                 let mut next = catalog::find(id)
@@ -198,9 +206,15 @@ fn ways(cells: &[u8], size: usize, owner: u8) -> (u32, Vec<usize>) {
     (least, empty().filter(|c| through(*c) == least).collect())
 }
 
-/// Hnefatafl: wins if possible, does not lose to the next move if possible, and
-/// otherwise weighs the men taken against those the answer can take.
-fn wins_and_losses(id: &str, game: &dyn Session, legal: &[u32]) -> Vec<u32> {
+/// Hnefatafl and Raumschach: wins if possible, does not lose to the next move if possible, and
+/// otherwise weighs what is won against what the answer can win back. `worth` is the
+/// value of a man for the player who gets rid of it.
+fn wins_and_losses(
+    id: &str,
+    game: &dyn Session,
+    legal: &[u32],
+    worth: impl Fn(u8, Player) -> i32,
+) -> Vec<u32> {
     let after = |s: &dyn Session, code: u32| {
         let mut next = catalog::find(id)
             .and_then(|g| g.load(&s.bytes()))
@@ -208,10 +222,15 @@ fn wins_and_losses(id: &str, game: &dyn Session, legal: &[u32]) -> Vec<u32> {
         next.apply(code);
         next
     };
-    let men = |s: &dyn Session| s.view().iter().filter(|v| **v != 0).count() as i32;
+    // Both views begin with the board; what follows it on the larger one is left out.
+    let men = |s: &dyn Session, me| {
+        let view = s.view();
+        let board = view.iter().take(125).filter(|v| **v != 0);
+        board.map(|v| worth(*v, me)).sum::<i32>()
+    };
     let gain = |from: &dyn Session, to: &dyn Session| match to.outcome() {
         Outcome::Win(p, _) if p == from.player() => 1_000,
-        _ => men(from) - men(to),
+        _ => men(from, from.player()) - men(to, from.player()),
     };
     let score = |code: &u32| {
         let next = after(game, *code);
