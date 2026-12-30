@@ -21,10 +21,11 @@ Usage: ai-lab match FIRST SECOND [options]   paired games between two engines
        ai-lab GAME levels [options]               every level against the next one
 
 The last two are for the games on the website. They count the sides separately,
-take --pairs, --plies, --skip and --threads, and run without a clock unless
---time-scale is given. The others are for the Morris games, see --game.
+take --pairs, --plies, --skip, --threads and --variant, and run without a clock
+unless --time-scale is given. The others are for the Morris games, see --game.
 
   --game ID         morris (default) or twelve-mens-morris
+  --variant NAME    only this rule variant (default: all in turn)
   --pairs N         openings, each played twice (default 50)
   --plies N         placements per opening (default 4)
   --skip N          leave out the first N openings (default 0)
@@ -38,6 +39,7 @@ take --pairs, --plies, --skip and --threads, and run without a clock unless
 
 struct Args {
     game: String,
+    variant: Option<String>,
     names: Vec<String>,
     pairs: usize,
     plies: usize,
@@ -51,6 +53,7 @@ struct Args {
 fn parse(args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut a = Args {
         game: Nine::ID.to_owned(),
+        variant: None,
         names: vec![],
         pairs: 50,
         plies: 4,
@@ -75,6 +78,7 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Args, String> {
         };
         match arg.as_str() {
             "--game" => a.game = value,
+            "--variant" => a.variant = Some(value),
             "--pairs" => a.pairs = whole()?.max(1),
             "--plies" => a.plies = whole()?.min(8),
             "--skip" => a.skip = whole()?,
@@ -247,6 +251,13 @@ fn ladder(game: &'static dyn catalog::Entry, args: &Args) -> Result<bool, String
         ["match", a, b] => vec![[a, b]],
         _ => return Err(format!("{USAGE}\n\n{}", ladder::HELP)),
     };
+    let mut variants = game.variants();
+    if let Some(only) = &args.variant {
+        variants.retain(|v| v == only);
+        if variants.is_empty() {
+            return Err(format!("no variant {only}"));
+        }
+    }
     println!("{}", ladder::heading());
     for names in matches {
         let players = [
@@ -255,6 +266,7 @@ fn ladder(game: &'static dyn catalog::Entry, args: &Args) -> Result<bool, String
         ];
         let result = ladder::play(
             game,
+            &variants,
             players,
             args.pairs,
             args.plies,

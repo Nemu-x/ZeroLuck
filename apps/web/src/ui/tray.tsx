@@ -31,6 +31,14 @@ export function InHand({ count, of, side }: { count: number; of: number; side: S
 export function Captured({ count, of, children }: { count: number; of?: number; children: ReactNode }) {
   const { t } = useGame();
   if (count === 0 && !of) return null;
+  if (count > 9) {
+    return (
+      <span className="tally" role="img" aria-label={t('player.captured', { count })}>
+        {children}
+        <b>{count}</b>
+      </span>
+    );
+  }
   return (
     <span className="captured" role="img" aria-label={t('player.captured', { count })}>
       {Array.from({ length: Math.max(count, of ?? 0) }, (_, i) => (

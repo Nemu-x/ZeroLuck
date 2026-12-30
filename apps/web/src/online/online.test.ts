@@ -3,6 +3,7 @@ import { InMemoryHub } from '@zeroluck/network/memory';
 import { type GameRecord, parseRecord, type TimeControl } from '@zeroluck/storage';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Game } from '../play/definition';
+import { waysOf } from '../play/hand';
 import { rebuild } from '../play/timeline';
 import { GAMES } from '../games';
 import { closeAll, Device, settled } from '../test/device';
@@ -191,7 +192,7 @@ describe.each(GAMES.map((card) => card.id))('%s', (id) => {
       const mover = host.table.canAct ? host : guest;
       const current = mover.table.positions.at(-1) as (typeof mover.table.positions)[number];
       const { code, move } = current.options[roll(current.options.length)] as (typeof current.options)[number];
-      const path = game.presses(move, current).slice(mover.table.hand.picked.length);
+      const path = (waysOf(game.presses(move, current))[0] ?? []).slice(mover.table.hand.picked.length);
       if (path.length === 0) mover.game.act(code);
       for (const point of path) mover.game.press(point);
       await settled(host, guest);

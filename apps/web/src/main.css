@@ -113,6 +113,7 @@ main:focus-visible { outline: none; }
 .thumb { width: 64px; min-height: 64px; display: grid; place-items: center; flex: none; }
 .thumb :is(.socket, .groove), .board.diagram .coordinates { display: none; }
 .thumb .inlay { stroke-width: 9; }
+.thumb .hex-cells { stroke-opacity: 0.25; }
 .thumb .pose { transform: scale(1.45); }
 .thumb svg { display: block; width: 100%; height: auto; }
 
@@ -294,15 +295,35 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 .socket { fill: #c8d3e2; }
 .coordinates { fill: #c8d3e2; font: 600 14px var(--sans); text-anchor: middle; }
 .coordinates.small { font-size: 26px; }
+.coordinates.outside { fill: var(--muted); }
 .inlay.grid { stroke-width: 3; opacity: 0.6; }
 .piece-shadow { fill: #050a12; opacity: 0.45; }
 .black .face { fill: #161b24; stroke: #a9b7cb; stroke-width: 4; }
 .black .engraving { fill: #a9b7cb; }
 .white .face { fill: #f6efdf; }
 .white .engraving { fill: none; stroke: #a8987a; stroke-width: 6; }
+/* Plain stones, as they are on the 3D boards of Hex and Fanorona. */
+.man .face { stroke-width: 4; }
+.man.white .face { stroke: #c9b994; }
+.man.white .rise { fill: #fffaf0; }
+.man.black .face { fill: #11151d; stroke: #8a96a8; }
+.man .brass { fill: none; stroke: #dcae66; stroke-width: 8; }
+.hex-rim { fill: var(--slab-edge); stroke: var(--slab-edge); stroke-width: 74; stroke-linejoin: round; }
+.hex-edge { fill: none; stroke-width: 52; }
+.hex-edge.white { stroke: #f6efdf; }
+.hex-edge.black { stroke: #3a4557; }
+.hex-brass { fill: none; stroke: #dcae66; stroke-width: 9; }
+.hex-cells { stroke: #c8d3e2; stroke-opacity: 0.55; stroke-width: 3; stroke-linejoin: round; }
+.chain { stroke: var(--jade); stroke-width: 18; stroke-linecap: round; opacity: 0.9; }
+.offer { stroke: var(--jade); stroke-width: 6; stroke-dasharray: 14 14; opacity: 0.8; }
+.ways line { stroke-width: 8; stroke-linecap: round; opacity: 0.9; }
+.ways .approach { stroke: #ffb3a6; }
+.ways .withdrawal { stroke: #ffb3a6; stroke-dasharray: 2 16; }
+.step { stroke: var(--jade); stroke-width: 9; stroke-linecap: round; fill: none; }
 .latest-stone { fill: none; stroke: var(--jade); stroke-width: 9; }
 .crosshair { stroke: var(--jade); stroke-width: 7; opacity: 0.8; }
 .five { stroke: var(--jade); stroke-width: 16; stroke-linecap: round; opacity: 0.9; }
+.ghost.faint .man { opacity: 0.55; }
 .ghost-stone { opacity: 0; stroke: var(--jade); stroke-width: 5; }
 .ghost-stone.side-0 { fill: #161b24; }
 .ghost-stone.side-1 { fill: #f6efdf; }
@@ -337,6 +358,7 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 .trail line { stroke: var(--jade); stroke-width: 6; opacity: 0.45; }
 .trail circle { fill: none; stroke: var(--jade); stroke-width: 4; opacity: 0.8; }
 .mill { stroke: var(--jade); stroke-width: 10; stroke-linecap: round; }
+.point { -webkit-tap-highlight-color: transparent; }
 .point.target { cursor: pointer; }
 .mark-free { fill: var(--jade); stroke: #0b121d; stroke-width: 3; }
 .mark-mover { fill: none; stroke: var(--jade); stroke-width: 3.5; stroke-dasharray: 7 6; }
@@ -351,6 +373,10 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 .hero-board .inlay { stroke-width: 2; }
 .hero-board .inlay.fine { stroke-width: 1; opacity: 0.7; }
 .hero-board :is(.goat, .tiger) .piece-shadow { display: none; }
+.hero-board .art-edge { fill: none; stroke-width: 8; stroke-linejoin: round; }
+.art-edge.white { stroke: #f6efdf; }
+.art-edge.black { stroke: #dcae66; }
+.art-brass { fill: none; stroke: #dcae66; stroke-width: 2.5; }
 .hero-board .mill { stroke-width: 5; }
 .hero-board .engraving { stroke-width: 1.4; }
 .hero-board .graphite .piece-face { stroke-width: 1.3; }
@@ -368,7 +394,7 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 
 /* Room for the button that confirms an aimed move, so that the board stays under the finger. */
 @media (pointer: coarse) and (max-width: 899px) and (min-height: 540px) {
-  .table:not(.finished, .lesson):has(.board.fine) .prompt { min-height: 162px; }
+  .table:not(.finished, .lesson):has(.board.fine) .prompt { min-height: 184px; }
   .lesson:has(.board.fine) .prompt { min-height: 244px; }
 }
 /* A short phone: the board gives way, so that a watched game can be paused without scrolling. */

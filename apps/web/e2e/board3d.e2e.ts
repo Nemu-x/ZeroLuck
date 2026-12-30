@@ -69,7 +69,7 @@ for (const [name, viewport, still] of [
       expect(errors).toEqual([]);
     });
 
-    for (const game of ['bagh-chal', 'gomoku', 'twelve-mens-morris'] as const) {
+    for (const game of ['bagh-chal', 'gomoku', 'twelve-mens-morris', 'hex', 'fanorona'] as const) {
       test(`the 3D board of ${game} takes a press`, async ({ page }) => {
         const errors: string[] = [];
         page.on('pageerror', (e) => errors.push(e.message));
@@ -77,10 +77,16 @@ for (const [name, viewport, still] of [
         const { box } = await scene(page);
         const before = await page.screenshot({ clip: box });
         const confirm = page.getByRole('button', { name: 'Place here' });
-        for (let y = 0.5; y < 0.75 && (await savedMoves(page)).length === 0; y += 0.03) {
+        const landing = page.getByRole('heading', { name: 'Choose where to go' });
+        for (let y = game === 'fanorona' ? 0.33 : 0.5; y < 0.75 && (await savedMoves(page)).length === 0; y += 0.03) {
           await page.mouse.click(box.x + box.width / 2, box.y + box.height * y);
           await page.waitForTimeout(150);
           if (await confirm.isVisible()) await confirm.click();
+          // A man of Fanorona is in the hand. The empty point is in the middle of the board.
+          for (const middle of [0.46, 0.5, 0.42]) {
+            if (await landing.isVisible()) await page.mouse.click(box.x + box.width / 2, box.y + box.height * middle);
+            await page.waitForTimeout(150);
+          }
         }
         await expect.poll(async () => (await savedMoves(page)).length).toBe(1);
         // Let the piece land before the picture is taken.

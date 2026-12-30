@@ -32,13 +32,15 @@ export function MoveButtons({ state, input }: { state: TableState; input: TableI
   const { game, t } = useGame();
   const { aimed } = state.hand;
   if (!state.canAct) return null;
-  const buttons = buttonsOf(game, state.positions.at(-1) as Position);
+  const all = buttonsOf(game, state.positions.at(-1) as Position);
+  const confirm = all.find(({ code }) => code === aimed?.code)?.label ?? 'turn.aim.action';
+  const buttons = all.filter(({ code }) => code !== aimed?.code);
   if (!aimed && buttons.length === 0) return null;
   return (
     <div className="row">
       {aimed && (
         <button type="button" className="button primary" onClick={() => input.act(aimed.code)}>
-          {t('turn.aim.action')}
+          {t(confirm)}
         </button>
       )}
       {buttons.map(({ code, label }) => (

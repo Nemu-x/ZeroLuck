@@ -57,6 +57,26 @@ export const GAMES: readonly [Card, ...Card[]] = [
     Art: lazy(() => import('./gomoku/Art')),
     load: () => import('./gomoku'),
   },
+  {
+    id: 'hex',
+    name: { en: 'Hex', ru: 'Гекс' },
+    tagline: {
+      en: 'Join your two sides. Someone always will.',
+      ru: 'Соедини свои края. Кто-то сделает это всегда.',
+    },
+    Art: lazy(() => import('./hex/Art')),
+    load: () => import('./hex'),
+  },
+  {
+    id: 'fanorona',
+    name: { en: 'Fanorona', ru: 'Фанорона' },
+    tagline: {
+      en: 'Step up or step back. Whole lines will fall.',
+      ru: 'Шаг вперёд или назад. И падают целые ряды.',
+    },
+    Art: lazy(() => import('./fanorona/Art')),
+    load: () => import('./fanorona'),
+  },
 ];
 
 export const cardOf = (id: string): Card | undefined => GAMES.find((card) => card.id === id);

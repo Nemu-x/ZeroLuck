@@ -24,6 +24,8 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowDown: [0, 1],
 };
 
+const SQUARE = `M${-HALF} ${-HALF}H${HALF}V${HALF}H${-HALF}Z`;
+
 type Common = Pick<BoardProps<unknown, unknown>, 'selected' | 'targets' | 'showHints' | 'flipped' | 'onPoint'>;
 
 export interface FlatBoardProps extends Common {
@@ -35,7 +37,9 @@ export interface FlatBoardProps extends Common {
   /** The hint on a point that can be pressed now. */
   readonly mark?: (point: number) => ReactNode;
   /** What a press would do, shown under the mouse on a point that can be pressed. */
-  readonly preview?: ReactNode;
+  readonly preview?: (point: number) => ReactNode;
+  /** Outline of the area that belongs to a point. A square if omitted. */
+  readonly area?: string;
   /** The point the keyboard enters the board at. The first one if omitted. */
   readonly entry?: number;
   /**
@@ -134,9 +138,9 @@ export function FlatBoard(props: FlatBoardProps) {
             onFocus={() => setFocused(point)}
             onKeyDown={(event) => onKeyDown(event, point)}
           >
-            <rect x={-HALF} y={-HALF} width={UNIT} height={UNIT} fill="transparent" />
+            <path d={props.area ?? SQUARE} fill="transparent" />
             {target && showHints && props.mark?.(point)}
-            {target && props.preview}
+            {target && props.preview?.(point)}
             <circle className="focus-ring" r="47" />
           </g>
         );

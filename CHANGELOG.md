@@ -13,6 +13,8 @@ Nothing has been released yet. The website is built from `main`.
 - A home page with all games, and statistics for each of them.
 - Bagh-Chal and Gomoku with the same features.
 - Twelve Men's Morris: diagonal mills, twelve pieces each, a 3D and a flat board of its own, a tutorial and five AI levels.
+- Hex on boards from 7 × 7 to 13 × 13, with the swap.
+- Fanorona, with captures by approach and withdrawal.
 - Games for two on one device, or with a friend by invite link.
 - Clocks with an increment, in every game and also online. Players of an online match need the same version of the site.
 - Watching the computer play against itself.

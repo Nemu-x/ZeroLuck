@@ -6,7 +6,9 @@
 
 mod alpha_beta;
 mod bagh_chal;
+mod fanorona;
 mod gomoku;
+mod hex;
 mod morris;
 mod session;
 
@@ -22,6 +24,8 @@ pub static GAMES: &[&dyn Entry] = &[
     &Of::<::morris::TwelveMorris>::NEW,
     &Of::<::bagh_chal::BaghChal>::NEW,
     &Of::<::gomoku::Gomoku>::NEW,
+    &Of::<::hex::Hex>::NEW,
+    &Of::<::fanorona::Fanorona>::NEW,
 ];
 
 pub fn find(game: &str) -> Option<&'static dyn Entry> {
@@ -30,7 +34,7 @@ pub fn find(game: &str) -> Option<&'static dyn Entry> {
 
 /// What a game needs, besides its rules, to be played.
 pub trait Playable: Game + 'static {
-    /// Rule variants by name, the default first.
+    /// Rule variants by name, in the order players see them.
     const VARIANTS: &'static [(&'static str, Self::Config)];
 
     /// What the computer remembers from one move to the next, usually a table.
