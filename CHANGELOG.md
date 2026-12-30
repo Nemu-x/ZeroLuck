@@ -13,6 +13,8 @@ Nothing has been released yet. The website is built from `main`.
 - A home page with all games, and statistics for each of them.
 - Bagh-Chal and Gomoku with the same features.
 - Games for two on one device, or with a friend by invite link.
+- Clocks with an increment, in every game and also online. Players of an online match need the same version of the site.
+- Watching the computer play against itself.
 - English and Russian, with light, dark and true-black themes.
 
 [Unreleased]: https://github.com/Nemu-x/ZeroLuck/commits/main
