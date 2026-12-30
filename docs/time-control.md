@@ -9,7 +9,7 @@ How clocks work in every game, on one device, against the computer and online. T
 - **The increment is earned by a finished turn.** A turn of several actions, such as closing a mill and capturing, earns it once. The turn that ends the game earns nothing.
 - **Whoever runs out of time loses**, even if the opponent could no longer win on the board. The games here have no common idea of "not enough pieces to win", so one simple rule applies to all of them.
 - A move that ends the game in time wins, draws or loses as usual.
-- Under 20 seconds the clock changes shape as well as colour and a sound plays once, if sounds are on. Screen readers hear only 60, 20 and 10 seconds.
+- Under 20 seconds the clock changes shape as well as colour and a quiet sound plays at 20 and at 10, if sounds are on. Screen readers hear only 60, 20 and 10 seconds.
 
 Time is measured between two moments of a clock that never jumps (`performance.now()`). The display ticks, the measurement does not, so a throttled timer or a slow frame costs nobody anything.
 
