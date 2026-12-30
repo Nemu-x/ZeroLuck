@@ -35,6 +35,12 @@ importers:
       '@zeroluck/ai-worker':
         specifier: workspace:*
         version: link:../../packages/ai-worker
+      '@zeroluck/board-bagh-chal-3d':
+        specifier: workspace:*
+        version: link:../../packages/board-bagh-chal-3d
+      '@zeroluck/board-gomoku-3d':
+        specifier: workspace:*
+        version: link:../../packages/board-gomoku-3d
       '@zeroluck/board-morris-3d':
         specifier: workspace:*
         version: link:../../packages/board-morris-3d

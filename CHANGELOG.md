@@ -11,6 +11,7 @@ Nothing has been released yet. The website is built from `main`.
 - Nine Men's Morris: full rules, a 3D and a flat board, a tutorial, five AI levels, saved games and replays.
 - Bagh-Chal and Gomoku with flat boards, tutorials, five AI levels, saved games and replays.
 - A home page with all games, and statistics for each of them.
+- Bagh-Chal and Gomoku with the same features.
 - Games for two on one device, or with a friend by invite link.
 - English and Russian, with light, dark and true-black themes.
 

@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import {
   type BaghChalMove,
   type BaghChalView,
@@ -78,8 +79,7 @@ export default defineGame<BaghChalView, BaghChalMove>({
 
   grid: () => GRID,
   Board,
-  // Plug the 3D board in here: lazy(() => import('@zeroluck/board-bagh-chal-3d'))
-  Board3D: null,
+  Board3D: lazy(() => import('@zeroluck/board-bagh-chal-3d')),
   Diagram,
   Piece: PieceIcon,
   Tray,

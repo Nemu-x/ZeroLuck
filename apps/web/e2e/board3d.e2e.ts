@@ -20,6 +20,18 @@ async function ivory(page: Page, x: number, y: number): Promise<number> {
   }, shot.toString('base64'));
 }
 
+/** Waits until the 3D scene stands and returns its place on the page. */
+async function scene(page: Page) {
+  const stage = page.locator('.stage-3d');
+  const box = await stage.boundingBox();
+  if (!box) throw new Error('no stage');
+  // A new canvas is 300 by 150 pixels and transparent until the scene stands.
+  const canvas = stage.locator('canvas').first();
+  await expect.poll(async () => (await canvas.boundingBox())?.height, { timeout: 30_000 }).toBeCloseTo(box.height, 0);
+  await expect(stage.locator('div[style*="opacity"]').first()).toHaveCSS('opacity', '1');
+  return { box };
+}
+
 for (const [name, viewport, still] of [
   ['desktop', { width: 1440, height: 900 }, true],
   ['phone', { width: 390, height: 844 }, false],
@@ -31,13 +43,7 @@ for (const [name, viewport, still] of [
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await start(page, [/One device/]);
-      const stage = page.locator('.stage-3d');
-      const box = await stage.boundingBox();
-      if (!box) throw new Error('no stage');
-      // A new canvas is 300 by 150 pixels and transparent until the scene stands.
-      const canvas = stage.locator('canvas');
-      await expect.poll(async () => (await canvas.boundingBox())?.height, { timeout: 30_000 }).toBeCloseTo(box.height, 0);
-      await expect(stage.locator('div[style*="opacity"]')).toHaveCSS('opacity', '1');
+      const { box } = await scene(page);
       // Walk down the middle line until both sides have placed a piece on it.
       const x = box.x + box.width / 2;
       let first = 0;
@@ -62,5 +68,27 @@ for (const [name, viewport, still] of [
       await expect(point(page, 'a7')).toHaveAccessibleName('a7, ivory piece');
       expect(errors).toEqual([]);
     });
+
+    for (const game of ['bagh-chal', 'gomoku'] as const) {
+      test(`the 3D board of ${game} takes a press`, async ({ page }) => {
+        const errors: string[] = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        await start(page, [/One device/], game);
+        const { box } = await scene(page);
+        const before = await page.screenshot({ clip: box });
+        const confirm = page.getByRole('button', { name: 'Place here' });
+        for (let y = 0.5; y < 0.75 && (await savedMoves(page)).length === 0; y += 0.03) {
+          await page.mouse.click(box.x + box.width / 2, box.y + box.height * y);
+          await page.waitForTimeout(150);
+          if (await confirm.isVisible()) await confirm.click();
+        }
+        await expect.poll(async () => (await savedMoves(page)).length).toBe(1);
+        // Let the piece land before the picture is taken.
+        await page.waitForTimeout(1500);
+        const after = await page.screenshot({ path: `test-results/screens/3d-${name}-${game}.png`, clip: box });
+        expect(after.equals(before)).toBe(false);
+        expect(errors).toEqual([]);
+      });
+    }
   });
 }

@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { decodeGomokuMove, type GomokuMove, type GomokuView, parseGomokuView } from '@zeroluck/engine';
 import { defineGame } from '../../play/definition';
 import { Board, Diagram, PieceIcon } from './Board';
@@ -37,8 +38,7 @@ export default defineGame<GomokuView, GomokuMove>({
 
   grid: () => GRID,
   Board,
-  // Plug the 3D board in here: lazy(() => import('@zeroluck/board-gomoku-3d'))
-  Board3D: null,
+  Board3D: lazy(() => import('@zeroluck/board-gomoku-3d')),
   Diagram,
   Piece: PieceIcon,
   Tray: null,
