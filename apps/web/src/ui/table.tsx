@@ -8,6 +8,7 @@ import { updateSettings, useSettings } from '../app/settings';
 import type { TableInput, TableState } from '../play/controller';
 import { buttonsOf } from '../play/hand';
 import { lastTurn, type Position, turnsOf } from '../play/timeline';
+import { PlayerClock } from './clock';
 import { Dialog, IconButton } from './controls';
 
 export interface Prompt {
@@ -75,11 +76,13 @@ export function Seat({ state, side, shown }: { state: TableState; side: Side; sh
   const position = positions[shown] ?? positions[0];
   if (!position) return null;
   const seat = record.seats[side];
-  const shared = record.seats.every((s) => s.kind === 'human');
+  // Two people at one device, or two computers: the sides are all there is to tell them apart.
+  const shared = record.seats[0].kind === record.seats[1].kind;
   const active = !record.result && position.player === side;
   const name = shared ? sideName(t, side) : t(SEAT_NAMES[seat.kind]);
   const detail =
     seat.kind === 'computer' ? t(`level.${seat.level}`) : shared ? '' : sideName(t, side);
+  const timed = state.clock !== null;
   return (
     <section className={active ? 'seat active' : 'seat'} aria-label={name}>
       <game.Piece side={side} />
@@ -87,8 +90,9 @@ export function Seat({ state, side, shown }: { state: TableState; side: Side; sh
         <strong>{name}</strong>
         {detail && <small>{detail}</small>}
       </div>
-      {active && <span className="to-move">{t('player.toMove')}</span>}
+      {active && <span className={timed ? 'sr-only' : 'to-move'}>{t('player.toMove')}</span>}
       {game.Tray && <game.Tray view={position.view} side={side} />}
+      <PlayerClock state={state} side={side} shown={shown} />
     </section>
   );
 }

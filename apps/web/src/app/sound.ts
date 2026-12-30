@@ -54,7 +54,7 @@ function knock(ctx: AudioContext, pitch: number, volume: number, length: number)
 const chord = (ctx: AudioContext, pitches: number[], step: number, length: number) =>
   pitches.forEach((pitch, i) => tone(ctx, i * step, pitch, 0.12, length));
 
-const VOICES: Record<GameEvent, (ctx: AudioContext) => void> = {
+const VOICES: Record<GameEvent | 'low', (ctx: AudioContext) => void> = {
   place: (ctx) => knock(ctx, 210, 0.4, 0.09),
   slide: (ctx) => knock(ctx, 150, 0.3, 0.14),
   capture: (ctx) => knock(ctx, 95, 0.5, 0.18),
@@ -63,12 +63,14 @@ const VOICES: Record<GameEvent, (ctx: AudioContext) => void> = {
     knock(ctx, 210, 0.4, 0.09);
     chord(ctx, [523, 784], 0.08, 0.4);
   },
+  /** Little time left. */
+  low: (ctx) => chord(ctx, [880, 880], 0.16, 0.12),
   won: (ctx) => chord(ctx, [392, 523, 659, 784], 0.11, 0.7),
   lost: (ctx) => chord(ctx, [330, 277, 220], 0.16, 0.7),
   drawn: (ctx) => chord(ctx, [330, 330], 0.2, 0.5),
 };
 
-export function playSound(event: GameEvent): void {
+export function playSound(event: GameEvent | 'low'): void {
   if (!getSettings().sound) return;
   try {
     context ??= new AudioContext();

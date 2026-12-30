@@ -95,6 +95,10 @@ The flat board remains for devices without WebGL and for everyone who prefers it
 
 All games use the same five names, from beginner to master. A newcomer should be able to win against the beginner. Make it weaker through a shallower search, a simpler evaluation and slips that follow from the position, never through random moves, so that every game can be repeated.
 
+Keep the hard time limits within 0.4, 0.4, 1.2, 3 and 8 seconds. With a clock the app scales the limits down from these values, and a level that takes longer could lose on time.
+
+[Clocks and games of the computer against itself](time-control.md) work without any code in the game. Both need `play` to respect its time limits.
+
 Measure each level against the one below and add the numbers to [ai-benchmarks.md](ai-benchmarks.md):
 
 ```bash

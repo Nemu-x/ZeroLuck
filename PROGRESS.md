@@ -24,11 +24,14 @@ Only things that exist and were checked are listed as done.
 - Twelve Men's Morris in the app with a 3D and a flat board, sharing its code with Nine Men's Morris
 - 3D boards for Bagh-Chal and Gomoku in the app, not tried on a real phone
 - 3D board for Hnefatafl, not in the app yet
+- Clocks on one device, against the computer and online, see `docs/time-control.md`
+- Games the computer plays against itself, with a repeatable opening
 
 ## Not done yet
 
 - Online play between different networks and on real phones is untested
 - TURN servers cannot be set in the app
+- Online clocks over real WebRTC, and the computer keeping its time on slow phones, are untested
 - Offline mode
 - Bagh-Chal, Gomoku and Twelve Men's Morris: Master against Expert at full thinking time is unmeasured
 - Hex and Fanorona: Master against Expert was measured at a fifth of the time only, and the 3D boards not on a real phone

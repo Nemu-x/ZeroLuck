@@ -35,7 +35,8 @@ export function computeStats(games: readonly GameRecord[]): Stats {
   const online = blank();
   let shared = 0;
   for (const { seats, result } of games) {
-    if (!result) continue;
+    // Games the computer plays against itself are nobody's results.
+    if (!result || !seats.some((s) => s.kind === 'human')) continue;
     const other = seats.findIndex((s) => s.kind !== 'human');
     const seat = seats[other];
     if (!seat) {

@@ -18,6 +18,7 @@
     "@zeroluck/board-fanorona-3d": "workspace:*",
     "@zeroluck/board-gomoku-3d": "workspace:*",
     "@zeroluck/board-hex-3d": "workspace:*",
+    "@zeroluck/clock": "workspace:*",
     "@zeroluck/engine": "workspace:*",
     "@zeroluck/localization": "workspace:*",
     "@zeroluck/network": "workspace:*",

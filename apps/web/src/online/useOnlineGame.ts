@@ -25,10 +25,17 @@ function reviveOnReturn(game: OnlineGame): () => void {
       if (status === 'reconnecting' || status === 'waiting' || status === 'failed') void game.retry();
     }, RECOVERY_MS);
   };
+  const leaving = () => {
+    if (document.visibilityState === 'hidden') game.keep();
+  };
+  document.addEventListener('visibilitychange', leaving);
+  addEventListener('pagehide', game.keep);
   document.addEventListener('visibilitychange', check);
   addEventListener('online', check);
   return () => {
     clearTimeout(timer);
+    document.removeEventListener('visibilitychange', leaving);
+    removeEventListener('pagehide', game.keep);
     document.removeEventListener('visibilitychange', check);
     removeEventListener('online', check);
   };

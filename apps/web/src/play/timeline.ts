@@ -111,9 +111,14 @@ export function rebuild(game: Game, record: GameRecord): Timeline | null {
   const online = seats.some((s) => s.kind === 'remote');
   // Online games are kept once they are over: nobody could continue them from here.
   if (!result) return online ? null : timeline;
+  if (result.reason === 'time') return timeRanOut(record, timeline.current.player) ? timeline : null;
   const agreed = online && ['agreement', 'mutual-resignation'].includes(result.reason);
   return (result.winner === null ? agreed : result.reason === 'resign') ? timeline : null;
 }
+
+/** Only the player on move can run out of time, and the saved clock has to say so. */
+const timeRanOut = ({ clock, result }: GameRecord, player: Side): boolean =>
+  clock?.left[player] === 0 && result?.winner === 1 - player;
 
 /** Only the last position of a game, for pictures of it. The start if a move is illegal. */
 export function latestView(game: Game, variant: string, moves: readonly number[]): unknown {

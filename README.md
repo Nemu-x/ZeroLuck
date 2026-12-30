@@ -22,6 +22,7 @@ Website: https://zeroluck.nemux.dev
 | `packages/board-kit-3d` | What all 3D boards share: stage, camera, materials, input |
 | `packages/board-*-3d` | One 3D board per game |
 | `packages/ai-worker` | Runs the AI in a Web Worker |
+| `packages/clock` | Time control, see [docs/time-control.md](docs/time-control.md) |
 | `packages/network` | Peer-to-peer matches |
 | `packages/storage` | Saved games and statistics |
 | `packages/localization` | English and Russian texts |

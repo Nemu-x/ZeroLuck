@@ -55,6 +55,8 @@ These are the Morris settings, defined once in `level.rs`. The interface passes 
 
 No new iteration starts after the soft limit, and the hard limit cuts the search. **These are ceilings.** Up to expert the depth usually ends the search far earlier, often within a tenth of a second, so the interface should add its own pause if an instant answer feels wrong. The depth caps are deliberate: they keep a level equally strong on a fast and on a slow device.
 
+With a clock, `packages/ai-worker/src/levels.ts` works out what an action may cost and scales both limits down if a level could take longer. The longest times it assumes are 0.4, 0.4, 1.2, 3 and 8 seconds, from beginner to master, for every game. The rule is in [time-control.md](time-control.md). Depth and node limits stay as they are, so without a clock, or with plenty of time, a level plays as always.
+
 A weaker move is chosen from the moves that score only slightly below the best one. Which positions get one follows from the position itself, so games can be replayed exactly. A move that the level sees losing by force is never chosen.
 
 ## Other games

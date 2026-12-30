@@ -38,10 +38,10 @@ export class AiClient {
   }
 
   /** Rejects with `AiCancelled`, or with `AiFailed` if a restarted worker fails too. */
-  think(game: string, state: Uint8Array, level: Level): Promise<number> {
+  think(game: string, state: Uint8Array, level: Level, timeScale = 1): Promise<number> {
     this.cancel();
     return new Promise((resolve, reject) => {
-      const request = { id: ++this.#lastId, game, state, level: LEVELS[level] };
+      const request = { id: ++this.#lastId, game, state, level: LEVELS[level], timeScale };
       this.#job = { request, retries: 1, timer: undefined, resolve, reject };
       this.#send(this.#job);
     });

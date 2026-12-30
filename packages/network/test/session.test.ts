@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { MatchSession } from '../src/index';
+import { MatchSession, PROTOCOL_VERSION } from '../src/index';
 import type { MatchState, SessionSnapshot } from '../src/index';
 import { InMemoryTransport } from '../src/memory';
 import { MAX_MESSAGE_LENGTH, MAX_SYNC_LENGTH } from '../src/messages';
@@ -107,7 +107,7 @@ describe('pairing', () => {
   test('stops on another protocol version', async () => {
     const table = await seat();
     table.guestLine.drop();
-    table.hub.tamper = (m, from) => (from === 'G' ? { ...m, v: 2, extra: true } : m);
+    table.hub.tamper = (m, from) => (from === 'G' ? { ...m, v: 3, extra: true } : m);
     await table.guestLine.connect();
     await run(100);
     expect(table.host.getState()).toMatchObject({
@@ -157,7 +157,7 @@ describe('play', () => {
     const start = table.host.game?.stateHash();
     await moves(table, 2);
     const move = table.hub.sent.find((s) => s.message.t === 'move')?.message as Json;
-    expect(move).toMatchObject({ v: 1, ply: 0, code: 2, round: 0, prevHash: start });
+    expect(move).toMatchObject({ v: PROTOCOL_VERSION, ply: 0, code: 2, round: 0, prevHash: start });
     expect(move.matchId).toBe(table.host.getState().matchId);
     const ack = table.hub.sent.find((s) => s.from === 'G' && s.message.seq === move.seq && s.message.t === 'ack');
     expect(ack?.message.stateHash).toBe(move.stateHash);
@@ -196,7 +196,7 @@ describe('hostile peers', () => {
     for (const m of list) next.apply(m);
     const prevHash = next.stateHash();
     next.apply(code);
-    return { t: 'move', matchId, round, ply: list.length, code, prevHash, stateHash: next.stateHash() };
+    return { t: 'move', matchId, round, ply: list.length, code, prevHash, stateHash: next.stateHash(), left: null };
   };
 
   test.each<[string, (move: Json) => Json]>([
@@ -285,9 +285,9 @@ describe('hostile peers', () => {
     const intruder = MatchSession.join({ transport: line, game: race });
     await intruder.start();
     const genuine = table.hub.sent.find((s) => s.from === 'G' && s.message.link)?.message;
-    table.hub.raw('X', 'H', JSON.stringify({ ...legal(table, 2), v: 1, link: genuine?.link, seq: 3 }));
-    table.hub.raw('X', 'H', JSON.stringify({ v: 1, t: 'error', link: genuine?.link, code: 'left' }));
-    table.hub.raw('X', 'H', JSON.stringify({ v: 2, t: 'hello' }));
+    table.hub.raw('X', 'H', JSON.stringify({ ...legal(table, 2), v: PROTOCOL_VERSION, link: genuine?.link, seq: 3 }));
+    table.hub.raw('X', 'H', JSON.stringify({ v: PROTOCOL_VERSION, t: 'error', link: genuine?.link, code: 'left' }));
+    table.hub.raw('X', 'H', JSON.stringify({ v: 3, t: 'hello' }));
     await run(3000);
     expect(intruder.getState()).toMatchObject({ status: 'failed', reason: { code: 'seat-taken' } });
     expect(table.host.getState()).toMatchObject({ moves: [1], status: 'playing' });

@@ -5,7 +5,9 @@ ZeroLuck has no game server. That keeps it free and private from us, and it has 
 ## Fair play
 
 - **There is no real anti-cheat.** Illegal moves are rejected, but nobody can tell whether your opponent uses an engine or follows someone's advice.
-- A player can modify their own copy, stall, or leave when losing. The match has no clock and no referee, and nothing is recorded elsewhere.
+- A player can modify their own copy, stall, or leave when losing. There is no referee, and nothing is recorded elsewhere. Without a clock nobody can be made to move.
+- **A clock is only as honest as its owner.** Each device measures its own player. A modified copy can claim more time than is left, or never admit that it ran out. Your device compares this with its own measurement and tells you when they differ by more than 5 seconds, but it cannot prove anything and does not end the game.
+- **Both clocks stand still while the players are not connected.** Somebody can disconnect on purpose, or reload, and think in the meantime. The alternative would be to lose games to a bad connection.
 - A host who dislikes a random side can close the room and open a new one.
 
 ## Privacy
@@ -22,7 +24,7 @@ ZeroLuck has no game server. That keeps it free and private from us, and it has 
 - **Public relays can be slow, overloaded or gone.** Without a relay two players cannot find each other. A match already running does not need them, but reconnecting does. Other Nostr relays can be set with `signalingUrls`.
 - MQTT is a possible fallback: pass `joinRoom` from `@trystero-p2p/mqtt` 0.27.0 to `TrysteroTransport`. Both players need the same strategy. The package is not installed, and this path has not been tested.
 - Both players must be online at the same time. Correspondence play is not supported.
-- A browser may slow down or suspend a background tab, especially on phones. The match then reconnects when the tab is active again.
+- A browser may slow down or suspend a background tab, especially on phones. The match then reconnects when the tab is active again. With a clock, time goes on in a hidden tab, and running out of it may be noticed late.
 - A match can be open in one tab at a time. Browsers without Web Locks cannot enforce this, and then two tabs compete for the seat.
 - The app has no setting for a TURN server yet, so networks that need one cannot play.
 

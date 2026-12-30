@@ -14,6 +14,7 @@
     "smoke:webrtc": "node scripts/webrtc-smoke.mjs"
   },
   "dependencies": {
+    "@zeroluck/clock": "workspace:*",
     "trystero": "0.27.0"
   },
   "devDependencies": {
