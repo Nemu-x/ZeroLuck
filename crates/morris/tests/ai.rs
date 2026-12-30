@@ -1,88 +1,17 @@
 //! Tactical and behavioural tests of the AI.
 //!
-//! Expected answers never come from the engine under test: [`value`] and
-//! [`wins`] are plain exhaustive searches over the real rules, with no table, no
-//! pruning beyond stopping at a decided result, and no evaluation.
+//! Expected answers never come from the engine under test but from the plain
+//! searches in `common`.
+
+mod common;
 
 use ai_core::{Checkpoint, Level, Limits, MATE, PROVEN, Report, Settings, Table};
 use ai_core::{search, search_with};
+use common::{Case, after, moves, set_up, value, wins};
 use game_core::{Game, Outcome, Player, mix};
 use morris::{Config, Morris, Move};
 
 use Player::*;
-
-fn moves(g: &Morris) -> Vec<Move> {
-    let mut v = vec![];
-    g.legal_moves(&mut v);
-    v
-}
-
-fn after(g: &Morris, mv: Move) -> Morris {
-    let mut next = g.clone();
-    next.apply(mv).unwrap();
-    next
-}
-
-/// Can `p` force a win within `turns` turns of both players together?
-fn wins(g: &mut Morris, p: Player, turns: u32) -> bool {
-    match g.outcome() {
-        Outcome::Win(q, _) => return q == p,
-        Outcome::Draw(_) => return false,
-        Outcome::Ongoing => {}
-    }
-    if turns == 0 {
-        return false;
-    }
-    let me = g.current_player();
-    for mv in moves(g) {
-        let undo = g.make(mv);
-        let left = turns - u32::from(g.current_player() != me);
-        let won = wins(g, p, left);
-        g.unmake(undo);
-        if won == (me == p) {
-            return won;
-        }
-    }
-    me != p
-}
-
-/// The game value for the player on move (1, 0, -1) if it is settled within
-/// `turns` turns whatever happens, otherwise `None`.
-fn value(g: &mut Morris, turns: u32) -> Option<i32> {
-    let me = g.current_player();
-    match g.outcome() {
-        Outcome::Win(p, _) => return Some(if p == me { 1 } else { -1 }),
-        Outcome::Draw(_) => return Some(0),
-        Outcome::Ongoing if turns == 0 => return None,
-        Outcome::Ongoing => {}
-    }
-    let mut best = Some(-1);
-    for mv in moves(g) {
-        let undo = g.make(mv);
-        let same = g.current_player() == me;
-        let v = value(g, turns - u32::from(!same)).map(|v| if same { v } else { -v });
-        g.unmake(undo);
-        if v == Some(1) {
-            return v;
-        }
-        best = best.zip(v).map(|(a, b)| a.max(b));
-    }
-    best
-}
-
-/// Pieces as bit sets, reserves, player on move, turns the tactic takes.
-type Case = (u32, u32, [u8; 2], Player, u32);
-
-fn set_up(&(first, second, reserve, side, _): &Case) -> Morris {
-    let points = |set: u32| (0..24).filter(|p| set >> p & 1 == 1).collect::<Vec<u8>>();
-    Morris::from_position(
-        Config::default(),
-        [&points(first), &points(second)],
-        reserve,
-        side,
-    )
-    .unwrap()
-}
 
 /// The same board with another quiet counter and list of earlier positions.
 fn with_past(g: &Morris, quiet: u16, past: &[u64]) -> Morris {
@@ -161,7 +90,7 @@ const DEFENCES: &[Case] = &[
 #[test]
 fn finds_forced_wins() {
     for case in WINS {
-        let g = set_up(case);
+        let g: Morris = set_up(case);
         let (me, turns) = (case.3, case.4);
         assert!(wins(&mut g.clone(), me, turns), "bad case {case:x?}");
         assert!(!wins(&mut g.clone(), me, turns - 1), "bad case {case:x?}");
@@ -177,7 +106,7 @@ fn finds_forced_wins() {
 #[test]
 fn finds_forced_defences() {
     for case in DEFENCES {
-        let g = set_up(case);
+        let g: Morris = set_up(case);
         let foe = case.3.other();
         let holds = |mv| {
             let mut next = after(&g, mv);
@@ -196,7 +125,7 @@ fn finds_forced_defences() {
 fn lost_positions() -> Vec<Morris> {
     let mut list = vec![];
     for case in WINS.iter().filter(|c| c.4 == 3 && c.2 == [0, 0]) {
-        let g = set_up(case);
+        let g: Morris = set_up(case);
         // Whole turns, captures included.
         let turns = moves(&g).into_iter().flat_map(|mv| {
             let next = after(&g, mv);
@@ -238,7 +167,7 @@ fn a_lost_side_saves_itself_by_repetition() {
 #[test]
 fn a_winning_side_avoids_repetition() {
     // Six pieces against four, no immediate tactics.
-    let mut g = set_up(&(0x0a4a28, 0x410081, [0, 0], First, 0));
+    let mut g: Morris = set_up(&(0x0a4a28, 0x410081, [0, 0], First, 0));
     for _ in 0..3 {
         let r = think(&g, 50_000);
         assert!(r.score > 0);
@@ -324,7 +253,7 @@ fn short_proven_scores_are_true() {
 
 #[test]
 fn searches_are_reproducible() {
-    let g = set_up(&DEFENCES[9]);
+    let g: Morris = set_up(&DEFENCES[9]);
     let run = || {
         let r = think(&g, 40_000);
         (r.best, r.score, r.depth, r.nodes, r.pv)
@@ -359,7 +288,7 @@ fn weak_levels_take_a_win_on_the_spot() {
     for case in WINS.iter().filter(|c| c.4 == 1) {
         for level in Level::ALL {
             let settings: Settings<Morris> = level.profile().settings();
-            let mut g = set_up(case);
+            let mut g: Morris = set_up(case);
             for _ in 0..2 {
                 if g.outcome() == Outcome::Ongoing {
                     let r = search_with(&g, &settings, &mut Table::new(12), &mut |_| false);
