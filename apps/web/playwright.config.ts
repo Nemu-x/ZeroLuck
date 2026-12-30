@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import { ORIGIN, PORT, visitor } from './e2e/origin';
 
-/** The machines of the CI have neither a graphics card nor a way to look up the hidden names of local addresses. */
-const firefoxUserPrefs = { 'webgl.force-enabled': true, 'media.peerconnection.ice.obfuscate_host_addresses': false };
+/** The machines of the CI have no graphics card. */
+const firefoxUserPrefs = { 'webgl.force-enabled': true };
 
 /** Runs against the production build: `pnpm build` first. */
 export default defineConfig({

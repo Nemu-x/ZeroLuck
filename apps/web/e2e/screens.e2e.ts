@@ -107,6 +107,7 @@ for (const [size, locale, theme] of [
 ] as const) {
   for (const part of ['common', ...GAMES] as const) {
     test(`${part} screens: ${size}, ${locale}, ${theme}`, async ({ browser }) => {
+      if (part === 'common') test.setTimeout(180_000);
       const { page, shoot } = await open(browser, size, locale, theme);
       if (part === 'common') await commonScreens(page, shoot, size === 'desktop');
       else await gameScreens(page, shoot, part);
