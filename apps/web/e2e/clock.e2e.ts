@@ -242,7 +242,9 @@ for (const [size, locale, theme] of [
       );
       expect(await crowded()).toBe(false);
       // Some systems have a much wider font than others.
-      await page.addStyleTag({ content: ':root { --sans: "DejaVu Sans", Verdana, sans-serif }' });
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty('--sans', '"DejaVu Sans", Verdana, sans-serif'),
+      );
       await shoot(`11-wide-font-${game}`);
       expect(await crowded()).toBe(false);
     }

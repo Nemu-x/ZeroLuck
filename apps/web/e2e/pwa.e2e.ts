@@ -2,6 +2,8 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Browser, type BrowserContextOptions, expect, type Page } from '@playwright/test';
+import { createInvite } from '@zeroluck/network/invite';
+import { href } from '../src/app/router';
 import { buildSite, Pages } from './deployment';
 import { GAME_IDS, noOverflow, point, savedMoves } from './helpers';
 import { button, heading } from './lab';
@@ -179,6 +181,18 @@ test('an update starts by itself with the next visit, once', async ({ browser })
   await page.waitForTimeout(1_000);
   expect(loads).toBeLessThanOrEqual(2);
   await settled(page);
+});
+
+test('an invitation is answered with the new version, because both players need the same', async ({ browser }) => {
+  const page = await visit(browser);
+  await settled(page);
+  await deploy(page, second);
+  const link = pages.url + href.room('morris', createInvite());
+  await page.goto(link);
+  await page.reload();
+  await expect.poll(() => builds(page).catch(() => [])).toEqual(['second']);
+  expect(page.url()).toBe(link);
+  await expect(heading(page, 'A friend invites you to play')).toBeVisible();
 });
 
 test('a half finished deployment changes nothing', async ({ browser }) => {
