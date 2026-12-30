@@ -5,6 +5,7 @@ ZeroLuck has no game server. That keeps it free and private from us, and it has 
 ## Fair play
 
 - **There is no real anti-cheat.** Illegal moves are rejected, but nobody can tell whether your opponent uses an engine or follows someone's advice.
+- The app offers its own analysis only after a game is over. That is a courtesy, not a protection: the same position can be set up on another device.
 - A player can modify their own copy, stall, or leave when losing. There is no referee, and nothing is recorded elsewhere. Without a clock nobody can be made to move.
 - **A clock is only as honest as its owner.** Each device measures its own player. A modified copy can claim more time than is left, or never admit that it ran out. Your device compares this with its own measurement and tells you when they differ by more than 5 seconds, but it cannot prove anything and does not end the game.
 - **Both clocks stand still while the players are not connected.** Somebody can disconnect on purpose, or reload, and think in the meantime. The alternative would be to lose games to a bad connection.

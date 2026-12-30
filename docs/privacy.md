@@ -6,6 +6,8 @@ ZeroLuck has no accounts, no analytics, no ads and no cookies. The project runs 
 
 Settings, saved games, statistics and the session of an online match are kept in this browser's local storage and IndexedDB. They are not uploaded. The session holds the secret that lets you return to your match. Clearing the site data in the browser deletes everything.
 
+The battery saver can read the charge level in browsers that offer it. The value is used on the spot and neither stored nor sent.
+
 ## Who sees something
 
 | When | Who | What |

@@ -26,12 +26,16 @@ Only things that exist and were checked are listed as done.
 - 3D board for Hnefatafl, not in the app yet
 - Clocks on one device, against the computer and online, see `docs/time-control.md`
 - Games the computer plays against itself, with a repeatable opening
+- Analysis of finished games: evaluation line, turning points and preferred moves, see `docs/analysis.md`
+- Taking back moves in local games
+- Battery saver: simpler 3D at 30 frames per second and shorter thinking, automatic where the browser reports the battery
 
 ## Not done yet
 
 - Online play between different networks and on real phones is untested
 - TURN servers cannot be set in the app
 - Online clocks over real WebRTC, and the computer keeping its time on slow phones, are untested
+- How much battery the saver saves is unmeasured
 - Offline mode
 - Bagh-Chal, Gomoku and Twelve Men's Morris: Master against Expert at full thinking time is unmeasured
 - Hex and Fanorona: Master against Expert was measured at a fifth of the time only, and the 3D boards not on a real phone

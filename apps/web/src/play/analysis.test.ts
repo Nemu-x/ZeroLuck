@@ -20,7 +20,7 @@ const lineOf = (id: string, moves: readonly number[]) => {
 };
 
 test('words follow the numbers, and certainty is only for proofs', () => {
-  expect([500, 579, 580, 700, 850, 999, 1000].map((s) => standingOf(s).edge)).toEqual([
+  expect([500, 599, 600, 700, 850, 999, 1000].map((s) => standingOf(s).edge)).toEqual([
     'even',
     'even',
     'slight',
@@ -44,7 +44,7 @@ describe('turning points', () => {
       game,
       line.plies,
       // Costs: 0 by the first player's own best move, 300, nothing, a gain, 150.
-      analysis([500, 300, 600, 590, 580, 430], [0, 9, 9, 9, 10, 7]),
+      analysis([500, 300, 620, 610, 600, 430], [0, 9, 9, 9, 10, 7]),
     );
     expect(points.map((p) => [p.ply, p.player, p.before.edge, p.after.edge])).toEqual([
       [1, 1, 'clear', 'slight'],

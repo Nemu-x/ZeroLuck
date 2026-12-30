@@ -304,7 +304,7 @@ export const en = {
   'settings.saver.off': 'Off',
   'settings.saver.text':
     'Simpler 3D with fewer frames, and less thinking time for the computer. Expert and Master play a little weaker.',
-  'settings.saver.auto.text': 'Automatic means below 20% without a charger.',
+  'settings.saver.auto.text': 'Automatic: turns on below 20% when not charging.',
   'settings.game': 'Game',
   'settings.sound': 'Sound',
   'settings.hints': 'Mark available moves',
