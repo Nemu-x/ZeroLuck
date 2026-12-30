@@ -28,6 +28,13 @@ async function withDemo(root, work) {
   }
 }
 
+/** The board fades in; on a busy machine that can start late. */
+const faded = (page) =>
+  page.waitForFunction(() => {
+    const shade = document.querySelector('canvas')?.parentElement.parentElement;
+    return shade && getComputedStyle(shade).opacity === '1';
+  });
+
 /** Presses a button of the demo page, visible or not. */
 export const press = (page, label) =>
   page.evaluate((l) => {
@@ -64,11 +71,7 @@ export async function shoot(root, all) {
       await page.goto(`${base}?bare&shot=${s.shot}&quality=${s.quality ?? 'high'}${s.extra ?? ''}`);
       await page.waitForSelector('canvas');
       await page.waitForTimeout(1800);
-      // The board fades in; on a busy machine that can start late.
-      await page.waitForFunction(() => {
-        const shade = document.querySelector('canvas').parentElement.parentElement;
-        return getComputedStyle(shade).opacity === '1';
-      });
+      await faded(page);
       await page.waitForTimeout(400);
       if (s === shots[0]) {
         console.log(
@@ -190,6 +193,7 @@ export async function check(root, { all, some, jumps, cuts, wobble = 0.35, extra
       await page.goto(`${base}?bare&shot=${shot}&quality=${quality}${query}`);
       await page.waitForSelector('canvas');
       await still(page);
+      await faded(page);
       return page;
     };
     const drawsIn = async (page, ms) => {

@@ -502,7 +502,11 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
     wanted: ReadonlyMap<string, LightLine>,
     colour: Color,
     { live, play, wait }: { live: boolean; play: boolean; wait: number },
-    mode: GlowMode = 'light',
+    {
+      mode,
+      height = 0.0205,
+      strength = 1,
+    }: { readonly mode?: GlowMode; readonly height?: number; readonly strength?: number } = {},
   ): string[] {
     for (const key of [...this.lines.keys()]) {
       if (wanted.has(key) && live) continue;
@@ -521,7 +525,7 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
       if (this.lines.has(key)) continue;
       fresh.push(key);
       const glow = Glow.line(from, to, origin, colour, this.gain(1.9), mode);
-      glow.position.y = 0.0205;
+      glow.position.y = height;
       this.root.add(glow);
       this.lines.set(key, glow);
       const reach = from.distanceTo(to) + 1.4;
@@ -532,7 +536,7 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
         apply: (t) => {
           glow.set('uGrow', mix(0.2, reach, inOut(Math.min(1, t * 1.25))));
           glow.set('uSteady', mix(1.5, 0.62, t));
-          glow.set('uAlpha', Math.min(1, t * 8));
+          glow.set('uAlpha', strength * Math.min(1, t * 8));
         },
       });
     }
