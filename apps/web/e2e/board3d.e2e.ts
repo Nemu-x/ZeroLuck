@@ -76,7 +76,7 @@ for (const [name, viewport, still] of [
       expect(errors).toEqual([]);
     });
 
-    for (const game of ['bagh-chal', 'gomoku', 'twelve-mens-morris', 'hex', 'fanorona', 'hnefatafl'] as const) {
+    for (const game of ['bagh-chal', 'gomoku', 'twelve-mens-morris', 'hex', 'fanorona', 'hnefatafl', 'raumschach'] as const) {
       test(`the 3D board of ${game} takes a press`, async ({ page, browserName }) => {
         await needs3D(page, browserName);
         const errors: string[] = [];
@@ -86,6 +86,13 @@ for (const [name, viewport, still] of [
         const before = await page.screenshot({ clip: box });
         const confirm = page.getByRole('button', { name: 'Place here' });
         const landing = page.getByRole('heading', { name: 'Choose where to go' });
+        if (game === 'raumschach') {
+          // The pawn in the middle of level B, and the cell in front of it.
+          for (const y of [0.695, 0.64]) {
+            await page.mouse.click(box.x + box.width * (name === 'phone' ? 0.746 : 0.655), box.y + box.height * y);
+            await page.waitForTimeout(150);
+          }
+        }
         for (let y = game === 'fanorona' ? 0.33 : 0.5; y < 0.75 && (await savedMoves(page)).length === 0; y += 0.03) {
           await page.mouse.click(box.x + box.width / 2, box.y + box.height * y);
           await page.waitForTimeout(150);

@@ -11,7 +11,7 @@ const PLATE = SIZE * UNIT;
 
 const sideOf = (piece: number): Side => (piece < BLACK ? 0 : 1);
 
-/** One level: a plate of stone with its letter in the gap beside it. */
+/** One level: a plate of stone. Its letter is at half height, where the column beside it has a gap. */
 function Plate({ level, slab, flipped }: { level: number; slab: string; flipped: boolean }) {
   const { x, y } = plateOf(level);
   const size = { width: PLATE + 24, height: PLATE + 24, rx: 20 };
@@ -28,7 +28,7 @@ function Plate({ level, slab, flipped }: { level: number; slab: string; flipped:
           .map(([c, r]) => `M${c * UNIT} ${r * UNIT}h${UNIT}v${UNIT}h${-UNIT}Z`)
           .join('')}
       />
-      <text className="raum-level" x={left ? PLATE + 48 : -48} y={PLATE - 12} textAnchor="middle">
+      <text className="raum-level" x={left ? PLATE + 48 : -48} y={PLATE / 2 + 19} textAnchor="middle">
         {'ABCDE'[level]}
       </text>
       <g className="coordinates raum-names">

@@ -34,7 +34,7 @@ export function Figure({ piece }: { piece: number }) {
         <rect className="body" x="-26" y="22" width="52" height="14" rx="7" />
       )}
       {black && <path className="band" d="M-22 29.5H22" />}
-      {kind === UNICORN && <path className="horn" d="M-6 -21L-27 -38L-1 -28Z" />}
+      {kind === UNICORN && <path className="horn" d="M-9 -18L-32 -41L0 -29Z" />}
       <path className="body" d={BODIES[kind] ?? ''} />
       {kind === QUEEN && [[-23, -19], [-9, -28], [9, -28], [23, -19]].map(([x, y]) => <circle key={x} className="body" cx={x} cy={y} r="4.5" />)}
       {DETAILS[kind] && <path className="detail" d={DETAILS[kind]} />}

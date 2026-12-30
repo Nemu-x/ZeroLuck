@@ -5,7 +5,7 @@ const UNIT = 25;
 const PLATE = { width: SIZE, depth: SIZE, unit: UNIT, turn: -0.42 };
 const project = place(PLATE);
 /** Each level stands to the right of the one below it, and higher. */
-const SHIFT = (level: number) => [(level - 2) * 82, (2 - level) * 47 + 6] as const;
+const SHIFT = (level: number) => [(level - 2) * 80, (2 - level) * 62 + 8] as const;
 
 const square = (c: number, r: number, size = 1) =>
   pathOf([project(c, r), project(c + size, r), project(c + size, r + size), project(c, r + size)]);

@@ -23,6 +23,8 @@ const SCENES: Record<GameId, readonly [number, readonly [number, number], (moves
   fanorona: [2, [4, 1], (moves) => moves.findIndex((code, i) => i > 8 && code >> 12 === 3)],
   // The fight is on and some men are gone.
   hnefatafl: [2, [1, 3], (moves) => Math.floor(moves.length / 2)],
+  // Both sides have come out and some pieces are gone.
+  raumschach: [7, [1, 3], (moves) => Math.floor(moves.length / 2)],
   // The offer to swap.
   hex: [3, [2, 1], () => 1],
 };
