@@ -71,12 +71,12 @@ async function gameScreens(page: Page, shoot: Shoot, game: GameId) {
   await shoot(`${game}-5-result`);
 }
 
-async function commonScreens(page: Page, shoot: Shoot, wide: boolean) {
+async function commonScreens(page: Page, shoot: Shoot, wide: boolean, played: readonly GameId[]) {
   await page.goto('/');
   await expect(page.locator('.hero-board')).toHaveCount(GAME_IDS.length);
   await page.waitForTimeout(500);
   await shoot('home', true);
-  for (const game of GAMES) await playThrough(page, game);
+  for (const game of played) await playThrough(page, game);
   await start(page, [/^(Computer|Компьютер)$/, /^(Novice|Новичок)$/, /^(Tigers|Тигры)/], 'bagh-chal');
   await expect(page.locator('.seat-bottom .seat.active')).toBeVisible({ timeout: 10_000 });
   await shoot('game');
@@ -106,11 +106,14 @@ for (const [size, locale, theme] of [
   ['landscape', 'en', 'oled'],
 ] as const) {
   for (const part of ['common', ...GAMES] as const) {
-    test(`${part} screens: ${size}, ${locale}, ${theme}`, async ({ browser }) => {
+    test(`${part} screens: ${size}, ${locale}, ${theme}`, async ({ browser, browserName }) => {
       if (part === 'common') test.setTimeout(180_000);
       const { page, shoot } = await open(browser, size, locale, theme);
-      if (part === 'common') await commonScreens(page, shoot, size === 'desktop');
-      else await gameScreens(page, shoot, part);
+      if (part === 'common') {
+        // WebKit needs minutes for all of them on the machines of the CI. The other tests play them too.
+        const played = browserName === 'webkit' ? (['morris', 'bagh-chal'] as const) : GAMES;
+        await commonScreens(page, shoot, size === 'desktop', played);
+      } else await gameScreens(page, shoot, part);
     });
   }
 }
