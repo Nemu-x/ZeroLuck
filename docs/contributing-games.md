@@ -76,7 +76,7 @@ Then add one card to `GAMES` in `apps/web/src/games/index.ts`. The name and tagl
 
 The two sides must differ in shape or marking, not only in colour. Check the board at 320 px, in all three themes, and with the keyboard.
 
-A 3D board is optional. It is a package whose default export takes `TableBoardProps` and `quality`. Add it to the dependencies of `apps/web` and set one line in the definition:
+A 3D board is optional. It is a package whose default export takes `TableBoardProps` and `quality`. `packages/board-kit-3d` brings the stage, camera and input. Add it to the dependencies of `apps/web` and set one line in the definition:
 
 ```tsx
 Board3D: lazy(() => import('@zeroluck/board-<id>-3d')),
