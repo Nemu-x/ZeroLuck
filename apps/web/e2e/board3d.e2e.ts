@@ -14,7 +14,8 @@ async function ivory(page: Page, x: number, y: number): Promise<number> {
     image.src = `data:image/png;base64,${data}`;
     await image.decode();
     const { width: w, height: h } = image;
-    const context = new OffscreenCanvas(w, h).getContext('2d') as OffscreenCanvasRenderingContext2D;
+    const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
     context.drawImage(image, 0, 0);
     const { data: rgba } = context.getImageData(0, 0, w, h);
     let bright = 0;

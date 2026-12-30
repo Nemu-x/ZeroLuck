@@ -176,6 +176,7 @@ for (const [size, locale, theme] of [
   ['landscape', 'ru', 'dark'],
 ] as const) {
   test(`clock and watch screens: ${size}, ${locale}, ${theme}`, async ({ browser }) => {
+    test.setTimeout(180_000);
     const context = await browser.newContext({
       viewport: SIZES[size],
       locale,

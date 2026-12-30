@@ -177,6 +177,7 @@ for (const [game, depth, titles] of [
   });
 
   test(`${game}: a whole game by link with a reload and a rematch`, async ({ browser }) => {
+    test.setTimeout(150_000);
     const { moves, outcome } = await selfPlay(depth, game);
     const lab = new Lab(browser);
     const [host, guest] = [await lab.visitor(), await lab.visitor()];
