@@ -25,4 +25,4 @@ These are known limits of a site without a server, not vulnerabilities:
 - an opponent in a direct connection can see your IP address
 - someone who has the invite link can take the free seat
 
-[Multiplayer limitations](docs/multiplayer-limitations.md) explains them.
+[Multiplayer limitations](docs/multiplayer-limitations.md) explains them. [Security of the site](docs/security.md) lists what is protected and what cannot be.

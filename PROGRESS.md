@@ -26,13 +26,15 @@ Only things that exist and were checked are listed as done.
 - 3D board for Hnefatafl, not in the app yet
 - Clocks on one device, against the computer and online, see `docs/time-control.md`
 - Games the computer plays against itself, with a repeatable opening
+- Offline use of all games and 3D boards, and safe updates, tested in Chromium with two builds after each other
+- Content security policy, checked by every browser test
 
 ## Not done yet
 
 - Online play between different networks and on real phones is untested
 - TURN servers cannot be set in the app
 - Online clocks over real WebRTC, and the computer keeping its time on slow phones, are untested
-- Offline mode
+- Installing the app and offline use on real phones, and on iOS at all, are untested
 - Bagh-Chal, Gomoku and Twelve Men's Morris: Master against Expert at full thinking time is unmeasured
 - Hex and Fanorona: Master against Expert was measured at a fifth of the time only, and the 3D boards not on a real phone
 - AI strength on phones, against people and against a solved database is unmeasured

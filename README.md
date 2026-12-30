@@ -6,7 +6,7 @@ An open-source home for strategy board games with perfect information, played in
 
 > **Status: early development.** Nine Men's Morris, Twelve Men's Morris, Bagh-Chal, Gomoku, Hex and Fanorona can be played against the computer, by two people on one device, or with a friend by invite link. Online play has only been tried between browsers on one computer so far, and [some networks will block it](docs/multiplayer-limitations.md). See [PROGRESS.md](PROGRESS.md) for what works and [ROADMAP.md](ROADMAP.md) for what comes next.
 
-Website: https://zeroluck.nemux.dev
+Website: https://zeroluck.nemux.dev. It can be installed and works offline, except for online play. Something does not work? See [troubleshooting](docs/troubleshooting.md).
 
 ## How it is built
 
@@ -43,7 +43,7 @@ pnpm test && cargo test --workspace
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/contributing-games.md](docs/contributing-games.md) for adding a game. Please report security problems [privately](SECURITY.md). What the site stores and who can see it is in [docs/privacy.md](docs/privacy.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/contributing-games.md](docs/contributing-games.md) for adding a game. Please report security problems [privately](SECURITY.md). What the site stores and who can see it is in [docs/privacy.md](docs/privacy.md), and what protects it in [docs/security.md](docs/security.md).
 
 ## License
 
