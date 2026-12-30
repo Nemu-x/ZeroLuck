@@ -12,6 +12,7 @@ repository = "https://github.com/Nemu-x/ZeroLuck"
 game-core = { path = "crates/game-core" }
 ai-core = { path = "crates/ai-core" }
 morris = { path = "crates/morris" }
+hex = { path = "crates/hex" }
 
 [profile.test]
 opt-level = 2
