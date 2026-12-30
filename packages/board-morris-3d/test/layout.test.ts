@@ -1,11 +1,11 @@
-import { PerspectiveCamera, Vector3 } from 'three';
+import { frameCamera, ORBIT_LIMIT } from '@zeroluck/board-kit-3d';
+import { PerspectiveCamera, type Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import {
   arrangementFor,
   EDGES,
-  frameCamera,
+  framing,
   millsWithin,
-  ORBIT_LIMIT,
   pointPosition,
   trayPosition,
 } from '../src/layout';
@@ -31,7 +31,7 @@ test.each([0.42, 0.75, 1, 1.3, 1.78, 2.4])('everything stays in view at aspect %
   const arrangement = arrangementFor(aspect);
   for (const azimuth of [-ORBIT_LIMIT.azimuth, 0, ORBIT_LIMIT.azimuth]) {
     for (const tilt of [-ORBIT_LIMIT.tilt, 0, ORBIT_LIMIT.tilt]) {
-      frameCamera(camera, aspect, arrangement, { azimuth, tilt });
+      frameCamera(camera, aspect, framing(arrangement), { azimuth, tilt });
       const spots: Vector3[] = [];
       for (let p = 0; p < 24; p++) spots.push(pointPosition(p, false));
       for (const side of [0, 1] as const) {
