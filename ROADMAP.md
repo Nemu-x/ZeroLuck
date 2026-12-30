@@ -1,10 +1,23 @@
 # Roadmap
 
-- **0 Foundation:** repository, CI, game contract, design system, Pages deployment
-- **1 Morris playable:** 3D board with a 2D fallback, hotseat, human vs AI, history, tutorial, English and Russian
-- **2 Strong AI:** five levels proven by tournaments, tactical suites, tablebase research
-- **3 Online:** peer-to-peer rooms, invite links, desync detection, reconnection
-- **4 More games:** Hnefatafl (Copenhagen) and Hex
-- **5 Release v0.1.0:** offline mode, accessibility, mobile, full browser CI
-- **6 Collection:** Twelve Men's Morris, Bagh-Chal, Fanorona, Gomoku
-- **7 Advanced:** Raumschach, deeper analysis, original games
+What exists is listed in [PROGRESS.md](PROGRESS.md) and [CHANGELOG.md](CHANGELOG.md).
+
+## Done with v0.1.0
+
+- Seven games: Nine and Twelve Men's Morris, Bagh-Chal, Gomoku, Hex, Fanorona and Hnefatafl
+- Five measured levels in each of them
+- Online play without a game server
+- Clocks, replays, analysis, offline use, English and Russian
+
+## Next
+
+1. **Raumschach**, chess in three dimensions, as the eighth game
+2. **What only real use can show:** online play between different networks, phones, Safari and screen readers
+3. **Settings for a TURN server of your own**, if different networks need it
+4. **Longer AI matches** at full thinking time, and a stronger attack in Hnefatafl
+
+## Later
+
+- Original games of ZeroLuck
+
+A game appears on the website only when all of it works. There are no dates.

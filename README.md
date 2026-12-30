@@ -4,9 +4,30 @@
 
 An open-source home for strategy board games with perfect information, played in the browser against a local AI or a friend. No accounts, no ads, no game server.
 
-> **Status: early development.** Nine Men's Morris, Twelve Men's Morris, Bagh-Chal, Gomoku, Hex, Fanorona and Hnefatafl can be played against the computer, by two people on one device, or with a friend by invite link. Online play has only been tried between browsers on one computer so far, and [some networks will block it](docs/multiplayer-limitations.md). See [PROGRESS.md](PROGRESS.md) for what works and [ROADMAP.md](ROADMAP.md) for what comes next.
+**English** · [Русский](README.ru.md)
 
-Website: https://zeroluck.nemux.dev. It can be installed and works offline, except for online play. Something does not work? See [troubleshooting](docs/troubleshooting.md).
+**Play: https://zeroluck.nemux.dev**
+
+## The games
+
+| | |
+| --- | --- |
+| <img src="docs/images/morris.jpg" width="360" alt="Nine Men's Morris board in 3D"><br>**[Nine Men's Morris](docs/games/nine-mens-morris.md)** | <img src="docs/images/twelve-mens-morris.jpg" width="360" alt="Twelve Men's Morris board in 3D"><br>**[Twelve Men's Morris](docs/games/twelve-mens-morris.md)** |
+| <img src="docs/images/bagh-chal.jpg" width="360" alt="Bagh-Chal board with tigers and goats in 3D"><br>**[Bagh-Chal](docs/games/bagh-chal.md)** | <img src="docs/images/gomoku.jpg" width="360" alt="Gomoku board in 3D"><br>**[Gomoku](docs/games/gomoku.md)** |
+| <img src="docs/images/hex.jpg" width="360" alt="Hex board in 3D"><br>**[Hex](docs/games/hex.md)** | <img src="docs/images/fanorona.jpg" width="360" alt="Fanorona board in 3D"><br>**[Fanorona](docs/games/fanorona.md)** |
+| <img src="docs/images/hnefatafl.jpg" width="360" alt="Hnefatafl board in 3D"><br>**[Hnefatafl](docs/games/hnefatafl.md)** | |
+
+Each one has a tutorial, illustrated rules, five levels of the computer, a 3D and a flat board, clocks, saved games, replays and an analysis of finished games. You can play against the computer, with somebody on the same device, or with a friend by invite link. The flat board works with the keyboard and is built for screen readers.
+
+The site can be installed and works offline, except for online play. It speaks English and Russian.
+
+## Good to know
+
+- **Online play connects the two devices directly.** So far it has only been tried between browsers on one computer, and [some networks will block it](docs/multiplayer-limitations.md).
+- **The levels are measured against each other**, not against people. See the [benchmarks](docs/ai-benchmarks.md).
+- Your games stay in your browser. See [privacy](docs/privacy.md).
+
+What works and what has not been checked is in [PROGRESS.md](PROGRESS.md), what comes next in [ROADMAP.md](ROADMAP.md). Something does not work? See [troubleshooting](docs/troubleshooting.md).
 
 ## How it is built
 
@@ -14,7 +35,7 @@ Website: https://zeroluck.nemux.dev. It can be installed and works offline, exce
 | --- | --- |
 | `crates/game-core` | The contract every rules engine implements |
 | `crates/ai-core` | Deterministic alpha-beta search shared by the games |
-| `crates/morris`, `bagh-chal`, `gomoku`, `hex`, `fanorona`, `tafl` | Rules and evaluation of each game. |
+| `crates/morris`, `bagh-chal`, `gomoku`, `hex`, `fanorona`, `tafl` | Rules and evaluation of each game |
 | `crates/catalog` | The games on the website: variants, views and levels |
 | `crates/ai-lab` | Matches and measurements for the AI |
 | `crates/wasm-engine` | WebAssembly bindings |

@@ -4,7 +4,9 @@ Notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/
 
 ## [Unreleased]
 
-Nothing has been released yet. The website is built from `main`.
+## [0.1.0] - 2026-12-30
+
+The first release. The website always shows the newest `main`.
 
 ### Added
 
@@ -23,7 +25,13 @@ Nothing has been released yet. The website is built from `main`.
 - Analysis of finished games, with turning points and the engine's preferred moves.
 - Taking back moves against the computer and on one device. Such games against the computer do not count in the statistics.
 - A battery saver.
-- The header fits on phones with a wide system font. In Firefox for Android it could push the "Start game" button away from where it was drawn.
 - English and Russian, with light, dark and true-black themes.
 
-[Unreleased]: https://github.com/Nemu-x/ZeroLuck/commits/main
+### Known limits
+
+- Online play has only been tried between browsers on one computer. Some networks block direct connections, and there is no setting for a TURN server.
+- Installing the app, and the 3D boards other than that of Nine Men's Morris, have not been tried on real phones. Safari itself and screen readers have not been tried at all.
+- The levels are measured against each other, mostly at shortened thinking times, not against people.
+
+[Unreleased]: https://github.com/Nemu-x/ZeroLuck/compare/v0.1.0...main
+[0.1.0]: https://github.com/Nemu-x/ZeroLuck/releases/tag/v0.1.0
