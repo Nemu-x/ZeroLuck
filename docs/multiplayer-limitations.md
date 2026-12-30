@@ -38,4 +38,5 @@ ZeroLuck has no game server. That keeps it free and private from us, and it has 
 | A whole game in the app, two Chromium contexts on one computer, public Nostr relays | Passed on 2026-12-30, including a page reload |
 | Two different networks | Not tested |
 | TURN, `relayOnly`, MQTT | Not tested with a real server |
-| Firefox, Safari, mobile browsers | Not tested |
+| Whole games in Firefox and in WebKit, the engine of Safari, over a simulated network | Automated tests |
+| Real connections between two players in Firefox and Safari, mobile browsers | Not tested |
