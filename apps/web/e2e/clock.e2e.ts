@@ -228,7 +228,7 @@ for (const [size, locale, theme] of [
       await button(page, /^(Start game|Начать партию)$/).click();
       await point(page, game === 'morris' ? 'a7' : 'c3').click();
       await shoot(`10-computer-${game}`);
-      const crowded = await page.evaluate(() =>
+      const crowded = () => page.evaluate(() =>
         [...document.querySelectorAll('.seat')].some((seat) => {
           const boxes = [...seat.children].filter((c) => !c.classList.contains('sr-only')).map((c) => c.getBoundingClientRect());
           const name = seat.querySelector('.seat-name');
@@ -239,7 +239,11 @@ for (const [size, locale, theme] of [
           );
         }),
       );
-      expect(crowded).toBe(false);
+      expect(await crowded()).toBe(false);
+      // Some systems have a much wider font than others.
+      await page.addStyleTag({ content: ':root { --sans: "DejaVu Sans", Verdana, sans-serif }' });
+      await shoot(`11-wide-font-${game}`);
+      expect(await crowded()).toBe(false);
     }
     await context.close();
   });

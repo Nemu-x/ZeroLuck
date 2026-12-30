@@ -231,17 +231,20 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 .watch .button { flex: 1; gap: 8px; }
 .watch legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .watch .segment { min-height: 44px; padding: 4px; }
-.seat-counts { margin-left: auto; display: grid; justify-items: end; gap: 5px; }
-.pips { display: flex; gap: 3px; }
+.seat:has(.clock) .seat-name { flex: none; }
+.seat:has(.clock) .pips { margin-right: 0; padding-right: 4px; }
+.seat-counts { min-width: 0; margin-left: auto; display: grid; justify-items: end; gap: 5px; }
+/* The tracks give way when a wide font or a long clock needs the room, so the pieces overlap. */
+.pips, .captured { display: grid; grid-auto-flow: column; min-width: 0; }
+.pips { grid-auto-columns: minmax(0, 12px); margin-right: -3px; }
 .pip { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--control); opacity: 0.3; }
 .pip.side-0, .pip.side-1 { opacity: 1; }
 .pip.side-0 { background: #f3ecdb; }
 .pip.side-1 { background: #161b24; border-color: light-dark(#161b24, #c3cfdf); }
-.captured { display: flex; padding-left: 9px; }
-.captured i { display: flex; margin-left: -9px; }
+.captured { grid-auto-columns: minmax(0, 15px); padding-right: 5px; }
+.captured i { display: flex; }
 .captured .piece-icon { width: 20px; height: 21px; }
 .captured .missing { opacity: 0.22; filter: grayscale(1); }
-.captured i:has(~ .missing), .captured .missing { margin-left: -2px; }
 .tally { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .tally .piece-icon { width: 24px; height: 24px; }
 
@@ -390,8 +393,6 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
   .clock { font-size: 1.1rem; padding: 3px 7px; }
   /* Beside a clock there is less room for the pieces. */
   .seat:has(.clock) { gap: 8px; }
-  .seat:has(.clock) .pip + .pip { margin-left: -4px; }
-  .seat:has(.clock) .captured i { margin-left: -14px; }
   .pip { width: 8px; height: 8px; }
   .prompt > .row > .button { padding: 0 10px; }
   .library li { column-gap: 10px; }
