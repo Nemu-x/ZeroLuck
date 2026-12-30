@@ -16,6 +16,7 @@ Only things that exist and were checked are listed as done.
 - Browser tests in Chromium, with online games over a simulated network
 - One whole game in the app over real WebRTC and public relays, between two browser contexts on one machine
 - Rules engines and AI for Bagh-Chal, Gomoku, Hex and Fanorona, not in the app yet
+- 3D boards for Bagh-Chal and Gomoku, not in the app yet and not tried on a real phone
 
 ## Not done yet
 

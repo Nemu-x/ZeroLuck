@@ -40,6 +40,8 @@ async function press({ open, spots, clicked, still, compare, quality }) {
     await touch('touchStart', at[other]);
     await page.waitForTimeout(60);
     for (let i = 1; i <= 5; i++) await touch('touchMove', [at[other][0] - i * 9, at[other][1]]);
+    // The magnifier fades out; a finger still down must not keep it there.
+    for (let i = 0; i < 20 && (await lens()) !== '0'; i++) await page.waitForTimeout(50);
     assert.equal(await lens(), '0', 'sliding off hides the magnifier');
     await touch('touchEnd');
     assert.equal(await clicked(page), String(CENTRE), 'sliding off cancels');
