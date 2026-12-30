@@ -23,7 +23,7 @@ The site can be installed and works offline, except for online play. It speaks E
 
 ## Good to know
 
-- **Online play connects the two devices directly.** So far it has only been tried between browsers on one computer, and [some networks will block it](docs/multiplayer-limitations.md).
+- **Online play connects the two devices directly.** Where a network blocks that, the match goes through public relays, encrypted. See [the limits](docs/multiplayer-limitations.md).
 - **The levels are measured against each other**, not against people. See the [benchmarks](docs/ai-benchmarks.md).
 - Your games stay in your browser. See [privacy](docs/privacy.md).
 

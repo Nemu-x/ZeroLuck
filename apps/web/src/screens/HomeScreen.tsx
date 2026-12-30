@@ -6,6 +6,7 @@ import { GAMES } from '../games';
 import { GameArt } from '../ui/GameArt';
 import { GameThumb } from '../ui/GameThumb';
 import { Icon } from '../ui/icons';
+import { JoinByLink } from '../ui/JoinByLink';
 import { Page } from '../ui/Page';
 
 /** The game played last, on this device or online, if it is not over. Not one that was only watched. */
@@ -41,7 +42,10 @@ export function HomeScreen() {
             <span key={line}>{line} </span>
           ))}
       </h1>
-      <Resume />
+      <div className="home-ways">
+        <Resume />
+        <JoinByLink />
+      </div>
       <ul className="library" aria-label={t('home.games')}>
         {GAMES.map(({ id, name, tagline }) => (
           <li key={id}>

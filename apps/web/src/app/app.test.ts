@@ -1,7 +1,7 @@
 import { createInvite } from '@zeroluck/network/invite';
 import { expect, test } from 'vitest';
 import { GAMES } from '../games';
-import { href, parseRoute } from './router';
+import { href, inviteIn, parseRoute } from './router';
 import { parseSettings } from './settings';
 
 test('links lead to their own routes', () => {
@@ -33,6 +33,19 @@ test.each(GAMES.map((card) => card.id))('an invite link to %s leads to its room,
   expect(parseRoute(link)).toEqual({ name: 'room', game, invite });
   for (const bad of [link.slice(0, -5), `${link}.`, `#/${game}/room`, `#/${game}/room/a/b`]) {
     expect(parseRoute(bad)).toEqual({ name: 'room', game, invite: null });
+  }
+});
+
+test('an invite is found in a copied message, and only there', () => {
+  const link = href.room('hex', createInvite());
+  const page = 'https://zeroluck.nemux.dev/';
+  for (const text of [link, page + link, `Сыграем в гекс? ${page}${link}`, `Let’s play\n${page}${link}\nnow!`, `(${page}${link}).`]) {
+    expect(inviteIn(text)).toBe(link);
+  }
+  // It names a place in this app only, wherever the link pointed.
+  expect(inviteIn(`https://example.com/${link}`)).toBe(link);
+  for (const text of ['', page, `${page}#/hex`, link.slice(0, -1), `${link}x`, link.replace('hex', 'chess'), 'javascript:alert(1)']) {
+    expect(inviteIn(text)).toBeNull();
   }
 });
 

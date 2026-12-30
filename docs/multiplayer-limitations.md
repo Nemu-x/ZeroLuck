@@ -28,6 +28,7 @@ ZeroLuck has no game server. That keeps it free and private from us, and it has 
 - Both players must be online at the same time. Correspondence play is not supported.
 - A browser may slow down or suspend a background tab, especially on phones. The match then reconnects when the tab is active again. With a clock, time goes on in a hidden tab, and running out of it may be noticed late.
 - A match can be open in one tab at a time. Browsers without Web Locks cannot enforce this, and then two tabs compete for the seat.
+- **Not every link opens in the installed app.** Chrome on Android and on computers can hand invites to it. Firefox and Safari open them in the browser, and so do messengers with a browser of their own. "Join by link" on the home page takes a copied invite instead. On an iPhone the app and Safari keep separate data, so a match stays where it began.
 - The app has no setting for a TURN server.
 - Relays limit the size of a message. A reconnect through relays in a match of thousands of moves may exceed that.
 

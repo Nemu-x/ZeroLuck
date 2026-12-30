@@ -11,6 +11,8 @@ Notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/
 
 ### Added
 
+- Join by link: a button on the home page takes an invite copied from a chat, for phones that open links in the browser instead of the installed app. The page of an invite tells how to get into the app.
+- The installed app opens invites in its open window instead of another one, in browsers that support this.
 - Three worlds for all games: Steampunk, Orbit and Night city. In 3D they change the board, the round pieces and everything around it, and gears turn, asteroids drift and cars drive while you play. Fields and pieces can also be mixed.
 - Online matches go through public relays, encrypted, when a network blocks the direct connection. The page says so.
 - A choice of looks for all games: six fields (original, cherry, marble, lapis, malachite, obsidian) and five sets of pieces (original, porcelain, metal, amber, jade), in 3D and flat. The palette button at the table and the settings change them.

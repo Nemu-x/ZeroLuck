@@ -1,13 +1,20 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App, isPlaying } from './app/App';
-import { parseRoute } from './app/router';
+import { openInvite } from './app/join';
+import { navigate, parseRoute } from './app/router';
 import { rooms } from './app/services';
 import './main.css';
 import { startOffline, updateOnStart } from './pwa/app';
 import { listenForInstall } from './pwa/install';
+import { listenForLaunches } from './pwa/launch';
 
 listenForInstall();
+listenForLaunches((link) => {
+  const { hash } = new URL(link);
+  // An invite, or the shortcut in the menu of the icon.
+  if (!openInvite(hash) && parseRoute(hash).name === 'games') navigate(hash);
+});
 
 async function begin(): Promise<void> {
   const root = document.getElementById('root');

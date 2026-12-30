@@ -100,8 +100,13 @@ main:focus-visible { outline: none; }
 .library .button:focus-visible::after { outline: 3px solid var(--accent); }
 .library .text-link { position: relative; z-index: 1; font-size: 0.95rem; }
 .resume { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 10px 14px 10px 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-decoration: none; }
-.resume span:not(.thumb) { display: grid; flex: 1; }
+.resume span:not(.thumb, .badge) { display: grid; flex: 1; }
 .resume:hover strong { color: var(--accent); }
+.home-ways { display: grid; gap: 10px; margin-top: 10px; }
+.home-ways .resume { margin-top: 0; }
+.join { width: 100%; min-height: 68px; color: var(--text); text-align: left; background: none; transition: background 0.15s; }
+.join:hover { background: var(--surface); }
+.resume .badge { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-inline: 4px 0; border-radius: 50%; background: color-mix(in oklab, var(--accent), transparent 84%); color: var(--accent); }
 .home-foot { margin-top: 20px; color: var(--muted); font-size: 0.9rem; display: grid; gap: 4px; }
 .thumb { width: 64px; min-height: 64px; display: grid; place-items: center; flex: none; }
 .thumb :is(.socket, .groove), .board.diagram .coordinates { display: none; }
@@ -177,6 +182,14 @@ html:has(.update) { scroll-padding-bottom: 140px; }
 .room .row { margin-top: 4px; }
 .room-invite { display: grid; align-content: start; justify-items: start; gap: 28px; padding-top: 12px; }
 .link-field { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--control); border-radius: 12px; background: var(--surface); text-overflow: ellipsis; }
+.paste, .paste label { display: grid; gap: 14px; }
+.paste label { gap: 6px; }
+.paste label span { color: var(--muted); font-size: 0.95rem; }
+.paste .notice { color: var(--danger); font-weight: 600; }
+.paste .notice:empty { display: none; }
+.in-app { display: grid; justify-items: start; gap: 12px; margin-top: 10px; padding-top: 20px; border-top: 1px solid var(--line); }
+.in-app h2 { font-size: 1.1rem; }
+.in-app ol { display: grid; gap: 6px; margin: 0; padding-left: 1.4em; list-style: decimal; }
 .room-status { display: grid; justify-items: start; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
 .room-status h2 { font-size: 1.2rem; }
 .room-status p { margin-top: 6px; color: var(--muted); }
@@ -555,7 +568,7 @@ html:has(.update) { scroll-padding-bottom: 140px; }
   .home { grid-template: 'slogan resume' auto 'library library' 1fr 'foot foot' auto / minmax(0, 1fr) 320px; row-gap: 36px; }
   .home .slogan { grid-area: slogan; font-size: clamp(3rem, 5vw, 4.6rem); }
   :lang(ru) .home .slogan { font-size: clamp(2.6rem, 4.2vw, 3.8rem); }
-  .home .resume { grid-area: resume; align-self: end; }
+  .home-ways { grid-area: resume; align-self: end; margin-top: 0; }
   .library { grid-area: library; align-self: center; gap: 48px 40px; }
   .library h2 { font-size: 1.6rem; }
   .library p { font-size: 1rem; }
