@@ -38,10 +38,12 @@ All of these are optional methods of `Evaluate`. Their defaults keep the plain b
 | --- | --- | --- |
 | `mid_turn` | The player on move has begun a turn and must finish it. Such a position is not scored; beyond the horizon at most 12 such actions are played out in a line | Morris |
 | `repetition_score` | What a repeated position is worth to the player on move. A draw by default | Hnefatafl |
-| `in_check`, `answers` | He loses unless he answers a threat now, and the moves that can. Answers cost no depth | Hnefatafl |
+| `in_check`, `answers` | He loses unless he answers a threat now, and the moves that can. Answers cost no depth | Hnefatafl, Raumschach |
 | `checks` | Quiet moves that make such a threat. At most three in a line beyond the horizon | Hnefatafl |
-| `noisy_moves` | The forcing moves without listing all moves | Hnefatafl |
-| `reduction` | How much less deeply a late quiet move is tried first | Hnefatafl |
+| `noisy_moves` | The forcing moves without listing all moves | Hnefatafl, Raumschach |
+| `reduction` | How much less deeply a late quiet move is tried first | Hnefatafl, Raumschach |
+| `PASSES`, `pass` | The search may first try what happens if the player on move does nothing. If he stands well even then, his moves are not searched in full | Raumschach |
+| `HISTORY_BITS` | How many bits of a move code tell quiet moves apart | Raumschach |
 | `evaluate_as`, `side_salt` | Another evaluation for each side the program can play | Hnefatafl |
 
 ## Evaluation
