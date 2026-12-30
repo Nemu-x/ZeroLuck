@@ -9,6 +9,8 @@ import type { OnlineGame } from '../online/game';
 import { problemOf } from '../online/problems';
 import type { TableState } from '../play/controller';
 import { selectedOf, targetsOf } from '../play/hand';
+import { markOf } from '../play/analysis';
+import { AnalysisPanel, sayPosition } from '../ui/Analysis';
 import { BoardStage } from '../ui/BoardStage';
 import { ClockVoice } from '../ui/clock';
 import { Confirm, IconButton, type Question } from '../ui/controls';
@@ -24,6 +26,7 @@ import {
   Seat,
   ViewButtons,
 } from '../ui/table';
+import { useAnalysis } from '../ui/useAnalysis';
 
 const NOTHING: ReadonlySet<number> = new Set();
 /** Short interruptions heal by themselves, so the button waits a little. */
@@ -103,6 +106,8 @@ export function OnlineTable({
 
   const showPly = useCallback((ply: number) => setCursor({ round, ply }), [round]);
   const shown = result && cursor?.round === round ? Math.min(cursor.ply, plies.length) : plies.length;
+  const control = useAnalysis(record);
+  const analysis = control.review.step === 'ready' ? control.review.analysis : null;
   const position = positions[shown] as (typeof positions)[number];
   const atEnd = shown === plies.length;
   const prompt = promptOf(context, match, table);
@@ -136,6 +141,7 @@ export function OnlineTable({
           showHints={settings.hints}
           lastMove={position.lastMove}
           winner={result && atEnd ? result.winner : null}
+          {...(analysis && markOf(game, position, analysis.best[shown] ?? null))}
           flipped={bottom === 1}
           reducedMotion={reducedMotion}
           onPress={online.press}
@@ -167,7 +173,13 @@ export function OnlineTable({
         )}
         {result && (
           <>
-            <Replay state={table} shown={shown} onShow={showPly} />
+            <Replay
+              state={table}
+              shown={shown}
+              onShow={showPly}
+              note={analysis ? sayPosition(context, analysis, shown) : ''}
+            />
+            <AnalysisPanel control={control} state={table} shown={shown} up={bottom} onShow={showPly} />
             <div className="row">
               <button type="button" className="button primary" disabled={!free && !asked} onClick={online.rematch}>
                 {t('result.rematch')}

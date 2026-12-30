@@ -1,6 +1,6 @@
 import { Suspense, useRef, useState } from 'react';
 import { useGame } from '../app/game';
-import { boardOf, useRoom, useSettings } from '../app/settings';
+import { boardOf, useRoom, useSaving, useSettings } from '../app/settings';
 import type { TableBoardProps } from '../play/definition';
 import { Fallback } from './Fallback';
 
@@ -26,7 +26,8 @@ interface StageProps extends Omit<TableBoardProps<unknown, unknown>, 'onPoint'> 
  */
 export function BoardStage({ flat = false, onPress, ...props }: StageProps) {
   const { game } = useGame();
-  const style = boardOf(useSettings());
+  const chosen = boardOf(useSettings());
+  const style = useSaving() && chosen !== 'flat' ? 'low' : chosen;
   const theme = useRoom();
   const [lost, setLost] = useState(false);
   const stage = useRef<HTMLDivElement>(null);

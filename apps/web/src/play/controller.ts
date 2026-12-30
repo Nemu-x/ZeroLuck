@@ -3,7 +3,7 @@ import { type ClockView, GameClock } from '@zeroluck/clock';
 import { type GameRecord, type Seat, versioned } from '@zeroluck/storage';
 import type { Game, Sound } from './definition';
 import { EMPTY_HAND, freshHand, type Hand, tap } from './hand';
-import { rebuild, type Timeline } from './timeline';
+import { beforeTurn, rebuild, type Timeline } from './timeline';
 
 export interface Thinker {
   think(game: string, state: Uint8Array, level: 1 | 2 | 3 | 4 | 5, timeScale?: number): Promise<number>;
@@ -42,6 +42,8 @@ export interface GameDeps {
   readonly ticks?: () => number;
   /** Shortest time a computer move takes, so that it can be followed. */
   readonly pace?: number;
+  /** Multiplies the thinking time of the computer, to save battery. Asked before every move. */
+  readonly thrift?: () => number;
 }
 
 /** A page that crashes gives back no more thinking time than this. */
@@ -53,6 +55,8 @@ export interface GameState extends TableState {
   readonly computerFailed: boolean;
   /** Stopped by the person until they go on. */
   readonly paused: boolean;
+  /** There is a turn that can be taken back now. */
+  readonly canTakeBack: boolean;
 }
 
 /** One game on this device. Knows nothing about React or the DOM. */
@@ -187,6 +191,34 @@ export class GameController implements TableInput {
     if (this.#canAct()) this.#play(code);
   };
 
+  /**
+   * Takes back the latest turn, or against the computer the latest one of the person
+   * and whatever the computer has done since. The clocks go back too.
+   */
+  readonly takeBack = (): void => {
+    const ply = this.#lastTurn();
+    if (ply === null || this.#timeIsUp()) return;
+    this.#epoch++;
+    this.#thinking = this.#failed = false;
+    this.#deps.thinker.cancel();
+    this.#timeline.takeBack(ply);
+    const { plies, current } = this.#timeline;
+    this.#hand = freshHand(this.game, current);
+    this.#clock?.rewind(this.#ticks(), { movers: plies.map((p) => p.player), next: current.player });
+    this.#watchTime();
+    const alone = this.#record.seats.some((s) => s.kind === 'computer');
+    this.#record = this.#timed(
+      versioned({
+        ...this.#record,
+        moves: this.#record.moves.slice(0, ply),
+        updatedAt: this.#now(),
+        ...(alone ? { takenBack: true } : {}),
+      }),
+    );
+    this.#deps.save(this.#record);
+    this.#emit();
+  };
+
   readonly resign = (): void => {
     if (this.#record.result) return;
     const person = this.#record.seats.findIndex((s) => s.kind === 'human');
@@ -205,6 +237,13 @@ export class GameController implements TableInput {
 
   #canAct(): boolean {
     return !this.#record.result && !this.#paused && this.#seat().kind === 'human';
+  }
+
+  /** How many moves would remain. Null if nothing can be taken back. */
+  #lastTurn(): number | null {
+    if (this.#record.result || this.#paused) return null;
+    const people = ([0, 1] as const).filter((side) => this.#record.seats[side].kind === 'human');
+    return beforeTurn(this.#timeline.plies, people);
   }
 
   /** Nothing stands in the way of the next move. */
@@ -309,7 +348,8 @@ export class GameController implements TableInput {
     const left = timed?.left(this.#ticks())[this.#timeline.current.player] ?? 0;
     const budget = timed && budgetOf(seat.level, left, timed.control.increment * 1000);
     const pause = new Promise((done) => setTimeout(done, Math.min(pace, budget?.spend ?? Infinity)));
-    const answer = this.#deps.thinker.think(this.game.id, this.#timeline.serialize(), seat.level, budget?.scale);
+    const scale = (budget?.scale ?? 1) * (this.#deps.thrift?.() ?? 1);
+    const answer = this.#deps.thinker.think(this.game.id, this.#timeline.serialize(), seat.level, scale);
     Promise.all([answer, pause]).then(
       ([code]) => {
         if (epoch !== this.#epoch) return;
@@ -345,6 +385,7 @@ export class GameController implements TableInput {
       canAct: this.#canAct(),
       clock: this.#clock?.view(this.#ticks()) ?? null,
       paused: this.#paused,
+      canTakeBack: this.#lastTurn() !== null,
       thinking: this.#thinking,
       computerFailed: this.#failed,
     };

@@ -1,5 +1,5 @@
 import { Dexie, liveQuery, type EntityTable } from 'dexie';
-import { type GameRecord, parseRecord } from './record';
+import { type Analysis, type GameRecord, parseRecord } from './record';
 
 const EXPORT_FORMAT = 'zeroluck-games';
 const EXPORT_VERSION = 1;
@@ -45,6 +45,12 @@ export class GameStore {
     this.#memory.set(record.id, record);
     await this.#attempt(() => this.#db.games.put(record));
     this.#changed();
+  }
+
+  /** Keeps what the engine thinks of a finished game with it, if it is still there. */
+  async annotate(id: string, analysis: Analysis): Promise<void> {
+    const record = await this.load(id);
+    if (record?.result && record.moves.length + 1 === analysis.shares.length) await this.save({ ...record, analysis });
   }
 
   async load(id: string): Promise<GameRecord | null> {

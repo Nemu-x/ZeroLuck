@@ -208,7 +208,7 @@ describe('against the computer', () => {
     const { game } = open({ seats: [human, computer(5)] }, null, thinker);
     game.press(0);
     await wait(100);
-    expect(asked).toEqual([{ level: 5, scale: undefined }]);
+    expect(asked).toEqual([{ level: 5, scale: 1 }]);
   });
 
   test('while paused it does not think', async () => {
@@ -341,4 +341,111 @@ test('the chosen time comes back as it was, also a custom one', () => {
   expect(choiceOf(null).kind).toBe('none');
   expect(choiceOf({ initial: 420, increment: 7 }).kind).toBe('custom');
   expect(controlOf({ kind: 'custom', minutes: null, seconds: 5 })).toBeNull();
+});
+
+describe('taking back', () => {
+  const past = (game: GameController) => game.getState().plies.map((ply) => ply.code);
+
+  test('at one device undoes the latest turn, or the part of it already played', async () => {
+    const { game, last } = open({}, null);
+    expect(game.getState().canTakeBack).toBe(false);
+    // a7, then the two others of its mill with replies elsewhere: a capture is due.
+    for (const point of [0, 8, 1, 9, 2]) game.press(point);
+    expect(game.getState().positions.at(-1)?.midTurn).toBe(true);
+    game.takeBack();
+    expect(past(game)).toHaveLength(4);
+    expect(game.getState().positions.at(-1)).toMatchObject({ player: 0, midTurn: false });
+    game.press(2);
+    game.press(8);
+    expect(past(game)).toHaveLength(6);
+    game.takeBack();
+    expect(past(game)).toHaveLength(4);
+    game.takeBack();
+    expect(past(game)).toHaveLength(3);
+    expect(last().moves).toHaveLength(3);
+    expect(last().v).toBe(1);
+    expect(rebuild(morris, last())).not.toBeNull();
+  });
+
+  test('against the computer goes back to the previous turn of the person and is remembered', async () => {
+    const { game, last, reopen } = open({ seats: [human, computer(1)] }, null, slow(10).thinker);
+    game.press(5);
+    await wait(100);
+    game.press(12);
+    // The computer is thinking.
+    expect(game.getState().thinking).toBe(true);
+    game.takeBack();
+    expect(game.getState()).toMatchObject({ thinking: false, canAct: true });
+    expect(past(game)).toHaveLength(2);
+    await wait(1_000);
+    expect(past(game)).toHaveLength(2);
+    game.takeBack();
+    expect(past(game)).toEqual([]);
+    expect(game.getState().canTakeBack).toBe(false);
+    expect(last()).toMatchObject({ v: 3, takenBack: true, moves: [] });
+    expect(reopen(last()).getState().record.takenBack).toBe(true);
+    game.press(5);
+    await wait(100);
+    expect(past(game)).toHaveLength(2);
+  });
+
+  test('a person who moves second cannot take back the first move of the computer', async () => {
+    const { game } = open({ seats: [computer(1), human] }, null, slow(10).thinker);
+    await wait(100);
+    expect(past(game)).toHaveLength(1);
+    expect(game.getState().canTakeBack).toBe(false);
+    game.takeBack();
+    expect(past(game)).toHaveLength(1);
+  });
+
+  test('puts the clocks back to that moment', async () => {
+    const { game, last } = open({});
+    game.press(0);
+    await wait(10_000);
+    game.press(1);
+    await wait(30_000);
+    game.press(2);
+    await wait(5_000);
+    game.takeBack();
+    expect(left(game).left).toEqual([180_000, 172_000]);
+    expect(left(game).running).toBe(0);
+    expect(last().clock?.lefts).toEqual([180_000, 172_000]);
+    await wait(4_000);
+    game.press(3);
+    expect(left(game).left).toEqual([178_000, 172_000]);
+    game.takeBack();
+    game.takeBack();
+    game.takeBack();
+    // Before the first turn no time passes.
+    expect(left(game)).toMatchObject({ left: [180_000, 180_000], running: null });
+  });
+
+  test('is not possible while paused, when watching or after the end', async () => {
+    const { game } = open({});
+    game.press(0);
+    game.pause();
+    expect(game.getState().canTakeBack).toBe(false);
+    game.resume();
+    expect(game.getState().canTakeBack).toBe(true);
+    game.resign();
+    game.takeBack();
+    expect(past(game)).toHaveLength(1);
+    const { game: watched } = open({ seats: [computer(1), computer(2)] }, null, slow(10).thinker);
+    await wait(100);
+    expect(watched.getState().canTakeBack).toBe(false);
+  });
+});
+
+test('saving battery shortens the thinking time, with a clock and without', async () => {
+  for (const control of [null, blitz]) {
+    const { thinker, asked } = slow(10);
+    const from = versioned({
+      ...record(morris, { seats: [computer(5), human] }),
+      ...(control && { clock: new GameClock(control).save(0) }),
+    });
+    const game = GameController.open(morris, from, { thinker, save: () => undefined, thrift: () => 0.4 });
+    game?.start();
+    expect(asked[0]?.scale).toBeCloseTo(0.4);
+    game?.stop();
+  }
 });

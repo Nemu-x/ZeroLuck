@@ -100,6 +100,43 @@ fn an_open_search_respects_its_limits() {
     }
 }
 
+#[test]
+fn an_analysis_covers_every_position_and_changes_nothing() {
+    for game in GAMES {
+        let start = || game.start(game.variants()[0]).unwrap();
+        let mut played = start();
+        let mut moves = Vec::new();
+        for turn in 0..3 {
+            let legal = played.legal();
+            moves.push(legal[turn * 5 % legal.len()]);
+            assert!(played.apply(moves[turn]));
+        }
+        let mut judge = start();
+        let mut ask = |n: usize| judge.judge(&moves[..n]).unwrap();
+        let (last, first) = (ask(3), ask(0));
+        assert!(played.legal().contains(&last.best.unwrap()));
+        for j in [last, first] {
+            assert!((0.0..=1.0).contains(&j.share));
+        }
+        assert_eq!(judge.hash(), start().hash());
+        assert_eq!(start().judge(&moves), Some(last));
+        assert_eq!(start().judge(&[u32::MAX]), None);
+    }
+}
+
+#[test]
+fn only_a_proven_or_played_out_result_is_certain() {
+    let judge = |moves: &str| gomoku(moves).judge(&[]).unwrap();
+    // Black to move finishes a row of four, White to move cannot stop an open one.
+    assert_eq!(judge("h8 a1 h9 a3 h10 a5 h11 a7").share, 1.0);
+    assert_eq!(judge("h8 a1 h9 a3 h10 a5 h11").share, 1.0);
+    assert_eq!(judge("a1 h8 a3 h9 a5 h10 a7 h11 c1").share, 0.0);
+    let over = judge("h8 a1 h9 a3 h10 a5 h11 a7 h12");
+    assert_eq!((over.best, over.share), (None, 1.0));
+    let quiet = judge("h8").share;
+    assert!(quiet > 0.0 && quiet < 1.0);
+}
+
 /// Replays `h8` style moves.
 fn gomoku(moves: &str) -> Box<dyn Session> {
     let mut s = find("gomoku").unwrap().start("freestyle").unwrap();

@@ -1,4 +1,4 @@
-use crate::{Clock, Playable, Thought};
+use crate::{Analysis, Clock, Playable, Thought};
 use ai_core::{Budget, Level};
 use game_core::{Game, Player, mix};
 use hex::{Config, Hex, Limits, Move, search};
@@ -93,6 +93,14 @@ impl Playable for Hex {
     ];
     /// Every move is searched from scratch.
     type Memory = ();
+    /// Playouts, not positions.
+    const ANALYSIS: Analysis = Analysis {
+        limits: ai_core::Limits {
+            max_depth: 0,
+            max_nodes: 10_000,
+        },
+        scale: 500.0,
+    };
 
     /// See [`Hex::board_view`].
     fn view(&self) -> Vec<u8> {

@@ -4,6 +4,7 @@ import { type PointerEvent, type RefObject, useEffect, useRef, useState } from '
 import { ACESFilmicToneMapping, type PerspectiveCamera } from 'three';
 import { Loupe, LOUPE_STYLE } from './loupe';
 import { TIERS } from './materials';
+import { paced } from './pace';
 import type { AnyStageProps, BoardStage, StageHost } from './stage';
 
 /** What makes one game's board different from another. Must be a constant. */
@@ -46,17 +47,19 @@ function BoardScene<P extends AnyStageProps>({
   const invalidate = useThree((s) => s.invalidate);
 
   useEffect(() => {
+    const frames = paced(() => invalidate(), TIERS[quality].fps);
     const made = spec.create({
       gl,
       scene,
       camera: camera as PerspectiveCamera,
       quality,
-      requestFrame: () => invalidate(),
+      requestFrame: frames.request,
     });
     stageRef.current = made;
     onReady();
     return () => {
       stageRef.current = null;
+      frames.stop();
       made.dispose();
     };
   }, [spec, gl, scene, camera, quality, invalidate, stageRef, onReady]);

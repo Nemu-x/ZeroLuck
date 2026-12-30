@@ -18,6 +18,9 @@ Nothing has been released yet. The website is built from `main`.
 - Games for two on one device, or with a friend by invite link.
 - Clocks with an increment, in every game and also online. Players of an online match need the same version of the site.
 - Watching the computer play against itself.
+- Analysis of finished games, with turning points and the engine's preferred moves.
+- Taking back moves against the computer and on one device. Such games against the computer do not count in the statistics.
+- A battery saver.
 - English and Russian, with light, dark and true-black themes.
 
 [Unreleased]: https://github.com/Nemu-x/ZeroLuck/commits/main

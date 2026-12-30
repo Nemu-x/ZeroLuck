@@ -1,4 +1,4 @@
-use crate::{Clock, Playable, Thought};
+use crate::{Analysis, Clock, Playable, Thought};
 use ai_core::{Budget, Level};
 use game_core::{Game, Outcome, mix};
 use gomoku::patterns::{Position, Set};
@@ -107,6 +107,15 @@ impl Playable for Gomoku {
             },
         ),
     ];
+    /// Each position costs far more than in other games.
+    const ANALYSIS: Analysis = Analysis {
+        limits: ai_core::Limits {
+            max_depth: 12,
+            max_nodes: 100_000,
+        },
+        scale: 700.0,
+    };
+
     /// The table and its size in bits.
     type Memory = (Table, u32);
 

@@ -49,7 +49,7 @@ impl Contestant {
     }
 
     /// `scale` multiplies the thinking time; `None` turns the clock off.
-    fn choose(self, id: &str, game: &mut dyn Session, scale: Option<f64>, seed: u64) -> u32 {
+    pub fn choose(self, id: &str, game: &mut dyn Session, scale: Option<f64>, seed: u64) -> u32 {
         let roll = mix(game.hash() ^ seed);
         let any = |list: &[u32]| list[(roll % list.len() as u64) as usize];
         match self {
@@ -247,7 +247,7 @@ fn line_through(view: &[u8], cell: usize, me: Player, answers_threes: bool) -> u
 }
 
 /// Different short openings, always the same ones. Gomoku opens near the centre.
-fn openings(
+pub fn openings(
     game: &dyn Entry,
     variants: &[&'static str],
     count: usize,

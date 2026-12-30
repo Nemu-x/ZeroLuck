@@ -53,6 +53,7 @@ export const en = {
   'rules.swap': 'The swap',
   'rules.swap.text':
     'Moving first is a big advantage. To even it out, Black may answer the first stone with a swap instead of a stone. The white stone becomes black and moves to its mirror cell, where column and row change places. Then White moves again. The swap is offered only this once. So do not open with your best cell.',
+  'analysis.limits': 'The engine played up to {count} trial games for every move.',
   'rules.version': 'ZeroLuck Hex ruleset 1.0, with the swap on every board.',
   'learn.goal': 'Top to bottom',
   'learn.goal.text': 'You play White. Your chain starts at the top. Add a stone that brings it to the bottom.',
@@ -134,6 +135,7 @@ export const ru: Record<keyof typeof en, string> = {
   'rules.swap': 'Обмен',
   'rules.swap.text':
     'Первый ход даёт большое преимущество. Чтобы уравнять шансы, чёрные могут вместо своего первого хода забрать белый камень. Он становится чёрным и переходит на зеркальную клетку: столбец и ряд меняются местами. После этого снова ходят белые. Обменяться можно только один раз. Поэтому не начинайте с самой сильной клетки.',
+  'analysis.limits': 'На каждый ход движок сыграл не больше {count} пробных партий.',
   'rules.version': 'Правила ZeroLuck для гекса, версия 1.0. Обмен разрешён на всех досках.',
   'learn.goal': 'Сверху вниз',
   'learn.goal.text': 'Вы играете белыми. Цепочка начинается у верхнего края. Добавьте камень, который доведёт её до нижнего.',

@@ -141,7 +141,18 @@ export function History({
 
 const REPLAY_STEP_MS = 850;
 
-export function Replay({ state, shown, onShow }: { state: TableState; shown: number; onShow: (ply: number) => void }) {
+export function Replay({
+  state,
+  shown,
+  onShow,
+  note = '',
+}: {
+  state: TableState;
+  shown: number;
+  onShow: (ply: number) => void;
+  /** Said with the position, such as who stands better. */
+  note?: string;
+}) {
   const t = useT();
   const total = state.plies.length;
   const [playing, setPlaying] = useState(false);
@@ -170,7 +181,7 @@ export function Replay({ state, shown, onShow }: { state: TableState; shown: num
         value={shown}
         style={{ '--fill': `${total ? (shown / total) * 100 : 0}%` } as CSSProperties}
         aria-label={t('replay.label')}
-        aria-valuetext={ply ? `${where}, ${ply.notation}` : where}
+        aria-valuetext={[where, ply?.notation, note].filter(Boolean).join(', ')}
         onChange={(e) => go(Number(e.target.value))}
       />
       <div className="replay-buttons">

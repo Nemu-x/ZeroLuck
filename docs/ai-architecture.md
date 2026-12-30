@@ -57,6 +57,8 @@ No new iteration starts after the soft limit, and the hard limit cuts the search
 
 With a clock, `packages/ai-worker/src/levels.ts` works out what an action may cost and scales both limits down if a level could take longer. The longest times it assumes are 0.4, 0.4, 1.2, 3 and 8 seconds, from beginner to master, for every game. The rule is in [time-control.md](time-control.md). Depth and node limits stay as they are, so without a clock, or with plenty of time, a level plays as always.
 
+The battery saver leaves the computer 40% of its thinking time. Up to Advanced this rarely changes a move, because the depth ends the search first. Finished games are judged with fixed node limits instead, see [analysis.md](analysis.md).
+
 A weaker move is chosen from the moves that score only slightly below the best one. Which positions get one follows from the position itself, so games can be replayed exactly. A move that the level sees losing by force is never chosen.
 
 ## Other games

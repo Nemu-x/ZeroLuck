@@ -1,4 +1,4 @@
-use crate::{Clock, Playable, Thought, alpha_beta};
+use crate::{Analysis, Clock, Playable, Thought, alpha_beta};
 use ai_core::{Budget, Level, Limits, MAX_DEPTH, Profile, Slip, Table};
 use bagh_chal::{BaghChal, POINTS};
 use game_core::{Game, Player};
@@ -43,6 +43,10 @@ fn evaluate_simple(game: &BaghChal) -> i32 {
 impl Playable for BaghChal {
     const VARIANTS: &'static [(&'static str, ())] = &[("standard", ())];
     type Memory = Table;
+    const ANALYSIS: Analysis = Analysis {
+        scale: 270.0,
+        ..Analysis::USUAL
+    };
 
     /// 25 points (0 empty, 1 goat, 2 tiger), goats in hand, goats captured, then
     /// the points of the tigers that cannot move.

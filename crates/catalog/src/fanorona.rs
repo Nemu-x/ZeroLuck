@@ -1,4 +1,4 @@
-use crate::{Clock, Playable, Thought, alpha_beta};
+use crate::{Analysis, Clock, Playable, Thought, alpha_beta};
 use ai_core::{Budget, Level, Limits, MAX_DEPTH, Profile, Slip, Table};
 use fanorona::{Fanorona, POINTS};
 use game_core::{Game, Player, mix};
@@ -40,6 +40,14 @@ fn evaluate_simple(game: &Fanorona) -> i32 {
 impl Playable for Fanorona {
     const VARIANTS: &'static [(&'static str, ())] = &[("standard", ())];
     type Memory = Table;
+    /// Long capture turns make a position here cost ten times as much as elsewhere.
+    const ANALYSIS: Analysis = Analysis {
+        limits: Limits {
+            max_depth: 40,
+            max_nodes: 50_000,
+        },
+        scale: 500.0,
+    };
 
     /// 45 points (0 empty, 1 first, 2 second), then the points the moving piece has
     /// used in this turn, its own first. Nothing follows between turns.

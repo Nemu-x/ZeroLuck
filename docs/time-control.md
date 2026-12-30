@@ -16,6 +16,7 @@ Time is measured between two moments of a clock that never jumps (`performance.n
 ## One device and the computer
 
 - **The clock stands still while nobody can see the game**: when the tab is hidden, the page is reloaded or closed, or somebody presses Pause. The board is locked during a pause. Opening the game again continues with the time that was left.
+- Taking back a move puts both clocks back to that moment. It is not possible during a pause.
 - The time is saved every ten seconds and whenever the page is hidden or closed. After a crash up to ten seconds come back.
 - This can be abused to think for longer. The game is on your own device, so that only cheats yourself or the person next to you.
 - **The computer has a clock too.** It spends at most `left / 40 + increment / 2` on an action, and never more than a twelfth of what it has left. If a level normally thinks for longer than that, its time limits shrink in proportion. The pause before its move, which only makes the game easier to follow, shrinks as well. Lower levels hardly notice. The two highest play weaker on a short clock, as people do.
