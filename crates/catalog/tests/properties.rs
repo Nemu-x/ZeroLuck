@@ -185,4 +185,5 @@ games! {
     hex: ::hex::Hex,
     fanorona: ::fanorona::Fanorona,
     hnefatafl: ::tafl::Tafl,
+    raumschach: ::raumschach::Raumschach,
 }

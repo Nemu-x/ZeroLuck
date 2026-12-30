@@ -57,6 +57,7 @@ dependencies = [
  "hex",
  "morris",
  "proptest",
+ "raumschach",
  "tafl",
 ]
 
@@ -217,6 +218,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "60aa6af80be32871323012e02e6e65f8a7cc7890931ae421d217ad8fe0df2ccf"
 dependencies = [
  "rand_core",
+]
+
+[[package]]
+name = "raumschach"
+version = "0.1.0"
+dependencies = [
+ "ai-core",
+ "game-core",
 ]
 
 [[package]]
