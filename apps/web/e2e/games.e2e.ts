@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
-import { type GameId, newEngine, point, press, savedMoves, selfPlay, start } from './helpers';
+import { GAME_IDS, type GameId, newEngine, point, press, savedMoves, selfPlay, start } from './helpers';
 import { heading, invite, join, Lab, playOn } from './lab';
 import { ORIGIN, visitor } from './origin';
 
@@ -45,9 +45,24 @@ test('Gomoku: a full game against the computer', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('Twelve Men’s Morris: a full game against the computer', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await start(page, [/^Computer$/, /Novice/, /^Ivory/], 'twelve-mens-morris');
+  await expect(page.getByRole('img', { name: /12/ })).toHaveCount(2);
+  await playToTheEnd(page, 'twelve-mens-morris', 0, 6);
+  await expect(heading(page, 'You win')).toBeVisible();
+  await page.goto('/#/games');
+  await expect(page.getByRole('table', { name: 'Against the computer' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Novice/ })).toHaveText(/Novice100/);
+  await expect(page.getByText('Twelve Men’s Morris').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 for (const [game, depth, titles] of [
   ['bagh-chal', [3, 4], ['Goats win', 'Tigers win']],
   ['gomoku', [4, 2], ['Black wins', 'White wins']],
+  ['twelve-mens-morris', [4, 2], ['Ivory wins', 'Graphite wins']],
 ] as const) {
   test(`${game}: a game on one device, a refresh and the replay`, async ({ page }) => {
     const { moves, outcome } = await selfPlay(depth, game);
@@ -135,6 +150,47 @@ test('Gomoku: the whole tutorial', async ({ page }) => {
   await tutorial(page, 'gomoku', [['g8', 'g9'], ['j10'], ['j9'], ['g10'], ['f8', 'j8'], ['h8', 'e8', 'i8']]);
 });
 
+test('Twelve Men’s Morris: the whole tutorial, with the draw on a full board', async ({ page }) => {
+  await page.goto('/#/twelve-mens-morris/learn/8');
+  await point(page, 'b2').click();
+  await expect(page.getByText('Not quite. Try another move.')).toBeVisible();
+  await expect(point(page, 'b2')).toHaveAccessibleName('b2, empty, available');
+  await point(page, 'g1').click();
+  await expect(page.getByText(/nobody can move: a draw/)).toBeVisible();
+  await tutorial(page, 'twelve-mens-morris', [
+    ['a1', 'g1'],
+    ['c5'],
+    ['a7', 'g4'],
+    ['d6'],
+    ['b6', 'a7'],
+    ['a7', 'b6', 'g1', 'b6', 'a7', 'd2'],
+    ['d2', 'e5'],
+    ['g1'],
+    ['c4', 'c3', 'g4'],
+  ]);
+});
+
+test('Twelve Men’s Morris: the keyboard and what it says', async ({ page }) => {
+  await start(page, [/^One device/], 'twelve-mens-morris');
+  await page.locator('.point[tabindex="0"]').focus();
+  await expect(point(page, 'a7')).toBeFocused();
+  const status = page.locator('p[role=status]');
+  // Ivory takes the diagonal a7, b6, c5 and Graphite answers on d7 and g7.
+  await page.keyboard.press('Enter');
+  await expect(status).toContainText('Ivory places on a7. Graphite to move');
+  for (const name of ['d7', 'b6', 'g7', 'c5']) {
+    await point(page, name).focus();
+    await page.keyboard.press('Space');
+  }
+  await expect(status).toContainText('Mill! Take a piece');
+  await page.keyboard.press('Enter');
+  await expect(status).toContainText('You cannot do that here');
+  await point(page, 'd7').focus();
+  await expect(point(page, 'd7')).toHaveAccessibleName('d7, graphite piece, available');
+  await page.keyboard.press('Enter');
+  await expect(status).toContainText('Ivory takes d7.');
+});
+
 test('Bagh-Chal: the keyboard and what it says', async ({ page }) => {
   await start(page, [/^One device/], 'bagh-chal');
   await page.locator('.point[tabindex="0"]').focus();
@@ -176,12 +232,12 @@ test('every game stands in the library and none loads before it is needed', asyn
   const scripts: string[] = [];
   page.on('request', (r) => scripts.push(r.url()));
   await page.goto('/');
-  await expect(page.locator('.hero-board')).toHaveCount(3);
+  await expect(page.locator('.hero-board')).toHaveCount(GAME_IDS.length);
   await page.waitForLoadState('networkidle');
-  expect(scripts.filter((url) => /\/(morris|bagh-chal|gomoku)-|wasm/.test(url))).toEqual([]);
+  expect(scripts.filter((url) => /\/(morris|family|twelve-mens-morris|bagh-chal|gomoku)-|wasm/.test(url))).toEqual([]);
   await page.getByRole('link', { name: 'Play Gomoku' }).click();
   await expect(page.getByRole('heading', { name: 'Gomoku' })).toBeVisible();
-  expect(scripts.filter((url) => /\/(morris|bagh-chal)-/.test(url))).toEqual([]);
+  expect(scripts.filter((url) => /\/(morris|family|twelve-mens-morris|bagh-chal)-/.test(url))).toEqual([]);
 });
 
 test('a game that cannot be loaded says so and comes back after a reload', async ({ page }) => {
@@ -244,4 +300,14 @@ test.describe('with a finger on a small phone', () => {
     await point(page, 'c3').tap();
     await expect(point(page, 'c3')).toHaveAccessibleName(/goat/);
   });
+});
+
+test('a dropped connection while the engine loads does not stop the game', async ({ page }) => {
+  let drops = 0;
+  // Only the first download fails.
+  await page.route('**/assets/wasm_engine_bg-*.wasm', (route) => (drops++ < 1 ? route.abort() : route.continue()));
+  await start(page, [/One device/]);
+  await point(page, 'a7').click();
+  await expect(point(page, 'a7')).toHaveAccessibleName('a7, ivory piece');
+  expect(drops).toBeGreaterThan(1);
 });

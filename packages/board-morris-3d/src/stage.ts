@@ -40,7 +40,6 @@ import {
   areNeighbours,
   type Arrangement,
   arrangementFor,
-  EDGES,
   FRAME,
   framing,
   millsWithin,
@@ -55,7 +54,7 @@ import {
   traySign,
 } from './layout';
 import { eyelet, ivoryPiece, onyxInlay, onyxPiece } from './shapes';
-import { NET } from './surfaces';
+import type { Variant } from './variant';
 
 export type StageProps = Omit<MorrisBoardProps, 'onPoint'>;
 
@@ -92,8 +91,11 @@ export class Stage extends BoardStage<StageProps, Kit> {
   private pieces: readonly Piece[] = [];
   private arrangement: Arrangement = 'rows';
 
-  constructor(host: StageHost) {
-    super(host, new Kit(host.gl, host.quality), {
+  constructor(
+    host: StageHost,
+    private readonly variant: Variant,
+  ) {
+    super(host, new Kit(host.gl, host.quality, variant.dress), {
       colour: '#fff3e4',
       power: 2.5,
       at: [-6, 9.5, 1.2],
@@ -108,7 +110,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
     const lamp = () => kit.own(new MeshBasicMaterial({ color: '#0a1211', toneMapped: false }));
     this.lamps = [lamp(), lamp()];
     this.trays = [this.buildTray(this.lamps[0]), this.buildTray(this.lamps[1])];
-    this.net = new Glow(NET, JADE, this.gain(1.7), [7, 7]);
+    this.net = new Glow(variant.net, JADE, this.gain(1.7), [7, 7]);
     this.net.position.y = 0.021;
     this.root.add(this.net, ...this.trays);
     this.finish();
@@ -205,7 +207,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
     const flipped = this.props?.flipped ?? false;
     return piece.spot.on === 'board'
       ? pointPosition(piece.spot.point, flipped)
-      : trayPosition(piece.side, piece.spot.index, this.arrangement, flipped);
+      : trayPosition(piece.side, piece.spot.index, this.arrangement, flipped, this.variant.tray);
   }
 
   private tokenAt(point: number) {
@@ -247,7 +249,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
     const { id, token } = moved;
     const from = token.floor.clone();
     const to = pointPosition(change.to, this.props?.flipped ?? false);
-    const step = change.type === 'slide' && areNeighbours(change.from, change.to);
+    const step = change.type === 'slide' && areNeighbours(this.variant.edges, change.from, change.to);
     const way = to.clone().sub(from).setY(0);
     const distance = way.length();
     way.normalize();
@@ -365,7 +367,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
   private syncMills(before: StageProps | null, live: boolean, wait: number) {
     const { props } = this;
     if (!props) return;
-    const mills = millsWithin(props.closedMill);
+    const mills = millsWithin(this.variant.mills, props.closedMill);
     const { lastMove } = props;
     const hit = lastMove && 'to' in lastMove ? lastMove.to : null;
     const spot = (p: number) => pointPosition(p, props.flipped);
@@ -480,7 +482,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
 
     this.add(kit.own(tableDisc(13)), kit.table, root, { y: TABLE_Y });
     const slab = kit.own(new PlaneGeometry(SLAB * 2, SLAB * 2).rotateX(-Math.PI / 2));
-    this.add(slab, kit.slate, root);
+    this.add(slab, kit.stone, root);
     const frame = moulding(FRAME, 0.075, TABLE_Y, 0.035, steps);
     this.add(kit.own(mitredFrame(SLAB, SLAB, frame)), kit.wood, root, { cast: true });
     const fillet = [
@@ -489,13 +491,14 @@ export class Stage extends BoardStage<StageProps, Kit> {
       [-0.012, 0.012],
       [0, 0.001],
     ] as const;
-    this.add(kit.own(mitredFrame(SLAB, SLAB, fillet)), kit.brass, root);
+    this.add(kit.own(mitredFrame(SLAB, SLAB, fillet)), kit.metal, root);
 
+    const { edges } = this.variant;
     const place = new Object3D();
     const strip = kit.own(inlayStrip());
-    const lines = new InstancedMesh(strip, kit.brass, EDGES.length);
-    const grooves = new InstancedMesh(strip, kit.recess, EDGES.length);
-    EDGES.forEach(([a, b], i) => {
+    const lines = new InstancedMesh(strip, kit.metal, edges.length);
+    const grooves = new InstancedMesh(strip, kit.recess, edges.length);
+    edges.forEach(([a, b], i) => {
       const from = pointPosition(a, false);
       const along = pointPosition(b, false).sub(from);
       place.position.copy(from).addScaledVector(along, 0.5);
@@ -507,7 +510,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
       place.updateMatrix();
       grooves.setMatrixAt(i, place.matrix);
     });
-    const rings = new InstancedMesh(kit.own(eyelet(segments)), kit.brass, 24);
+    const rings = new InstancedMesh(kit.own(eyelet(segments)), kit.metal, 24);
     const wells = new InstancedMesh(kit.own(disc(0.2, segments)), kit.recess, 24);
     place.rotation.set(0, 0, 0);
     place.scale.setScalar(1);
@@ -524,6 +527,17 @@ export class Stage extends BoardStage<StageProps, Kit> {
       kit.own(mesh);
       root.add(mesh);
     }
+    if (this.variant.corners) {
+      // Three lines pass through a corner here, so its point is set in a wider ring.
+      const corners = kit.own(new InstancedMesh(kit.own(slimRing(0.245, segments)), kit.metal, 12));
+      for (let i = 0; i < 12; i++) {
+        place.position.copy(pointPosition(i * 2, false));
+        place.updateMatrix();
+        corners.setMatrixAt(i, place.matrix);
+      }
+      corners.receiveShadow = true;
+      root.add(corners);
+    }
     this.buildMedallion();
   }
 
@@ -532,15 +546,15 @@ export class Stage extends BoardStage<StageProps, Kit> {
     const { kit, root } = this;
     const { segments } = kit.tier;
     for (const radius of [0.62, 0.56]) {
-      this.add(kit.own(slimRing(radius, segments)), kit.brass, root);
+      this.add(kit.own(slimRing(radius, segments)), kit.metal, root);
     }
-    const zero = this.add(kit.own(eyelet(segments)), kit.brass, root);
+    const zero = this.add(kit.own(eyelet(segments)), kit.metal, root);
     zero.scale.set(1.25, 1, 1.75);
     const strip = kit.own(inlayStrip());
-    const slash = this.add(strip, kit.brass, root);
+    const slash = this.add(strip, kit.metal, root);
     slash.scale.set(0.74, 1, 0.8);
     slash.rotation.y = Math.PI / 3.1;
-    const ticks = kit.own(new InstancedMesh(strip, kit.brass, 24));
+    const ticks = kit.own(new InstancedMesh(strip, kit.metal, 24));
     const place = new Object3D();
     for (let i = 0; i < 24; i++) {
       const angle = (i / 24) * Math.PI * 2;
@@ -559,19 +573,21 @@ export class Stage extends BoardStage<StageProps, Kit> {
   private buildTray(lamp: MeshBasicMaterial) {
     const { kit } = this;
     const tray = new Group();
+    const stock = this.variant.tray;
+    const piles = stock.pieces / stock.high;
     const [hx, hz] = [TRAY_HALF_LENGTH, TRAY_HALF_WIDTH - 0.04];
     const steps = kit.tier.normals ? 3 : 2;
     const floor = new PlaneGeometry(hx * 2, hz * 2).rotateX(-Math.PI / 2);
     // Same scale of stone as on the board, instead of one stretched copy.
     const uv = floor.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setY(i, 0.3 + (uv.getY(i) * hz) / hx);
-    this.add(kit.own(floor), kit.slate, tray);
+    this.add(kit.own(floor), kit.stone, tray);
     const rim = moulding(0.15, 0.1, TABLE_Y - TRAY_Y, 0.03, steps);
     this.add(kit.own(mitredFrame(hx, hz, rim)), kit.wood, tray, { cast: true });
-    const wells = new InstancedMesh(kit.own(slimRing(0.33, kit.tier.segments)), kit.brass, 9);
+    const wells = new InstancedMesh(kit.own(slimRing(0.33, kit.tier.segments)), kit.metal, piles);
     const place = new Object3D();
-    for (let i = 0; i < 9; i++) {
-      place.position.copy(trayPosition(0, i, 'rows', false)).setY(0).setZ(0);
+    for (let i = 0; i < piles; i++) {
+      place.position.copy(trayPosition(0, i * stock.high, 'rows', false, stock)).setY(0).setZ(0);
       place.updateMatrix();
       wells.setMatrixAt(i, place.matrix);
     }

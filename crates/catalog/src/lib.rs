@@ -19,6 +19,7 @@ use session::Of;
 /// Every game there is.
 pub static GAMES: &[&dyn Entry] = &[
     &Of::<::morris::Morris>::NEW,
+    &Of::<::morris::TwelveMorris>::NEW,
     &Of::<::bagh_chal::BaghChal>::NEW,
     &Of::<::gomoku::Gomoku>::NEW,
 ];

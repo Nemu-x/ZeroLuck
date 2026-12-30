@@ -19,6 +19,7 @@ const PRESSES = {
     const path = move.type === 'slide' ? [move.from, move.to] : [move.type === 'capture' ? move.at : move.to];
     return path.map((p) => MORRIS[p] as string);
   },
+  'twelve-mens-morris': (code: number): string[] => PRESSES.morris(code),
   'bagh-chal'(code: number) {
     const move = decodeBaghChalMove(code);
     return (move.type === 'place' ? [move.to] : [move.from, move.to]).map((p) => BAGH_CHAL[p] as string);
@@ -26,6 +27,7 @@ const PRESSES = {
   gomoku: (code: number) => [GOMOKU[decodeGomokuMove(code).to] as string],
 } as const;
 export type GameId = keyof typeof PRESSES;
+export const GAME_IDS = Object.keys(PRESSES) as readonly GameId[];
 
 export async function newEngine(moves: readonly number[] = [], game: GameId = 'morris'): Promise<Engine> {
   const wasm = new URL('../../../packages/engine/pkg/wasm_engine_bg.wasm', import.meta.url);
