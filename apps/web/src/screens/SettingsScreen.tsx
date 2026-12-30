@@ -10,6 +10,7 @@ import { cardOf, loadGame } from '../games';
 import { rebuild } from '../play/timeline';
 import { AppSection } from '../ui/AppSection';
 import { Choices, Confirm, type Question, Switch } from '../ui/controls';
+import { LookPicker } from '../ui/LookPicker';
 import { Page } from '../ui/Page';
 
 function download(text: string): void {
@@ -64,6 +65,7 @@ export function SettingsScreen() {
         onChange={(board) => updateSettings({ board })}
         choices={BOARDS.map((value) => ({ value, label: t(`settings.board.${value}`) }))}
       />
+      <LookPicker />
       <div className="field">
         <Choices
           legend={t('settings.saver')}

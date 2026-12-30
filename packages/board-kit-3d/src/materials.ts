@@ -1,4 +1,4 @@
-import type { Quality, Side } from '@zeroluck/engine';
+import type { Look, Quality, Side } from '@zeroluck/engine';
 import {
   BackSide,
   BoxGeometry,
@@ -17,6 +17,7 @@ import {
   Vector2,
   type WebGLRenderer,
 } from 'three';
+import { CLASSIC, FIELD_DRESSES, type Ground, groundOf, MEN_DRESSES, paint } from './styles';
 import { bakeSurface, LEATHER, type SurfaceSource } from './surfaces';
 
 /** Strength of the studio reflections. */
@@ -187,6 +188,7 @@ export class Workshop {
     protected readonly gl: WebGLRenderer,
     quality: Quality,
     room: Studio = DARK_ROOM,
+    readonly look: Look = CLASSIC,
   ) {
     this.tier = TIERS[quality];
     this.environment = this.own(studio(gl, this.tier.environment, room)).texture;
@@ -234,6 +236,33 @@ export class Workshop {
     };
   }
 
+  /** The style of the field, unless it is the game's own. */
+  get dress() {
+    return this.look.field === 'classic' ? null : FIELD_DRESSES[this.look.field];
+  }
+
+  /** The playing surface in the chosen style, or as the game made it. */
+  ground(source: SurfaceSource, relief: number, ground?: Ground, width = this.tier.texture, height = width) {
+    return this.surface(groundOf(source, this.look.field, ground), relief, width, height);
+  }
+
+  /** The wood of the frame, whose grain runs along a strip of four to one. */
+  frame(source: SurfaceSource, relief: number) {
+    const size = this.tier.texture;
+    const tint = this.dress && { color: new Color(...this.dress.frame) };
+    return { ...this.surface(source, relief, size, size / 4), ...tint };
+  }
+
+  /** Settings of one side's men in the chosen style. */
+  man<B extends { envMapIntensity?: number }>(who: Side | 'beast', base: B): B {
+    return paint(base, this.look.men, who);
+  }
+
+  /** Metal let into the men. */
+  trim<B extends { color: string }>(base: B): B {
+    return this.look.men === 'classic' ? base : { ...base, color: MEN_DRESSES[this.look.men].inlay };
+  }
+
   /** Leather table top that fades out at the rim, for `tableDisc`. */
   tableTop(colour: Color): MeshStandardMaterial {
     const { tier } = this;
@@ -251,14 +280,15 @@ export class Workshop {
     );
   }
 
-  /** The brass that all boards share. */
+  /** The brass that all boards share, or the metal of the chosen field. */
   polishedBrass() {
+    const metal = this.dress?.metal;
     return this.solid({
       ...this.reflective,
-      envMapIntensity: 2.1,
-      color: '#d6a75e',
+      envMapIntensity: metal?.shine ?? 2.1,
+      color: metal?.color ?? '#d6a75e',
       metalness: 1,
-      roughness: 0.34,
+      roughness: metal?.roughness ?? 0.34,
     });
   }
 }

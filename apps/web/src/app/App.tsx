@@ -124,11 +124,13 @@ export function App() {
     const html = document.documentElement;
     html.lang = locale;
     html.dataset['theme'] = settings.theme;
+    html.dataset['field'] = settings.field;
+    html.dataset['men'] = settings.men;
     html.dataset['motion'] = reduced ? 'reduced' : 'full';
     const background = getComputedStyle(document.body).backgroundColor;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
     document.querySelector('link[rel="manifest"]')?.setAttribute('href', `./manifest.${locale}.webmanifest`);
-  }, [locale, settings.theme, reduced]);
+  }, [locale, settings.theme, settings.field, settings.men, reduced]);
 
   useEffect(() => {
     document.title = title;

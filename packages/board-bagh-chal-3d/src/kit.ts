@@ -1,5 +1,5 @@
 import { type Studio, Workshop } from '@zeroluck/board-kit-3d';
-import type { Quality } from '@zeroluck/engine';
+import type { Look, Quality } from '@zeroluck/engine';
 import { Color, type MeshStandardMaterial, type WebGLRenderer } from 'three';
 import { CARVED, STONE } from './surfaces';
 
@@ -90,11 +90,10 @@ export class Kit extends Workshop {
   /** A goat that was taken. */
   readonly prey: readonly [MeshStandardMaterial, MeshStandardMaterial];
 
-  constructor(gl: WebGLRenderer, quality: Quality) {
-    super(gl, quality, EVENING);
-    const size = this.tier.texture;
-    this.stone = this.solid(this.surface(STONE, 0.8));
-    this.wood = this.solid(this.surface(CARVED, 0.75, size, size / 4), {
+  constructor(gl: WebGLRenderer, quality: Quality, look: Look) {
+    super(gl, quality, EVENING, look);
+    this.stone = this.solid(this.ground(STONE, 0.8, { carved: 0.075 }));
+    this.wood = this.solid(this.frame(CARVED, 0.75), {
       clearcoat: 0.3,
       clearcoatRoughness: 0.35,
     });
@@ -105,13 +104,13 @@ export class Kit extends Workshop {
     this.bronze = this.solid({ ...metal, color: '#3a2415', roughness: 0.55, envMapIntensity: 0.9 });
     this.goat = [
       this.solid(
-        { ...this.reflective, color: '#efe6d6', roughness: 0.46 },
+        this.man(0, { ...this.reflective, color: '#efe6d6', roughness: 0.46 }),
         { clearcoat: 0.35, clearcoatRoughness: 0.3 },
       ),
       this.solid({ ...metal, color: '#b98a4a', roughness: 0.36 }),
     ];
     this.tiger = [
-      striped(this.solid({ ...metal, color: '#e08c33', metalness: 0.82, roughness: 0.36 })),
+      striped(this.solid(this.man('beast', { ...metal, color: '#e08c33', metalness: 0.82, roughness: 0.36 }))),
       this.solid({ ...metal, color: '#4b2c1a', roughness: 0.42 }),
     ];
     this.prey = [

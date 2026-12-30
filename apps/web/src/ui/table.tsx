@@ -9,7 +9,8 @@ import type { TableInput, TableState } from '../play/controller';
 import { buttonsOf, choicesOf } from '../play/hand';
 import { lastTurn, type Position, turnsOf } from '../play/timeline';
 import { PlayerClock } from './clock';
-import { Dialog, IconButton } from './controls';
+import { Dialog, IconButton, Switch } from './controls';
+import { LookPicker } from './LookPicker';
 
 export interface Prompt {
   readonly title: string;
@@ -243,14 +244,17 @@ export function HistoryButton(props: Parameters<typeof History>[0]) {
 export function ViewButtons() {
   const t = useT();
   const { hints, sound } = useSettings();
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <IconButton
-        icon="hints"
-        label={t('game.hints')}
-        aria-pressed={hints}
-        onClick={() => updateSettings({ hints: !hints })}
-      />
+      <IconButton icon="look" label={t('look.title')} onClick={() => setOpen(true)} />
+      <Dialog open={open} title={t('look.title')} className="drawer look" onClose={() => setOpen(false)}>
+        <LookPicker />
+        <Switch label={t('settings.hints')} checked={hints} onChange={(on) => updateSettings({ hints: on })} />
+        <button type="button" className="button primary" onClick={() => setOpen(false)}>
+          {t('look.done')}
+        </button>
+      </Dialog>
       <IconButton
         icon={sound ? 'sound' : 'mute'}
         label={t('game.sound')}

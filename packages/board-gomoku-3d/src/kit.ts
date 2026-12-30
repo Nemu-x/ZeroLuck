@@ -1,5 +1,5 @@
 import { type Studio, Workshop } from '@zeroluck/board-kit-3d';
-import type { Quality } from '@zeroluck/engine';
+import type { Look, Quality } from '@zeroluck/engine';
 import { Color, type MeshStandardMaterial, ShaderMaterial, type WebGLRenderer } from 'three';
 import { FIELD, GAP } from './layout';
 import { KAYA, MULBERRY, RULING } from './surfaces';
@@ -30,10 +30,10 @@ export class Kit extends Workshop {
   readonly shell: MeshStandardMaterial;
   readonly ring: MeshStandardMaterial;
 
-  constructor(gl: WebGLRenderer, quality: Quality) {
-    super(gl, quality, SCREENS);
+  constructor(gl: WebGLRenderer, quality: Quality, look: Look) {
+    super(gl, quality, SCREENS, look);
     const size = this.tier.texture;
-    const kaya = this.surface(KAYA, 0.35);
+    const kaya = this.ground(KAYA, 0.35);
     const oil = { clearcoat: 0.35, clearcoatRoughness: 0.28 };
     this.wood = this.solid({ ...kaya, ...this.reflective }, oil);
     this.side = this.solid({ ...kaya, ...this.reflective, color: '#a97c5c' }, oil);
@@ -52,19 +52,19 @@ export class Kit extends Workshop {
       new ShaderMaterial({
         vertexShader: RULING.vertex,
         fragmentShader: RULING.fragment,
-        uniforms: { uGap: { value: GAP }, uField: { value: FIELD } },
+        uniforms: { uGap: { value: GAP }, uField: { value: FIELD }, uInk: { value: new Color(this.dress?.ink ?? '#0d0806') } },
         transparent: true,
         depthWrite: false,
       }),
     );
     this.slate = this.solid(
-      { ...this.reflective, color: '#090a0e', roughness: 0.34, envMapIntensity: 0.5 },
+      this.man(1, { ...this.reflective, color: '#090a0e', roughness: 0.34, envMapIntensity: 0.5 }),
       { clearcoat: 0.7, clearcoatRoughness: 0.14 },
     );
     this.shell = this.solid(
-      { ...this.reflective, color: '#ddd5c6', roughness: 0.34, envMapIntensity: 0.48 },
+      this.man(0, { ...this.reflective, color: '#ddd5c6', roughness: 0.34, envMapIntensity: 0.48 }),
       { clearcoat: 0.6, clearcoatRoughness: 0.14 },
     );
-    this.ring = this.solid({ ...this.reflective, color: '#8a5a22', metalness: 0.9, roughness: 0.35 });
+    this.ring = this.solid(this.trim({ ...this.reflective, color: '#8a5a22', metalness: 0.9, roughness: 0.35 }));
   }
 }

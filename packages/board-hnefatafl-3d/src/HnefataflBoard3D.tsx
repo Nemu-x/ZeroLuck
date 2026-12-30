@@ -1,9 +1,10 @@
 import { Board3D, type BoardSpec, Revive, SCENERY, type Theme } from '@zeroluck/board-kit-3d';
-import type { Quality, TaflBoardProps } from '@zeroluck/engine';
+import type { Look, Quality, TaflBoardProps } from '@zeroluck/engine';
 import { EXPOSURE, Stage, type StageProps } from './stage';
 
 export interface HnefataflBoard3DProps extends TaflBoardProps {
   readonly quality: Quality;
+  readonly look?: Look;
   /** The room around the board. Dark unless told otherwise. */
   readonly theme?: Theme;
 }
@@ -21,6 +22,7 @@ const SPECS = { dark: spec('dark'), light: spec('light'), oled: spec('oled') };
 /** Three-dimensional Hnefatafl board. Fills its parent, which must have a size. */
 export default function HnefataflBoard3D({
   quality,
+  look,
   theme = 'dark',
   onPoint,
   ...board
@@ -28,7 +30,7 @@ export default function HnefataflBoard3D({
   return (
     <Revive>
       {(life) => (
-        <Board3D key={life} spec={SPECS[theme]} board={board} quality={quality} onPoint={onPoint} />
+        <Board3D key={life} spec={SPECS[theme]} board={board} quality={quality} look={look} onPoint={onPoint} />
       )}
     </Revive>
   );

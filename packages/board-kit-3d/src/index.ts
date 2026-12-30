@@ -9,6 +9,7 @@ export * from './scenery';
 export * from './shapes';
 export * from './stage';
 export * from './stones';
+export * from './styles';
 export * from './surfaces';
 export * from './ticker';
 export * from './token';
