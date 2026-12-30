@@ -44,8 +44,11 @@ export interface Definition<V, M> {
   readonly asymmetric: boolean;
 
   readonly parseView: (bytes: Uint8Array) => V;
-  /** `before` is what the board showed when the move was made. */
-  readonly decodeMove: (code: number, before: V) => M;
+  /**
+   * `before` is what the board showed when the move was made. `after` is what it
+   * showed then, and is missing for moves that are only possible.
+   */
+  readonly decodeMove: (code: number, before: V, after?: V) => M;
 
   /**
    * The points to press, in order, to make a move: `[to]`, `[from, to]`, or more

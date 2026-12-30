@@ -77,6 +77,16 @@ export const GAMES: readonly [Card, ...Card[]] = [
     Art: lazy(() => import('./fanorona/Art')),
     load: () => import('./fanorona'),
   },
+  {
+    id: 'hnefatafl',
+    name: { en: 'Hnefatafl', ru: 'Хнефатафл' },
+    tagline: {
+      en: 'A king under siege. Break out, or close the ring.',
+      ru: 'Король в осаде. Прорвись или замкни кольцо.',
+    },
+    Art: lazy(() => import('./hnefatafl/Art')),
+    load: () => import('./hnefatafl'),
+  },
 ];
 
 export const cardOf = (id: string): Card | undefined => GAMES.find((card) => card.id === id);

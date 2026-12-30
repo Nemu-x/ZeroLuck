@@ -57,7 +57,7 @@ Then add one card to `GAMES` in `apps/web/src/games/index.ts`. The name and tagl
 
 `grid(view)` gives the names of the points and how many lie along the longer side. If points are closer together than about a fingertip, a tap first aims and a second tap confirms. This needs no code in the game.
 
-`decodeMove(code, before)` also gets the view the move was made in, for codes that do not say everything, such as which stone a swap takes.
+`decodeMove(code, before, after)` also gets the view the move was made in, for codes that do not say everything, such as which stone a swap takes. Moves that have been played bring the view after them too, from which Hnefatafl reads what was captured.
 
 `suggested(narrow)` chooses the variant offered first on narrow and on wide screens. Without it the first one is chosen.
 

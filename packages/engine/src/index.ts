@@ -14,4 +14,5 @@ export * from './bagh-chal';
 export * from './fanorona';
 export * from './gomoku';
 export * from './hex';
+export * from './hnefatafl';
 export * from './morris';

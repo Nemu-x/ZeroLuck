@@ -32,10 +32,9 @@ export function parseOutcome(text: string): GameResult | null {
   return null;
 }
 
-function read(game: Game, engine: Engine, last: Ply | null): Position {
+function read(game: Game, engine: Engine, view: unknown, last: Ply | null): Position {
   const player = engine.player as Side;
   const codes = engine.legalMoves();
-  const view = game.parseView(engine.view());
   let options: readonly Option[] | undefined;
   return {
     view,
@@ -62,7 +61,7 @@ export class Timeline<V = unknown, M = unknown> {
     this.#game = game;
     this.#start = engine.serialize();
     this.#engine = engine;
-    this.positions = [this.#read(null)];
+    this.positions = [this.#read(this.#view(), null)];
   }
 
   /** Null if any move is illegal: a damaged save is never shown as a game. */
@@ -79,10 +78,11 @@ export class Timeline<V = unknown, M = unknown> {
   play(code: number): boolean {
     const { player, view } = this.current;
     if (!this.#engine.apply(code)) return false;
-    const move = this.#game.decodeMove(code, view) as M;
+    const after = this.#view();
+    const move = this.#game.decodeMove(code, view, after) as M;
     const ply = { code, player, move, notation: this.#engine.notation(code) ?? '' };
     this.plies = [...this.plies, ply];
-    this.positions = [...this.positions, this.#read(ply)];
+    this.positions = [...this.positions, this.#read(after, ply)];
     return true;
   }
 
@@ -104,8 +104,12 @@ export class Timeline<V = unknown, M = unknown> {
     return this.#engine.serialize();
   }
 
-  #read(last: Ply | null): Position<V, M> {
-    return read(this.#game, this.#engine, last) as Position<V, M>;
+  #view(): unknown {
+    return this.#game.parseView(this.#engine.view());
+  }
+
+  #read(view: unknown, last: Ply | null): Position<V, M> {
+    return read(this.#game, this.#engine, view, last) as Position<V, M>;
   }
 }
 
