@@ -3,14 +3,12 @@ import {
   disc,
   EMBER,
   Glow,
-  inlayStrip,
   inOut,
   JADE,
   type Mark,
   MARKS,
   mitredFrame,
   mix,
-  moulding,
   outCubic,
   PALE,
   slimRing,
@@ -150,7 +148,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
       kit.own(new PlaneGeometry(STONE_SPAN * 2, STONE_SPAN * 2).rotateX(-Math.PI / 2)),
       kit.stone,
     );
-    const frame = moulding(FRAME, 0.09, TABLE_Y, 0.035, normals ? 4 : 2);
+    const frame = kit.moulding(FRAME, 0.09, TABLE_Y, 0.035, normals ? 4 : 2);
     this.add(kit.own(mitredFrame(SLAB, SLAB, frame, 0)), kit.wood, root, { cast: true });
     const fillet = [
       [-0.05, 0.001],
@@ -161,8 +159,8 @@ export class Stage extends BoardStage<StageProps, Kit> {
     this.add(kit.own(mitredFrame(SLAB, SLAB, fillet)), kit.brass);
 
     const place = new Object3D();
-    const strip = kit.own(inlayStrip());
-    const lines = new InstancedMesh(strip, kit.brass, EDGES.length);
+    const strip = kit.lineShape();
+    const lines = new InstancedMesh(strip, kit.lineLook(kit.brass), EDGES.length);
     const grooves = new InstancedMesh(strip, kit.recess, EDGES.length);
     EDGES.forEach(([a, b], i) => {
       const from = pointPosition(a, false);
@@ -202,6 +200,8 @@ export class Stage extends BoardStage<StageProps, Kit> {
       kit.own(mesh);
       root.add(mesh);
     }
+    if (kit.world) bosses.visible = false;
+    this.corners(corner, corner, 0.12, FRAME * 0.62);
   }
 
   /** Built along x. Two oil lamps at its ends burn while its player is on move. */
@@ -217,7 +217,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
       uv.setXY(i, 0.07 + uv.getX(i) * 0.86, 0.165 + (uv.getY(i) * hz) / STONE_SPAN);
     }
     this.add(kit.own(floor), kit.stone, tray);
-    const rim = moulding(0.17, 0.09, TABLE_Y - TRAY_Y, 0.03, normals ? 3 : 2);
+    const rim = kit.moulding(0.17, 0.09, TABLE_Y - TRAY_Y, 0.03, normals ? 3 : 2);
     this.add(kit.own(mitredFrame(hx, hz, rim)), kit.wood, tray, { cast: true });
 
     if (kind === 'prey') {

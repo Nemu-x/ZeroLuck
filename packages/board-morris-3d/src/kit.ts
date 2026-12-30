@@ -60,7 +60,7 @@ export class Kit extends Workshop {
   private ivory(burn: Dissolve): PieceLook {
     const body = dissolvable(
       this.solid(
-        this.man(0, { ...this.reflective, color: '#efe1c4', roughness: 0.38, vertexColors: true }),
+        this.roundMan(0, { ...this.reflective, color: '#efe1c4', roughness: 0.38, vertexColors: true }),
         { clearcoat: 0.5, clearcoatRoughness: 0.25 },
       ),
       burn,
@@ -72,7 +72,7 @@ export class Kit extends Workshop {
     return {
       body: dissolvable(
         this.solid(
-          this.man(1, { ...this.reflective, color: '#0b0e15', roughness: 0.34 }),
+          this.roundMan(1, { ...this.reflective, color: '#0b0e15', roughness: 0.34 }),
           { clearcoat: 1, clearcoatRoughness: 0.08 },
         ),
         burn,

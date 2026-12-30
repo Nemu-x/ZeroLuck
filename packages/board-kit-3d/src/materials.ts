@@ -17,8 +17,13 @@ import {
   Vector2,
   type WebGLRenderer,
 } from 'three';
-import { CLASSIC, FIELD_DRESSES, type Ground, groundOf, MEN_DRESSES, paint } from './styles';
+import { asStreet, lineStrip } from './lines';
+import { moulding } from './shapes';
+import { extend, skin, type SkinName } from './skins';
+import { CLASSIC, FIELD_DRESSES, type Ground, groundOf, laid, MEN_DRESSES, paint } from './styles';
 import { bakeSurface, LEATHER, type SurfaceSource } from './surfaces';
+import { tokenOf } from './tokens';
+import { isWorld, type World } from './worlds';
 
 /** Strength of the studio reflections. */
 export const ENVIRONMENT = 0.62;
@@ -139,7 +144,7 @@ export interface Dissolve {
 
 /** Burns a material away along a noise front. Pieces share the program whether or not they burn. */
 export function dissolvable<M extends MeshStandardMaterial>(material: M, amount: Dissolve): M {
-  material.onBeforeCompile = (shader) => {
+  return extend(material, 'dissolve', (shader) => {
     shader.uniforms.uDissolve = amount;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
@@ -170,9 +175,7 @@ export function dissolvable<M extends MeshStandardMaterial>(material: M, amount:
           totalEmissiveRadiance += vec3(4.2, 1.15, 0.28) * exp(-front * 22.0);
         }`,
       );
-  };
-  material.customProgramCacheKey = () => 'dissolve';
-  return material;
+  });
 }
 
 type Base = NonNullable<ConstructorParameters<typeof MeshStandardMaterial>[0]>;
@@ -182,6 +185,8 @@ type Coat = NonNullable<ConstructorParameters<typeof MeshPhysicalMaterial>[0]>;
 export class Workshop {
   readonly tier: Tier;
   readonly environment: Texture;
+  /** The table top, once a board has asked for it. */
+  tabletop: MeshStandardMaterial | null = null;
   private readonly owned: { dispose: () => void }[] = [];
 
   constructor(
@@ -191,7 +196,7 @@ export class Workshop {
     readonly look: Look = CLASSIC,
   ) {
     this.tier = TIERS[quality];
-    this.environment = this.own(studio(gl, this.tier.environment, room)).texture;
+    this.environment = this.own(studio(gl, this.tier.environment, this.world?.room ?? room)).texture;
   }
 
   own<T extends { dispose: () => void }>(item: T): T {
@@ -210,11 +215,14 @@ export class Workshop {
 
   /** Clearcoat costs a second specular lobe, so the low tier falls back to the plain model. */
   solid(base: Base, coat?: Coat): MeshStandardMaterial {
-    return this.own(
+    const { userData, ...settings } = base;
+    const material = this.own(
       coat && this.tier.clearcoat
-        ? new MeshPhysicalMaterial({ ...base, ...coat })
-        : new MeshStandardMaterial(base),
+        ? new MeshPhysicalMaterial({ ...settings, ...coat })
+        : new MeshStandardMaterial(settings),
     );
+    const name = userData?.skin as SkinName | undefined;
+    return name ? skin(material, name) : material;
   }
 
   /** An own reference to the environment lets one material dim or boost its reflections. */
@@ -243,19 +251,79 @@ export class Workshop {
 
   /** The playing surface in the chosen style, or as the game made it. */
   ground(source: SurfaceSource, relief: number, ground?: Ground, width = this.tier.texture, height = width) {
-    return this.surface(groundOf(source, this.look.field, ground), relief, width, height);
+    const surface = this.surface(groundOf(source, this.look.field, ground), relief, width, height);
+    const { world } = this;
+    if (!world) return surface;
+    return {
+      ...surface,
+      metalness: world.metalness,
+      ...(world.metalness > 0 && this.reflective),
+      ...(world.glow > 0 && { emissive: new Color(1, 1, 1), emissiveMap: surface.map, emissiveIntensity: world.glow }),
+    };
   }
 
   /** The wood of the frame, whose grain runs along a strip of four to one. */
   frame(source: SurfaceSource, relief: number) {
     const size = this.tier.texture;
+    const { world } = this;
+    if (world) {
+      const { ground, metalness, shine } = world.casing;
+      const made = this.surface(laid('', ground, [1, 1]), 0.12, size, size / 4);
+      const lit = world.name === 'city' && { emissive: new Color(1, 1, 1), emissiveMap: made.map, emissiveIntensity: 0.9 };
+      return { ...made, ...this.reflective, envMapIntensity: ENVIRONMENT * shine, metalness, ...lit };
+    }
     const tint = this.dress && { color: new Color(...this.dress.frame) };
     return { ...this.surface(source, relief, size, size / 4), ...tint };
   }
 
   /** Settings of one side's men in the chosen style. */
   man<B extends { envMapIntensity?: number }>(who: Side | 'beast', base: B): B {
+    const painted = paint(base, this.look.men, who);
+    const { men } = this.look;
+    return who === 'beast' || !isWorld(men) ? painted : { ...painted, userData: { skin: `${men}:${who}` } };
+  }
+
+  /** The colours of a side for what is not a man, without the pattern of a world. */
+  livery<B extends { envMapIntensity?: number }>(who: Side, base: B): B {
     return paint(base, this.look.men, who);
+  }
+
+  /** `man` for the round men that `token` may give another shape. */
+  roundMan<B extends { envMapIntensity?: number }>(who: Side, base: B): B {
+    return isWorld(this.look.men) ? { ...this.man(who, base), vertexColors: true } : this.man(who, base);
+  }
+
+  /** The shape of a side's round men in one piece, unless the game's own is wanted. */
+  token(who: Side, segments: number, scale = 1): BufferGeometry | null {
+    const { men } = this.look;
+    return isWorld(men) ? this.own(tokenOf(men, who, segments).scale(scale, scale, scale)) : null;
+  }
+
+  /** The world that the field belongs to, if any. */
+  get world(): World | null {
+    return this.dress?.world ?? null;
+  }
+
+  /** Profile of a frame, in the shape the field asks for. */
+  moulding(width: number, top: number, bottom: number, radius: number, steps: number): readonly (readonly [number, number])[] {
+    if (!this.world?.pipe) return moulding(width, top, bottom, radius, steps);
+    const r = width / 2;
+    const parts = steps * 4;
+    const round = Array.from({ length: parts + 1 }, (_, i) => {
+      const a = Math.PI * (1 - i / parts);
+      return [r + Math.cos(a) * r, top + 0.05 - r * 0.62 + Math.sin(a) * r * 0.62] as const;
+    });
+    return [[0, -0.02], ...round, [width, bottom]];
+  }
+
+  /** What joins the points of a board: unit length along x. */
+  lineShape() {
+    return this.own(lineStrip(this.world?.name));
+  }
+
+  /** What those lines are made of, given the metal of the points. */
+  lineLook(metal: MeshStandardMaterial): MeshStandardMaterial {
+    return this.world?.name === 'city' ? asStreet(this.solid({ color: '#0c0e11', roughness: 0.6 })) : metal;
   }
 
   /** Metal let into the men. */
@@ -269,7 +337,7 @@ export class Workshop {
     const leather = tier.normals
       ? this.own(bakeSurface(this.gl, LEATHER, true, tier.texture))
       : null;
-    return this.own(
+    return (this.tabletop = this.own(
       new MeshStandardMaterial({
         color: colour,
         roughness: 0.66,
@@ -277,7 +345,7 @@ export class Workshop {
         vertexColors: true,
         transparent: true,
       }),
-    );
+    ));
   }
 
   /** The brass that all boards share, or the metal of the chosen field. */
@@ -289,6 +357,7 @@ export class Workshop {
       color: metal?.color ?? '#d6a75e',
       metalness: 1,
       roughness: metal?.roughness ?? 0.34,
+      ...(this.world?.beam && { emissive: this.world.beam }),
     });
   }
 }

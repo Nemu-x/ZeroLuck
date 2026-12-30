@@ -10,7 +10,6 @@ import {
   ivoryStone,
   JADE,
   motionKey,
-  moulding,
   onyxStone,
   otherSide,
   outCubic,
@@ -118,9 +117,10 @@ export class Stage extends BoardStage<StageProps, Kit> {
 
     // Stones are small and there may be 169 of them.
     const round = Math.min(48, Math.round(tier.segments * 0.72));
+    const tokens = [kit.token(0, round), kit.token(1, round)];
     const shapes: readonly [BufferGeometry, BufferGeometry][] = [
-      [kit.own(ivoryStone(round)), kit.own(inlay(0.02, 0.06, 0.182, 12))],
-      [kit.own(onyxStone()), kit.own(inlay(0.1, 0.165, 0.193, Math.min(round, 32)))],
+      [tokens[0] ?? kit.own(ivoryStone(round)), kit.own(inlay(0.02, 0.06, 0.182, 12))],
+      [tokens[1] ?? kit.own(onyxStone()), kit.own(inlay(0.1, 0.165, 0.193, Math.min(round, 32)))],
     ];
     const shadows = tier.shadow > 0;
     const herd = (side: Side) => {
@@ -131,14 +131,14 @@ export class Stage extends BoardStage<StageProps, Kit> {
         { geometry: ring, material: looks[side].inlay },
       ];
       // Ivory stones are plain; brass belongs to the second player.
-      return new Herd(side === 0 ? parts.slice(0, 1) : parts, this.count, shadows, 1.25);
+      return new Herd(side === 0 || tokens[1] ? parts.slice(0, 1) : parts, this.count, shadows, 1.25);
     };
     this.herds = [herd(0), herd(1)];
     const ghost = (side: Side) => {
       const group = new Group();
       const [body, ring] = shapes[side] as [BufferGeometry, BufferGeometry];
       this.add(body, kit.ghosts[side], group, { receive: false });
-      if (side === 1) this.add(ring, kit.looks[1].inlay, group, { receive: false });
+      if (side === 1 && !tokens[1]) this.add(ring, kit.looks[1].inlay, group, { receive: false });
       group.visible = false;
       return group;
     };
@@ -502,7 +502,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
     // Seen through the joints as a net of fine lines.
     this.add(kit.own(sheet(outline, -0.035)), kit.brass, turntable);
 
-    const frame = moulding(FRAME, 0.13, TABLE_Y / scale, 0.04, normals ? 4 : 2);
+    const frame = kit.moulding(FRAME, 0.13, TABLE_Y / scale, 0.04, normals ? 4 : 2);
     this.add(kit.own(polygonFrame(outline, frame)), kit.wood, turntable, { cast: true });
 
     const pips = kit.own(inlay(0, 0.125, EDGE + 0.014, Math.min(segments, 24)));

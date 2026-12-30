@@ -11,7 +11,6 @@ import {
   mitredFrame,
   mix,
   motionKey,
-  moulding,
   outCubic,
   PALE,
   raise,
@@ -456,7 +455,8 @@ export class Stage extends BoardStage<StageProps, Kit> {
     this.add(kit.own(tableDisc(13)), kit.table, root, { y: TABLE_Y });
     const slab = kit.own(new PlaneGeometry(HALF * 2, HALF * 2).rotateX(-Math.PI / 2));
     this.add(slab, kit.oak, turntable);
-    const frame = moulding(FRAME, 0.11, TABLE_Y / SCALE, 0.045, normals ? 4 : 2);
+    this.corners(HALF + FRAME / 2, HALF + FRAME / 2, 0.14, FRAME * 0.72, turntable);
+    const frame = kit.moulding(FRAME, 0.11, TABLE_Y / SCALE, 0.045, normals ? 4 : 2);
     this.add(kit.own(mitredFrame(HALF, HALF, frame)), kit.wood, turntable, { cast: true });
     const fillet = [
       [-0.06, 0.001],

@@ -1,5 +1,6 @@
 import type { FieldStyle, Look, MenStyle, Side } from '@zeroluck/engine';
 import type { SurfaceSource } from './surfaces';
+import { type World, WORLD_FIELDS, WORLD_MEN } from './worlds';
 
 /** What every board wears unless the player chose something else. */
 export const CLASSIC: Look = { field: 'classic', men: 'classic' };
@@ -23,11 +24,14 @@ export interface FieldDress {
   readonly ink: string;
   /** Light caught in the edges of glass. */
   readonly glass: string;
+  /** Set if the look changes the room and shapes too. */
+  readonly world?: World;
 }
 
 const BRASS: Metal = { color: '#d6a75e', roughness: 0.34, shine: 2.1 };
 
 export const FIELD_DRESSES: Readonly<Record<Exclude<FieldStyle, 'classic'>, FieldDress>> = {
+  ...WORLD_FIELDS,
   /** Oiled cherry with a long, calm grain. */
   wood: {
     ground: /* glsl */ `
@@ -136,6 +140,7 @@ export interface MenDress {
 }
 
 export const MEN_DRESSES: Readonly<Record<Exclude<MenStyle, 'classic'>, MenDress>> = {
+  ...WORLD_MEN,
   porcelain: {
     sides: [
       { color: '#eef2f6', roughness: 0.2 },
@@ -182,7 +187,11 @@ export interface Ground {
 /** The surface of a game in a chosen style. Classic leaves it as the game made it. */
 export function groundOf(source: SurfaceSource, field: FieldStyle, { span = [5, 5], carved, depth = 0.85 }: Ground = {}): SurfaceSource {
   if (field === 'classic') return source;
-  const { ground } = FIELD_DRESSES[field];
+  return laid(source, FIELD_DRESSES[field].ground, span, carved, depth);
+}
+
+/** Puts a style's GLSL in the place of a surface, or under its carving. */
+export function laid(source: SurfaceSource, ground: string, span: readonly [number, number], carved?: number, depth = 0.85): SurfaceSource {
   const at = `uv * vec2(${span.map((n) => n.toFixed(2)).join(', ')})`;
   if (carved === undefined) {
     return `${ground}

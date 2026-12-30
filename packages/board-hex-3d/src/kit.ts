@@ -32,8 +32,8 @@ export class Kit extends Workshop {
     this.table = this.tableTop(new Color(...scenery.table));
     this.brass = this.polishedBrass();
     this.recess = this.solid({ color: '#04060a', roughness: 0.75 });
-    const ivory = this.man(0, { ...this.reflective, color: '#efe1c4', roughness: 0.38, vertexColors: true });
-    const onyx = this.man(1, { ...this.reflective, color: '#0b0e15', roughness: 0.34 });
+    const ivory = this.roundMan(0, { ...this.reflective, color: '#efe1c4', roughness: 0.38, vertexColors: true });
+    const onyx = this.roundMan(1, { ...this.reflective, color: '#0b0e15', roughness: 0.34 });
     const satin = { clearcoat: 0.5, clearcoatRoughness: 0.25 };
     const gloss = { clearcoat: 1, clearcoatRoughness: 0.08 };
     const metal = () =>
@@ -50,17 +50,18 @@ export class Kit extends Workshop {
       { body: this.solid(ivory, satin), inlay: metal() },
       { body: this.solid(onyx, gloss), inlay: metal() },
     ];
+    const bar = this.livery(1, { ...this.reflective, color: '#0b0e15', roughness: 0.34 });
     this.edges = [
       {
         body: this.solid(
           look.men === 'classic'
             ? { ...this.reflective, ...this.surface(BONE, 0.3, size / 2) }
-            : { ...ivory, vertexColors: false },
+            : this.livery(0, { ...this.reflective, color: '#efe1c4', roughness: 0.38 }),
           satin,
         ),
         inlay: metal(),
       },
-      { body: this.solid(onyx, gloss), inlay: metal() },
+      { body: this.solid(bar, gloss), inlay: metal() },
     ];
     const clear = { transparent: true, opacity: 0.72 };
     this.ghosts = [

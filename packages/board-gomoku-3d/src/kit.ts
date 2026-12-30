@@ -58,11 +58,11 @@ export class Kit extends Workshop {
       }),
     );
     this.slate = this.solid(
-      this.man(1, { ...this.reflective, color: '#090a0e', roughness: 0.34, envMapIntensity: 0.5 }),
+      this.roundMan(1, { ...this.reflective, color: '#090a0e', roughness: 0.34, envMapIntensity: 0.5 }),
       { clearcoat: 0.7, clearcoatRoughness: 0.14 },
     );
     this.shell = this.solid(
-      this.man(0, { ...this.reflective, color: '#ddd5c6', roughness: 0.34, envMapIntensity: 0.48 }),
+      this.roundMan(0, { ...this.reflective, color: '#ddd5c6', roughness: 0.34, envMapIntensity: 0.48 }),
       { clearcoat: 0.6, clearcoatRoughness: 0.14 },
     );
     this.ring = this.solid(this.trim({ ...this.reflective, color: '#8a5a22', metalness: 0.9, roughness: 0.35 }));

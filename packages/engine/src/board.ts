@@ -3,11 +3,14 @@
 export type Side = 0 | 1;
 export type Quality = 'low' | 'medium' | 'high';
 
+/** Styles of fields and men that belong together and change shapes and surroundings too. */
+export const WORLD_STYLES = ['steampunk', 'orbit', 'city'] as const;
+export type WorldStyle = (typeof WORLD_STYLES)[number];
 /** What a board is made of. `classic` is what each game brings itself. */
-export const FIELD_STYLES = ['classic', 'wood', 'marble', 'lapis', 'malachite', 'obsidian'] as const;
+export const FIELD_STYLES = ['classic', ...WORLD_STYLES, 'wood', 'marble', 'lapis', 'malachite', 'obsidian'] as const;
 export type FieldStyle = (typeof FIELD_STYLES)[number];
 /** What the men are made of. */
-export const MEN_STYLES = ['classic', 'porcelain', 'metal', 'amber', 'jade'] as const;
+export const MEN_STYLES = ['classic', ...WORLD_STYLES, 'porcelain', 'metal', 'amber', 'jade'] as const;
 export type MenStyle = (typeof MEN_STYLES)[number];
 
 /** How a player wants all boards to look. It changes nothing in a game. */

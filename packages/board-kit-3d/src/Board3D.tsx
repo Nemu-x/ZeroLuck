@@ -6,7 +6,7 @@ import { Loupe, LOUPE_STYLE } from './loupe';
 import { TIERS } from './materials';
 import { paced } from './pace';
 import type { AnyStageProps, BoardStage, StageHost } from './stage';
-import { CLASSIC } from './styles';
+import { CLASSIC, FIELD_DRESSES } from './styles';
 
 /** What makes one game's board different from another. Must be a constant. */
 export interface BoardSpec<P extends AnyStageProps> {
@@ -111,6 +111,7 @@ export function Board3D<P extends AnyStageProps>({
   onPoint,
 }: Board3DProps<P>) {
   const tier = TIERS[quality];
+  const background = (look.field !== 'classic' && FIELD_DRESSES[look.field].world?.background) || spec.background;
   const stageRef = useRef<BoardStage<P> | null>(null);
   const loupeRef = useRef<Loupe | null>(null);
   const lens = useRef<HTMLCanvasElement>(null);
@@ -223,7 +224,7 @@ export function Board3D<P extends AnyStageProps>({
         width: '100%',
         height: '100%',
         overflow: 'hidden',
-        background: spec.background,
+        background,
         // Vertical swipes still scroll the page; horizontal ones turn the board.
         touchAction: 'pan-y',
         userSelect: 'none',
@@ -249,7 +250,7 @@ export function Board3D<P extends AnyStageProps>({
           transition: board.reducedMotion ? undefined : 'opacity 500ms ease-out',
         }}
       >
-        <color attach="background" args={[spec.background]} />
+        <color attach="background" args={[background]} />
         <BoardScene
           spec={spec}
           board={board}

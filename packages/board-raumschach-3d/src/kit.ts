@@ -1,13 +1,11 @@
-import { burnable, SCENERY, type Theme, Workshop } from '@zeroluck/board-kit-3d';
+import { burnable, extend, SCENERY, type Theme, Workshop } from '@zeroluck/board-kit-3d';
 import type { Look, Quality } from '@zeroluck/engine';
 import { Color, MeshBasicMaterial, type MeshStandardMaterial, type WebGLRenderer } from 'three';
 import { PLATE } from './surfaces';
 
 /** Lets `aTrim` turn parts of a piece into polished metal, so that a piece is one draw call. */
 function trimmed(material: MeshStandardMaterial): MeshStandardMaterial {
-  const burn = burnable(material).onBeforeCompile;
-  material.onBeforeCompile = (shader, gl) => {
-    burn(shader, gl);
+  return extend(burnable(material), 'trimmed', (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aTrim;\nvarying float vTrim;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTrim = aTrim;');
@@ -19,9 +17,7 @@ function trimmed(material: MeshStandardMaterial): MeshStandardMaterial {
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.36, vTrim);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.8, vTrim);');
-  };
-  material.customProgramCacheKey = () => 'burnable-trimmed';
-  return material;
+  });
 }
 
 export class Kit extends Workshop {

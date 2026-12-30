@@ -1,4 +1,4 @@
-import { type Studio, Workshop } from '@zeroluck/board-kit-3d';
+import { extend, type Studio, Workshop } from '@zeroluck/board-kit-3d';
 import type { Look, Quality } from '@zeroluck/engine';
 import { Color, type MeshStandardMaterial, type WebGLRenderer } from 'three';
 import { CARVED, STONE } from './surfaces';
@@ -52,7 +52,7 @@ const COAT = /* glsl */ `
   }`;
 
 function striped(material: MeshStandardMaterial): MeshStandardMaterial {
-  material.onBeforeCompile = (shader) => {
+  return extend(material, 'tiger', (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position;');
@@ -71,9 +71,7 @@ function striped(material: MeshStandardMaterial): MeshStandardMaterial {
         '#include <metalnessmap_fragment>',
         '#include <metalnessmap_fragment>\nmetalnessFactor *= (1.0 - ink) * (1.0 - 0.6 * pale);',
       );
-  };
-  material.customProgramCacheKey = () => 'tiger';
-  return material;
+  });
 }
 
 export class Kit extends Workshop {

@@ -16,6 +16,7 @@ import {
 } from 'three';
 import { Field } from './field';
 import { MARKS } from './glow';
+import { extend } from './skins';
 import { inOut, outCubic, type Ticker } from './ticker';
 
 const BURN = /* glsl */ `
@@ -57,9 +58,7 @@ function patch(shader: WebGLProgramParametersWithUniforms, glow: boolean) {
 
 /** Like the kit's `dissolvable`, but every instance of a `Herd` burns on its own. */
 export function burnable<M extends MeshStandardMaterial>(material: M): M {
-  material.onBeforeCompile = (shader) => patch(shader, true);
-  material.customProgramCacheKey = () => 'burnable';
-  return material;
+  return extend(material, 'burnable', (shader) => patch(shader, true));
 }
 
 /** One piece of a herd. `floor` is where it stands; `lift` and `hop` raise it from there. */

@@ -11,7 +11,6 @@ import {
   type MarkKind,
   mitredFrame,
   mix,
-  moulding,
   otherSide,
   outCubic,
   PALE,
@@ -103,8 +102,11 @@ export class Stage extends BoardStage<StageProps, Kit> {
     });
     const { kit } = this;
     const { tier } = kit;
-    const body = kit.own(ivoryPiece(tier.segments));
-    this.shapes = [[body], [kit.own(onyxPiece()), kit.own(onyxInlay(tier.segments))]];
+    const [pale, dark] = [kit.token(0, tier.segments), kit.token(1, tier.segments)];
+    this.shapes = [
+      [pale ?? kit.own(ivoryPiece(tier.segments))],
+      dark ? [dark] : [kit.own(onyxPiece()), kit.own(onyxInlay(tier.segments))],
+    ];
 
     this.buildBoard();
     const lamp = () => kit.own(new MeshBasicMaterial({ color: '#0a1211', toneMapped: false }));
@@ -483,7 +485,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
     this.add(kit.own(tableDisc(13)), kit.table, root, { y: TABLE_Y });
     const slab = kit.own(new PlaneGeometry(SLAB * 2, SLAB * 2).rotateX(-Math.PI / 2));
     this.add(slab, kit.stone, root);
-    const frame = moulding(FRAME, 0.075, TABLE_Y, 0.035, steps);
+    const frame = kit.moulding(FRAME, 0.075, TABLE_Y, 0.035, steps);
     this.add(kit.own(mitredFrame(SLAB, SLAB, frame)), kit.wood, root, { cast: true });
     const fillet = [
       [-0.055, 0.001],
@@ -495,8 +497,9 @@ export class Stage extends BoardStage<StageProps, Kit> {
 
     const { edges } = this.variant;
     const place = new Object3D();
-    const strip = kit.own(inlayStrip());
-    const lines = new InstancedMesh(strip, kit.metal, edges.length);
+    this.corners(SLAB + FRAME / 2, SLAB + FRAME / 2, 0.1, FRAME * 0.8);
+    const strip = kit.lineShape();
+    const lines = new InstancedMesh(strip, kit.lineLook(kit.metal), edges.length);
     const grooves = new InstancedMesh(strip, kit.recess, edges.length);
     edges.forEach(([a, b], i) => {
       const from = pointPosition(a, false);
@@ -582,7 +585,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
     const uv = floor.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setY(i, 0.3 + (uv.getY(i) * hz) / hx);
     this.add(kit.own(floor), kit.stone, tray);
-    const rim = moulding(0.15, 0.1, TABLE_Y - TRAY_Y, 0.03, steps);
+    const rim = kit.moulding(0.15, 0.1, TABLE_Y - TRAY_Y, 0.03, steps);
     this.add(kit.own(mitredFrame(hx, hz, rim)), kit.wood, tray, { cast: true });
     const wells = new InstancedMesh(kit.own(slimRing(0.33, kit.tier.segments)), kit.metal, piles);
     const place = new Object3D();
