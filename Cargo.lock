@@ -26,6 +26,14 @@ name = "game-core"
 version = "0.1.0"
 
 [[package]]
+name = "hex"
+version = "0.1.0"
+dependencies = [
+ "ai-core",
+ "game-core",
+]
+
+[[package]]
 name = "morris"
 version = "0.1.0"
 dependencies = [
