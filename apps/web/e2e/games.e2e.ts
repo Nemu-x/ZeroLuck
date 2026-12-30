@@ -301,3 +301,13 @@ test.describe('with a finger on a small phone', () => {
     await expect(point(page, 'c3')).toHaveAccessibleName(/goat/);
   });
 });
+
+test('a dropped connection while the engine loads does not stop the game', async ({ page }) => {
+  let drops = 0;
+  // Only the first download fails.
+  await page.route('**/assets/wasm_engine_bg-*.wasm', (route) => (drops++ < 1 ? route.abort() : route.continue()));
+  await start(page, [/One device/]);
+  await point(page, 'a7').click();
+  await expect(point(page, 'a7')).toHaveAccessibleName('a7, ivory piece');
+  expect(drops).toBeGreaterThan(1);
+});
