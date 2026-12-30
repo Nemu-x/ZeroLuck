@@ -1,16 +1,27 @@
 import {
+  type Actor,
+  beforeToneMapping,
   BoardStage,
   EMBER,
+  Field,
+  Herd,
+  hop,
   inOut,
   JADE,
   mitredFrame,
   mix,
+  motionKey,
   moulding,
   outCubic,
   PALE,
+  raise,
+  SCENERY,
+  type Shine,
   slimRing,
   type StageHost,
+  stopMotion,
   tableDisc,
+  type Theme,
 } from '@zeroluck/board-kit-3d';
 import type { Side, TaflBoardProps, TaflMove } from '@zeroluck/engine';
 import {
@@ -26,9 +37,6 @@ import {
   PlaneGeometry,
   Vector3,
 } from 'three';
-import { Field, type Shine } from './common/field';
-import { type Actor, Herd, hop, motionKey, raise, stopMotion } from './common/herd';
-import { beforeToneMapping, SCENERY, type Theme } from './common/scenery';
 import { type Change, diffViews, KING } from './diff';
 import { Kit } from './kit';
 import {

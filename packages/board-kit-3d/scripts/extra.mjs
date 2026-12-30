@@ -1,6 +1,6 @@
-// Checks both new boards need on top of the kit's; the same file in both packages.
+// Parts for the `extra` step of `check`.
 import assert from 'node:assert/strict';
-import { press } from '@zeroluck/board-kit-3d/scripts';
+import { press } from './harness.mjs';
 
 /** Draw calls and triangles of the last frame of a redraw, shadow and glow passes included. */
 export async function cost(page) {

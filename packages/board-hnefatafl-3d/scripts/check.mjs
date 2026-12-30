@@ -1,8 +1,7 @@
 // Behaviour the screenshots cannot show. QUALITY and PART limit the run, as in the kit.
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { check } from '@zeroluck/board-kit-3d/scripts';
-import { cost, leavesNothing, survivesContextLoss } from './tools.mjs';
+import { check, cost, leavesNothing, survivesContextLoss } from '@zeroluck/board-kit-3d/scripts';
 
 await check(fileURLToPath(new URL('../demo', import.meta.url)), {
   all: 'every',

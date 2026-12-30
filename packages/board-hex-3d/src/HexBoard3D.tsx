@@ -1,7 +1,5 @@
-import { Board3D, type BoardSpec } from '@zeroluck/board-kit-3d';
+import { Board3D, type BoardSpec, Revive, SCENERY, type Theme } from '@zeroluck/board-kit-3d';
 import type { HexBoardProps, Quality } from '@zeroluck/engine';
-import { Revive } from './common/Revive';
-import { SCENERY, type Theme } from './common/scenery';
 import { EXPOSURE, Stage, type StageProps } from './stage';
 
 export interface HexBoard3DProps extends HexBoardProps {

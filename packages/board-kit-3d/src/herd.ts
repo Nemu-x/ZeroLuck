@@ -1,4 +1,3 @@
-import { inOut, MARKS, outCubic, type Ticker } from '@zeroluck/board-kit-3d';
 import {
   type BufferGeometry,
   Color,
@@ -16,6 +15,8 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { Field } from './field';
+import { MARKS } from './glow';
+import { inOut, outCubic, type Ticker } from './ticker';
 
 const BURN = /* glsl */ `
   varying vec3 vLocal;

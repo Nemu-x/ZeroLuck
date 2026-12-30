@@ -1,13 +1,27 @@
 import {
+  type Actor,
+  beforeToneMapping,
   BoardStage,
+  Field,
+  Herd,
+  hop,
+  inlay,
   inOut,
+  ivoryStone,
   JADE,
+  motionKey,
   moulding,
+  onyxStone,
   otherSide,
   outCubic,
   PALE,
+  raise,
+  SCENERY,
+  type Shine,
   type StageHost,
+  stopMotion,
   tableDisc,
+  type Theme,
 } from '@zeroluck/board-kit-3d';
 import type { HexBoardProps, Side } from '@zeroluck/engine';
 import {
@@ -21,9 +35,6 @@ import {
   type Vector2,
   Vector3,
 } from 'three';
-import { Field, type Shine } from './common/field';
-import { type Actor, Herd, hop, motionKey, raise, stopMotion } from './common/herd';
-import { beforeToneMapping, SCENERY, type Theme } from './common/scenery';
 import { chainOf, type Change, diffViews } from './diff';
 import { Kit } from './kit';
 import {
@@ -43,7 +54,7 @@ import {
   toWorld,
   turnFor,
 } from './layout';
-import { cellTiles, inlay, ivoryStone, onyxStone, polygonFrame, sheet, slab } from './shapes';
+import { cellTiles, polygonFrame, sheet, slab } from './shapes';
 import { CELL_MARKS } from './surfaces';
 
 export type StageProps = Omit<HexBoardProps, 'onPoint'>;

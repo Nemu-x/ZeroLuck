@@ -1,4 +1,3 @@
-import { outCubic, type GlowMode, type Ticker } from '@zeroluck/board-kit-3d';
 import {
   AdditiveBlending,
   type Color,
@@ -10,6 +9,8 @@ import {
   ShaderMaterial,
   type Vector3,
 } from 'three';
+import type { GlowMode } from './glow';
+import { outCubic, type Ticker } from './ticker';
 
 const VERTEX = /* glsl */ `
   attribute vec4 aPlace;
@@ -108,6 +109,10 @@ export class Field extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
 
   set size(size: readonly [number, number]) {
     (this.material.uniforms.uSize as { value: number[] }).value = [...size];
+  }
+
+  set colour(colour: Color) {
+    (this.material.uniforms.uColour as { value: Color }).value.copy(colour);
   }
 
   set grow(value: number) {

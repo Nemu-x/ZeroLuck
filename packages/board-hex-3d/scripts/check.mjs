@@ -2,8 +2,7 @@
 // SIZE sets the size of the board whose cells are all tapped.
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { check } from '@zeroluck/board-kit-3d/scripts';
-import { cost, leavesNothing, survivesContextLoss } from './tools.mjs';
+import { check, cost, leavesNothing, survivesContextLoss } from '@zeroluck/board-kit-3d/scripts';
 
 await check(fileURLToPath(new URL('../demo', import.meta.url)), {
   all: `empty&size=${process.env.SIZE ?? 13}`,

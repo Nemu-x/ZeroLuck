@@ -1,5 +1,5 @@
-import { DARK_ROOM, type Studio } from '@zeroluck/board-kit-3d';
 import { Color } from 'three';
+import { DARK_ROOM, type Studio } from './materials';
 
 /** The room around the board. The board itself looks the same in all of them. */
 export type Theme = 'light' | 'dark' | 'oled';

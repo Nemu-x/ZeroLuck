@@ -1,7 +1,7 @@
+import type { Theme } from '@zeroluck/board-kit-3d';
 import { startDemo } from '@zeroluck/board-kit-3d/demo';
 import type { TaflBoardProps, TaflMove, TaflView } from '@zeroluck/engine';
 import { lazy } from 'react';
-import type { Theme } from '../src/common/scenery';
 import { framing, SQUARES, squarePosition, toWorld } from '../src/layout';
 
 type Shot = Pick<TaflBoardProps, 'view' | 'player'> &
@@ -111,11 +111,11 @@ const escape = view(
   '.a.d...d...',
   'a...d.d....',
   '.....d.....',
-  '..a........',
+  '..a.......k',
   '.a...a..a..',
-  '....aa....k',
+  '....aa.....',
 );
-const home = move('k1', 'k11');
+const home = move('k3', 'k11');
 const free = { squares: escape.squares.map((v, p) => (p === sq('k7') ? 0 : v)) };
 const siege = view(
   '.....a.....',
@@ -149,7 +149,7 @@ const shots: Record<string, Shot> = {
   triple: { view: after(before, triple), player: 1, lastMove: triple },
   wall: { view: wall, player: 0, targets: men(wall, 0) },
   closed: { view: after(wall, close), player: 1, lastMove: close },
-  king: { view: free, player: 1, selected: sq('k1'), targets: [...reach(free, sq('k1')), ...men(free, 1)] },
+  king: { view: free, player: 1, selected: sq('k3'), targets: [...reach(free, sq('k3')), ...men(free, 1)] },
   escaped: { view: after(free, home), player: 0, winner: 1, lastMove: home },
   siege: { view: siege, player: 0, selected: sq('f11'), targets: reach(siege, sq('f11')) },
   seized: { view: after(siege, seize), player: 1, winner: 0, lastMove: seize },

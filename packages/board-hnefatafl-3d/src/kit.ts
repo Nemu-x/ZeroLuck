@@ -1,9 +1,7 @@
-import { Workshop } from '@zeroluck/board-kit-3d';
+import { burnable, SCENERY, type Theme, WALNUT, Workshop } from '@zeroluck/board-kit-3d';
 import type { Quality } from '@zeroluck/engine';
 import { Color, type MeshStandardMaterial, type WebGLRenderer } from 'three';
-import { burnable } from './common/herd';
-import { SCENERY, type Theme } from './common/scenery';
-import { OAK, SLATE, WALNUT } from './surfaces';
+import { OAK, SLATE } from './surfaces';
 
 export class Kit extends Workshop {
   readonly oak: MeshStandardMaterial;

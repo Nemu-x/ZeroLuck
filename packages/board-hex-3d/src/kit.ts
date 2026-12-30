@@ -1,8 +1,7 @@
-import { Workshop } from '@zeroluck/board-kit-3d';
+import { SCENERY, type Theme, WALNUT, Workshop } from '@zeroluck/board-kit-3d';
 import type { Quality } from '@zeroluck/engine';
 import { Color, type MeshStandardMaterial, type WebGLRenderer } from 'three';
-import { SCENERY, type Theme } from './common/scenery';
-import { BONE, SHALE, WALNUT } from './surfaces';
+import { BONE, SHALE } from './surfaces';
 
 /** Materials of one player's stones and edges. */
 export interface Look {

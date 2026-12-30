@@ -1,7 +1,7 @@
+import type { Theme } from '@zeroluck/board-kit-3d';
 import { startDemo } from '@zeroluck/board-kit-3d/demo';
 import type { HexBoardProps, HexMove, HexView } from '@zeroluck/engine';
 import { lazy } from 'react';
-import type { Theme } from '../src/common/scenery';
 import { cellPosition, framing, toWorld, turnFor } from '../src/layout';
 
 type Shot = Pick<HexBoardProps, 'view' | 'player'> &
