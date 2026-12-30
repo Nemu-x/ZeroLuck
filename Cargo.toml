@@ -18,6 +18,7 @@ gomoku = { path = "crates/gomoku" }
 hex = { path = "crates/hex" }
 fanorona = { path = "crates/fanorona" }
 tafl = { path = "crates/tafl" }
+raumschach = { path = "crates/raumschach" }
 
 [profile.test]
 opt-level = 2
