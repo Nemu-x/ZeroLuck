@@ -4,9 +4,15 @@ Notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 ### Added
 
 - Raumschach, chess on five levels, after Ferdinand Maack: a 3D and a flat board, a tutorial and five AI levels.
+
+### Changed
+
+- Expert in Hnefatafl answers faster and plays weaker. At full thinking time it had been as strong as Master.
 
 ## [0.1.0] - 2026-12-30
 
@@ -37,5 +43,6 @@ The first release. The website always shows the newest `main`.
 - Installing the app, and the 3D boards other than that of Nine Men's Morris, have not been tried on real phones. Safari itself and screen readers have not been tried at all.
 - The levels are measured against each other, mostly at shortened thinking times, not against people.
 
-[Unreleased]: https://github.com/Nemu-x/ZeroLuck/compare/v0.1.0...main
+[Unreleased]: https://github.com/Nemu-x/ZeroLuck/compare/v0.2.0...main
+[0.2.0]: https://github.com/Nemu-x/ZeroLuck/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Nemu-x/ZeroLuck/releases/tag/v0.1.0

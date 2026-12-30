@@ -117,7 +117,7 @@ grows with thinking time. The same settings on both sides:
 | Beginner | 50 | 50 | 0 |
 | Casual | 50 | 39 | 11 |
 | Advanced | 32 | 18 | 14 |
-| Expert, a tenth of its time | 24 | 4 | 20 |
+| 300,000 nodes | 24 | 4 | 20 |
 | 5,000 nodes | 100 | 24 | 76 |
 | 50,000 nodes | 30 | 3 | 27 |
 
@@ -132,17 +132,20 @@ Strength against people has not been measured.
 
 ### Levels
 
-Each row is a match against the next lower level; the last column shows how the
-lower level does in the same seat against the same opponent. Expert and Master are
-ended by the clock, so here they get a tenth of the nodes the clock would allow at a
-million a second.
+Expert is limited to 400,000 positions a move here, about half a second on a desktop. With
+the three seconds it has in other games it drew level with Master, which has eight:
+17 wins, 2 draws and 17 losses at full thinking time. That deep, the side decides the
+game more often than the level does.
 
-| Level | Seat | Won | Lost | Lower level in that seat |
+With the limit, from openings of four random moves
+(`ai-lab hnefatafl match master expert --pairs 30 --plies 4 --time-scale 1`):
+
+| First | Second | W / D / L | As the attackers | As the king's side |
 | --- | --- | --- | --- | --- |
-| Expert | attackers | 25 | 7 | 18 of 32 |
-| Expert | king's side | 31 | 1 | 14 of 32 |
-| Master | attackers | 12 | 12 | 4 of 24 |
-| Master | king's side | 23 | 1 | 20 of 24 |
+| Expert | Advanced | 110 / 0 / 10 | 54 / 0 / 6 | 56 / 0 / 4 |
+| Master | Expert | 51 / 0 / 9 | 22 / 0 / 8 | 29 / 0 / 1 |
+
+Master had its full thinking time, on a shared desktop.
 
 The weak levels on the website, 100 games a row from six random moves
 (`ai-lab hnefatafl match casual beginner --pairs 50 --plies 6`). `newcomer` wins if it
@@ -154,9 +157,6 @@ can, avoids losing to the next move, and otherwise counts the men taken and lost
 | Casual | newcomer | 80 / 13 / 7 | 30 / 13 / 7 | 50 / 0 / 0 |
 | Casual | Beginner | 93 / 0 / 7 | 50 / 0 / 0 | 43 / 0 / 7 |
 | Advanced | Casual | 91 / 0 / 9 | 45 / 0 / 5 | 46 / 0 / 4 |
-
-Master is clearly better than Expert only as the attackers; as the king's side
-there is little left to gain. Neither was measured at full thinking time.
 
 ### Other measurements
 
