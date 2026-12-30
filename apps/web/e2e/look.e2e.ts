@@ -35,7 +35,8 @@ test.describe('in 3D', () => {
     await needs3D(page, browserName);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    // What the security policy blocks is the business of test.ts, which knows what WebKit's own pictures cause.
+    page.on('console', (m) => m.type() === 'error' && !/Content[- ]Security[- ]Policy/i.test(m.text()) && errors.push(m.text()));
     await start(page, [/One device/]);
     const stage = page.locator('.stage-3d');
     await expect(stage.locator('div[style*="opacity"]').first()).toHaveCSS('opacity', '1', { timeout: 30_000 });
