@@ -19,7 +19,8 @@ Website: https://zeroluck.nemux.dev
 | `crates/ai-lab` | Matches and measurements for the AI |
 | `crates/wasm-engine` | WebAssembly bindings |
 | `packages/engine` | TypeScript entry point to the engine |
-| `packages/board-morris-3d` | The 3D board |
+| `packages/board-kit-3d` | What all 3D boards share: stage, camera, materials, input |
+| `packages/board-*-3d` | One 3D board per game |
 | `packages/ai-worker` | Runs the AI in a Web Worker |
 | `packages/network` | Peer-to-peer matches |
 | `packages/storage` | Saved games and statistics |

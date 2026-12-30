@@ -1,8 +1,7 @@
-import type { MorrisBoardProps, MorrisMove, MorrisView, Quality } from '@zeroluck/engine';
-import { lazy, StrictMode, Suspense, useState } from 'react';
-import { createRoot } from 'react-dom/client';
-
-const MorrisBoard3D = lazy(() => import('../src/index'));
+import { startDemo } from '@zeroluck/board-kit-3d/demo';
+import type { MorrisBoardProps, MorrisMove, MorrisView } from '@zeroluck/engine';
+import { lazy } from 'react';
+import { arrangementFor, framing, pointPosition } from '../src/layout';
 
 type Shot = Pick<MorrisBoardProps, 'view' | 'player'> &
   Partial<Pick<MorrisBoardProps, 'selected' | 'lastMove' | 'closedMill' | 'winner'>> & {
@@ -59,74 +58,14 @@ const SHOTS: Record<string, Shot> = {
   won: { view: won, player: 1, winner: 0, lastMove: { type: 'capture', at: 20 } },
 };
 
-const query = new URLSearchParams(location.search);
-const names = Object.keys(SHOTS);
-
-function Demo() {
-  const [name, setName] = useState(query.get('shot') ?? 'opening');
-  const [quality, setQuality] = useState((query.get('quality') ?? 'high') as Quality);
-  const [flipped, setFlipped] = useState(query.has('flipped'));
-  const [showHints, setHints] = useState(!query.has('nohints'));
-  const [reducedMotion, setReduced] = useState(query.has('reduced'));
-  const [mounted, setMounted] = useState(true);
-  const [clicked, setClicked] = useState<number | null>(null);
-  const shot = SHOTS[name] ?? SHOTS.opening;
-  if (!shot) return null;
-  const toggles = [
-    ['hints', showHints, setHints],
-    ['flip', flipped, setFlipped],
-    ['reduced motion', reducedMotion, setReduced],
-    ['mounted', mounted, setMounted],
-  ] as const;
-
-  return (
-    <>
-      <div style={{ height: '100%' }} data-clicked={clicked ?? ''}>
-        <Suspense>
-          {mounted && (
-            <MorrisBoard3D
-              view={shot.view}
-              player={shot.player}
-              selected={shot.selected ?? null}
-              targets={new Set(shot.targets)}
-              showHints={showHints}
-              lastMove={shot.lastMove ?? null}
-              closedMill={shot.closedMill ?? []}
-              winner={shot.winner ?? null}
-              flipped={flipped}
-              reducedMotion={reducedMotion}
-              quality={quality}
-              onPoint={setClicked}
-            />
-          )}
-        </Suspense>
-      </div>
-      <nav hidden={query.has('bare')} style={query.has('bare') ? { opacity: 0 } : undefined}>
-        {names.map((n) => (
-          <button key={n} type="button" aria-pressed={n === name} onClick={() => setName(n)}>
-            {n}
-          </button>
-        ))}
-        <select value={quality} onChange={(e) => setQuality(e.target.value as Quality)}>
-          <option>low</option>
-          <option>medium</option>
-          <option>high</option>
-        </select>
-        {toggles.map(([label, on, set]) => (
-          <button key={label} type="button" aria-pressed={on} onClick={() => set(!on)}>
-            {label}
-          </button>
-        ))}
-      </nav>
-    </>
-  );
-}
-
-const root = document.getElementById('root');
-if (root) {
-  createRoot(root).render(
-    <StrictMode>
-      <Demo />
-    </StrictMode>,
-  );
-}
+startDemo<MorrisBoardProps>({
+  Board: lazy(() => import('../src/index')),
+  shots: Object.fromEntries(
+    Object.entries(SHOTS).map(([name, shot]) => [name, { closedMill: [], ...shot }]),
+  ),
+  spots: (aspect, flipped) => {
+    const arrangement = arrangementFor(aspect);
+    const at = Array.from({ length: 24 }, (_, p) => pointPosition(p, flipped));
+    return { at, framing: framing(arrangement) };
+  },
+});

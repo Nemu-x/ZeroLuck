@@ -20,13 +20,13 @@ Only things that exist and were checked are listed as done.
 - Five levels each for Bagh-Chal and Gomoku, measured with the sides swapped
 - Games, statistics and online matches saved by the first version still open, covered by fixtures
 - Rules engines and AI for Hex and Fanorona, not in the app yet
+- 3D boards for Bagh-Chal and Gomoku, not in the app yet and not tried on a real phone
 
 ## Not done yet
 
 - Online play between different networks and on real phones is untested
 - TURN servers cannot be set in the app
 - Offline mode
-- 3D boards for Bagh-Chal and Gomoku
 - Bagh-Chal and Gomoku: Master against Expert at full thinking time is unmeasured
 - AI strength on phones, against people and against a solved database is unmeasured
 - Master against Expert at full thinking time rests on only 32 games at a fifth of that time
