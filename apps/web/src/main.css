@@ -467,6 +467,7 @@ html:has(.update) { scroll-padding-bottom: 140px; }
   .header:has(> .icon-button) .brand span { display: none; }
 }
 @media (max-width: 359px) {
+  .side-choice { flex-direction: column; gap: 4px; }
   .header .brand span { display: none; }
   .segments:has(> :nth-child(3):last-child) .segment { font-size: 0.9rem; }
   .pips { gap: 1px; }
