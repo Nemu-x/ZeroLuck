@@ -1,5 +1,5 @@
-import { createTranslate, type MessageKey } from '@zeroluck/localization';
-import { Component, lazy, type ReactNode, Suspense, use, useEffect, useMemo, useRef } from 'react';
+import { createTranslate, type Locale, type Translate } from '@zeroluck/localization';
+import { Component, lazy, type ReactNode, Suspense, useEffect, useMemo, useRef } from 'react';
 import { GameScreen } from '../screens/GameScreen';
 import { GamesScreen } from '../screens/GamesScreen';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -8,29 +8,31 @@ import { RulesScreen } from '../screens/RulesScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { SetupScreen } from '../screens/SetupScreen';
 import { Message, Page } from '../ui/Page';
+import { WithGame } from '../ui/WithGame';
 import { I18nContext, useT } from './i18n';
+import { gameName } from './labels';
 import { href, parseRoute, type Route, useHash } from './router';
-import { engineReady } from './services';
+import { rooms } from './services';
 import { localeOf, useReducedMotion, useSettings } from './settings';
 
 // Everything about online play loads only when a room is opened.
 const RoomScreen = lazy(() => import('../screens/RoomScreen'));
 
-const TITLES: Readonly<Record<Route['name'], MessageKey>> = {
-  home: 'app.slogan',
-  setup: 'morris.name',
-  game: 'morris.name',
-  room: 'morris.name',
-  rules: 'rules.title',
-  learn: 'learn.title',
-  games: 'games.title',
-  settings: 'settings.title',
-  missing: 'app.notFound',
-};
-
-function WithEngine({ children }: { children: ReactNode }) {
-  use(engineReady());
-  return children;
+function titleOf(route: Route, t: Translate, locale: Locale): string {
+  switch (route.name) {
+    case 'home':
+      return `ZeroLuck — ${t('app.slogan')}`;
+    case 'games':
+    case 'settings':
+      return `${t(`${route.name}.title`)} · ZeroLuck`;
+    case 'missing':
+      return `${t('app.notFound')} · ZeroLuck`;
+    case 'rules':
+    case 'learn':
+      return `${t(`${route.name}.title`)}: ${gameName(route.game, locale)} · ZeroLuck`;
+    default:
+      return `${gameName(route.game, locale)} · ZeroLuck`;
+  }
 }
 
 function Screen({ route }: { route: Route }) {
@@ -38,19 +40,15 @@ function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case 'home':
       return <HomeScreen />;
-    case 'setup':
-      return <SetupScreen />;
-    case 'rules':
-      return <RulesScreen />;
     case 'games':
       return <GamesScreen />;
     case 'settings':
       return <SettingsScreen />;
-    case 'game':
+    case 'missing':
       return (
-        <WithEngine>
-          <GameScreen key={route.id} id={route.id} />
-        </WithEngine>
+        <Page back={href.home}>
+          <Message title={t('app.notFound')} />
+        </Page>
       );
     case 'room':
       if (!route.invite) {
@@ -61,22 +59,26 @@ function Screen({ route }: { route: Route }) {
         );
       }
       return (
-        <WithEngine>
+        // A room this device knows is played by its own game, whatever the link says.
+        <WithGame id={rooms.get(route.invite.roomId)?.gameId ?? route.game}>
           <RoomScreen key={route.invite.roomId} invite={route.invite} />
-        </WithEngine>
+        </WithGame>
       );
+    default:
+      return <WithGame id={route.game}>{gameScreen(route)}</WithGame>;
+  }
+}
+
+function gameScreen(route: Extract<Route, { name: 'setup' | 'rules' | 'game' | 'learn' }>): ReactNode {
+  switch (route.name) {
+    case 'setup':
+      return <SetupScreen key={route.game} />;
+    case 'rules':
+      return <RulesScreen />;
+    case 'game':
+      return <GameScreen key={route.id} id={route.id} />;
     case 'learn':
-      return (
-        <WithEngine>
-          <LearnScreen key={route.lesson} number={route.lesson} />
-        </WithEngine>
-      );
-    case 'missing':
-      return (
-        <Page back={href.home}>
-          <Message title={t('app.notFound')} />
-        </Page>
-      );
+      return <LearnScreen key={`${route.game}${route.lesson}`} number={route.lesson} />;
   }
 }
 
@@ -111,7 +113,7 @@ export function App() {
   const route = useMemo(() => parseRoute(hash), [hash]);
   const i18n = useMemo(() => ({ locale, t: createTranslate(locale) }), [locale]);
   const { t } = i18n;
-  const title = t(TITLES[route.name]);
+  const title = titleOf(route, t, locale);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -123,8 +125,8 @@ export function App() {
   }, [locale, settings.theme, reduced]);
 
   useEffect(() => {
-    document.title = route.name === 'home' ? `ZeroLuck — ${title}` : `${title} · ZeroLuck`;
-  }, [route.name, title]);
+    document.title = title;
+  }, [title]);
 
   // A new page starts at its top, with the keyboard and screen reader there too.
   const shown = useRef(hash);

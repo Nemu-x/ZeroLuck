@@ -1,12 +1,14 @@
 import type { Invite } from '@zeroluck/network/invite';
+import type { Room } from '@zeroluck/storage';
 import { useEffect, useState } from 'react';
 import { newId, rooms, store } from '../app/services';
 import { playSound } from '../app/sound';
+import type { Game } from '../play/definition';
 import { claimRoom } from './claim';
 import { OnlineGame } from './game';
 
 export type Opening =
-  | { readonly step: 'opening' | 'elsewhere' | 'broken' }
+  | { readonly step: 'opening' | 'elsewhere' | 'outdated' | 'broken' }
   | { readonly step: 'open'; readonly game: OnlineGame };
 
 /** How long a returning page waits for the match to recover by itself. */
@@ -32,8 +34,15 @@ function reviveOnReturn(game: OnlineGame): () => void {
   };
 }
 
+/** The match began under rules this version no longer has. */
+function isOutdated(game: Game, { session }: Room): boolean {
+  const saved = session as { rulesetVersion?: unknown } | null;
+  return saved !== null && saved.rulesetVersion !== game.ruleset;
+}
+
 /** Connects while `active` and leaves the room when the page is left. */
 export function useOnlineGame(
+  definition: Game,
   { roomId, secret }: Invite,
   active: boolean,
 ): { opening: Opening; takeOver: () => void } {
@@ -69,6 +78,7 @@ export function useOnlineGame(
         v: 1,
         roomId,
         secret,
+        gameId: definition.id,
         hosting: null,
         session: null,
         game: null,
@@ -76,7 +86,8 @@ export function useOnlineGame(
         archived: false,
         updatedAt: Date.now(),
       };
-      game = OnlineGame.open(room, createTransport({ roomId, secret }), {
+      if (isOutdated(definition, room)) return setOpening({ step: 'outdated' });
+      game = OnlineGame.open(definition, room, createTransport({ roomId, secret }), {
         rooms,
         archive: (record) => store.save(record),
         newId,
@@ -93,7 +104,7 @@ export function useOnlineGame(
     return () => {
       if (!left) leave();
     };
-  }, [roomId, secret, active, takeovers]);
+  }, [definition, roomId, secret, active, takeovers]);
 
   return {
     opening,

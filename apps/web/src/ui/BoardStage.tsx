@@ -1,9 +1,8 @@
-import type { MorrisBoardProps } from '@zeroluck/engine';
-import { Component, lazy, type ReactNode, Suspense, useState } from 'react';
+import type { BoardProps } from '@zeroluck/engine';
+import { Suspense, useRef, useState } from 'react';
+import { useGame } from '../app/game';
 import { boardOf, useSettings } from '../app/settings';
-import { Board2D } from './Board2D';
-
-const Board3D = lazy(() => import('@zeroluck/board-morris-3d'));
+import { Fallback } from './Fallback';
 
 let webgl: boolean | undefined;
 function hasWebGL(): boolean {
@@ -11,44 +10,63 @@ function hasWebGL(): boolean {
   return webgl;
 }
 
-class Fallback extends Component<{ to: ReactNode; children: ReactNode }> {
-  override state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  override render() {
-    return this.state.failed ? this.props.to : this.props.children;
-  }
+/** Points closer together than this, in CSS pixels, are too easy to miss with a finger. */
+const FINGER = 36;
+
+interface StageProps extends Omit<BoardProps<unknown, unknown>, 'onPoint'> {
+  /** `aim` asks to confirm the move first, because a finger may have missed. */
+  readonly onPress: (point: number, aim: boolean) => void;
+  /** Leaves the 3D board out. */
+  readonly flat?: boolean;
 }
 
 /**
  * Fills the space it is given. The 3D board is fetched on first use; the flat
- * one takes over if it loads slowly, fails, or loses the graphics context.
+ * one takes over if there is none, it loads slowly, fails, or loses the graphics context.
  */
-export function BoardStage({ flat, ...props }: MorrisBoardProps & { flat?: boolean }) {
+export function BoardStage({ flat = false, onPress, ...props }: StageProps) {
+  const { game } = useGame();
   const style = boardOf(useSettings());
   const [lost, setLost] = useState(false);
-  const board2D = <Board2D {...props} />;
-  if (flat || lost || style === 'flat' || !hasWebGL()) return <div className="stage">{board2D}</div>;
+  const stage = useRef<HTMLDivElement>(null);
+  const finger = useRef(false);
+
+  const onPoint = (point: number) => {
+    const { clientWidth = 0, clientHeight = 0 } = stage.current ?? {};
+    onPress(point, finger.current && Math.min(clientWidth, clientHeight) / game.across < FINGER);
+  };
+  const { Board, Board3D } = game;
+  const board = <Board {...props} onPoint={onPoint} />;
+  const solid = Board3D && !flat && !lost && style !== 'flat' && hasWebGL();
   return (
-    <div className="stage" onContextMenu={(e) => e.preventDefault()}>
-      <Fallback to={board2D}>
-        <Suspense fallback={<div className="stage-wait">{board2D}</div>}>
-          <div
-            className="stage-3d"
-            aria-hidden="true"
-            ref={(box) => {
-              const onLost = () => setLost(true);
-              box?.addEventListener('webglcontextlost', onLost, true);
-              return () => box?.removeEventListener('webglcontextlost', onLost, true);
-            }}
-          >
-            <Board3D {...props} quality={style} />
-          </div>
-          {/* For keyboards and screen readers. It shows itself once a key moves focus into it. */}
-          <div className="stage-keys">{board2D}</div>
-        </Suspense>
-      </Fallback>
+    <div
+      ref={stage}
+      className="stage"
+      onPointerDownCapture={(e) => (finger.current = e.pointerType === 'touch')}
+      onKeyDownCapture={() => (finger.current = false)}
+      onContextMenu={(e) => solid && e.preventDefault()}
+    >
+      {solid ? (
+        <Fallback to={board}>
+          <Suspense fallback={<div className="stage-wait">{board}</div>}>
+            <div
+              className="stage-3d"
+              aria-hidden="true"
+              ref={(box) => {
+                const onLost = () => setLost(true);
+                box?.addEventListener('webglcontextlost', onLost, true);
+                return () => box?.removeEventListener('webglcontextlost', onLost, true);
+              }}
+            >
+              <Board3D {...props} onPoint={onPoint} quality={style} />
+            </div>
+            {/* For keyboards and screen readers. It shows itself once a key moves focus into it. */}
+            <div className="stage-keys">{board}</div>
+          </Suspense>
+        </Fallback>
+      ) : (
+        board
+      )}
     </div>
   );
 }

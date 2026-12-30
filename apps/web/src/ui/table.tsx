@@ -1,26 +1,14 @@
 import type { Side } from '@zeroluck/engine';
-import type { Translate } from '@zeroluck/localization';
-import type { GameRecord } from '@zeroluck/storage';
+import type { GameTranslate } from '@zeroluck/localization';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
+import { type GameContextValue, useGame } from '../app/game';
 import { useT } from '../app/i18n';
 import { sideName } from '../app/labels';
 import { updateSettings, useSettings } from '../app/settings';
-import { POINT_NAMES } from '../morris/geometry';
-import { type Notice, phaseOf } from '../morris/input';
-import { type Ply, type Timeline, turnsOf } from '../morris/timeline';
-import { PieceIcon } from './Board2D';
+import type { TableInput, TableState } from '../play/controller';
+import { buttonsOf } from '../play/hand';
+import { lastTurn, type Position, turnsOf } from '../play/timeline';
 import { Dialog, IconButton } from './controls';
-
-/** What every game screen shows, whoever the players are. */
-export interface TableState {
-  readonly record: GameRecord;
-  readonly plies: Timeline['plies'];
-  readonly positions: Timeline['positions'];
-  readonly selected: number | null;
-  readonly notice: Notice | null;
-  /** The person at this device may act now. */
-  readonly canAct: boolean;
-}
 
 export interface Prompt {
   readonly title: string;
@@ -28,28 +16,44 @@ export interface Prompt {
 }
 
 /** What the player to move can do. */
-export function movePrompt(t: Translate, { record, positions, selected, notice }: TableState): Prompt {
-  const current = positions.at(-1) as (typeof positions)[number];
-  const phase = phaseOf(current, record.variant === 'standard');
-  const step = phase === 'move' && selected !== null ? 'moveTo' : phase;
-  return {
-    title: t(`turn.${step}`),
-    text: notice ? t(`notice.${notice}`) : t(`turn.${step}.text`),
-  };
+export function movePrompt({ game, t }: GameContextValue, { record, positions, hand }: TableState): Prompt {
+  if (hand.aimed) {
+    return { title: t('turn.aim', { point: game.pointNames[hand.aimed.point] ?? '' }), text: t('turn.aim.text') };
+  }
+  const step = game.prompt(positions.at(-1) as Position, hand.picked, record.variant);
+  return { title: t(`turn.${step}`), text: t(hand.notice ? `notice.${hand.notice}` : `turn.${step}.text`) };
+}
+
+/** Moves that are played with a button: confirming an aimed one, or ending the turn. */
+export function MoveButtons({ state, input }: { state: TableState; input: TableInput }) {
+  const { game, t } = useGame();
+  const { aimed } = state.hand;
+  if (!state.canAct) return null;
+  const buttons = buttonsOf(game, state.positions.at(-1) as Position);
+  if (!aimed && buttons.length === 0) return null;
+  return (
+    <div className="row">
+      {aimed && (
+        <button type="button" className="button primary" onClick={() => input.act(aimed.code)}>
+          {t('turn.aim.action')}
+        </button>
+      )}
+      {buttons.map(({ code, label }) => (
+        <button key={code} type="button" className="button" onClick={() => input.act(code)}>
+          {t(label)}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** The last turn in words, for screen readers. */
-export function sayLastTurn(t: Translate, plies: readonly Ply[]): string[] {
-  return plies.slice(plies.at(-1)?.move.type === 'capture' ? -2 : -1).map((ply) => sayPly(t, ply));
-}
+export const sayLastTurn = ({ game, t }: GameContextValue, { plies }: TableState): string[] =>
+  lastTurn(plies).map(({ player, move }) => game.say(t, sideName(t, player), move));
 
-function sayPly(t: Translate, { player, move }: Ply): string {
-  const side = sideName(t, player);
-  const name = (point: number) => POINT_NAMES[point] ?? '';
-  if (move.type === 'place') return t('say.place', { side, to: name(move.to) });
-  if (move.type === 'slide') return t('say.slide', { side, from: name(move.from), to: name(move.to) });
-  return t('say.capture', { side, at: name(move.at) });
-}
+/** Who is to move, for a board two people share. */
+export const sayMover = (t: GameTranslate, player: Side): string =>
+  t(player === 0 ? 'game.first.moves' : 'game.second.moves');
 
 const SEAT_NAMES = {
   human: 'player.you',
@@ -58,44 +62,25 @@ const SEAT_NAMES = {
 } as const;
 
 export function Seat({ state, side, shown }: { state: TableState; side: Side; shown: number }) {
-  const t = useT();
+  const { game, t } = useGame();
   const { record, positions } = state;
   const position = positions[shown] ?? positions[0];
   if (!position) return null;
-  const other: Side = side === 0 ? 1 : 0;
   const seat = record.seats[side];
   const shared = record.seats.every((s) => s.kind === 'human');
-  const inHand = position.view.reserve[side];
-  const onBoard = position.view.points.filter((p) => p === other + 1).length;
-  const captured = 9 - position.view.reserve[other] - onBoard;
   const active = !record.result && position.player === side;
   const name = shared ? sideName(t, side) : t(SEAT_NAMES[seat.kind]);
   const detail =
     seat.kind === 'computer' ? t(`level.${seat.level}`) : shared ? '' : sideName(t, side);
   return (
     <section className={active ? 'seat active' : 'seat'} aria-label={name}>
-      <PieceIcon side={side} />
+      <game.Piece side={side} />
       <div className="seat-name">
         <strong>{name}</strong>
         {detail && <small>{detail}</small>}
       </div>
       {active && <span className="to-move">{t('player.toMove')}</span>}
-      <div className="seat-counts">
-        {inHand > 0 && (
-          <span className="pips" role="img" aria-label={t('player.inHand', { count: inHand })}>
-            {Array.from({ length: 9 }, (_, i) => (
-              <i key={i} className={i < inHand ? `pip side-${side}` : 'pip'} />
-            ))}
-          </span>
-        )}
-        {captured > 0 && (
-          <span className="captured" role="img" aria-label={t('player.captured', { count: captured })}>
-            {Array.from({ length: captured }, (_, i) => (
-              <PieceIcon key={i} side={other} />
-            ))}
-          </span>
-        )}
-      </div>
+      {game.Tray && <game.Tray view={position.view} side={side} />}
     </section>
   );
 }
@@ -109,8 +94,8 @@ export function History({
   shown: number;
   onShow: ((ply: number) => void) | null;
 }) {
-  const t = useT();
-  const turns = useMemo(() => turnsOf(state.plies), [state.plies]);
+  const { game, t } = useGame();
+  const turns = useMemo(() => turnsOf(game, state.plies), [game, state.plies]);
   const current = turns.findIndex((turn) => shown <= turn.end);
   if (turns.length === 0) return <p className="fine">{t('game.history.empty')}</p>;
   return (

@@ -1,26 +1,26 @@
 import type { Side } from '@zeroluck/engine';
-import type { Translate } from '@zeroluck/localization';
 import type { MatchState } from '@zeroluck/network';
 import { useCallback, useEffect, useState } from 'react';
-import { useT } from '../app/i18n';
+import { type GameContextValue, useGame } from '../app/game';
 import { resultReason, resultTitle } from '../app/labels';
 import { href } from '../app/router';
 import { useReducedMotion, useSettings } from '../app/settings';
-import { targetsOf } from '../morris/input';
 import type { OnlineGame } from '../online/game';
 import { problemOf } from '../online/problems';
+import type { TableState } from '../play/controller';
+import { selectedOf, targetsOf } from '../play/hand';
 import { BoardStage } from '../ui/BoardStage';
 import { Confirm, IconButton, type Question } from '../ui/controls';
 import { Mark } from '../ui/icons';
 import {
   History,
   HistoryButton,
+  MoveButtons,
   movePrompt,
   type Prompt,
   Replay,
   sayLastTurn,
   Seat,
-  type TableState,
   ViewButtons,
 } from '../ui/table';
 
@@ -28,7 +28,8 @@ const NOTHING: ReadonlySet<number> = new Set();
 /** Short interruptions heal by themselves, so the button waits a little. */
 const PATIENCE_MS = 6_000;
 
-function promptOf(t: Translate, match: MatchState, table: TableState): Prompt {
+function promptOf(context: GameContextValue, match: MatchState, table: TableState): Prompt {
+  const { t } = context;
   const { result } = table.record;
   const { offer, declined } = match;
   const live = match.status === 'playing';
@@ -54,8 +55,8 @@ function promptOf(t: Translate, match: MatchState, table: TableState): Prompt {
       ? t(declined === 'undo' ? 'online.undo.declined' : 'online.draw.declined')
       : '';
   if (!match.myTurn) return { title: t('online.turn'), text: news };
-  const move = movePrompt(t, table);
-  return table.notice || !news ? move : { title: move.title, text: news };
+  const move = movePrompt(context, table);
+  return table.hand.notice || table.hand.aimed || !news ? move : { title: move.title, text: news };
 }
 
 /** True once `wrong` has lasted for a while. */
@@ -73,21 +74,22 @@ function useLasting(wrong: boolean): boolean {
 }
 
 export function OnlineTable({
-  game,
+  online,
   match,
   table,
 }: {
-  game: OnlineGame;
+  online: OnlineGame;
   match: MatchState;
   table: TableState;
 }) {
-  const t = useT();
+  const context = useGame();
+  const { game, name, t } = context;
   const settings = useSettings();
   const reducedMotion = useReducedMotion();
   const [question, setQuestion] = useState<Question | null>(null);
   const [cursor, setCursor] = useState<{ round: number; ply: number } | null>(null);
 
-  const { record, plies, positions, selected, notice } = table;
+  const { record, plies, positions, hand } = table;
   const { result } = record;
   const { round, offer } = match;
   const live = match.status === 'playing';
@@ -100,7 +102,7 @@ export function OnlineTable({
   const shown = result && cursor?.round === round ? Math.min(cursor.ply, plies.length) : plies.length;
   const position = positions[shown] as (typeof positions)[number];
   const atEnd = shown === plies.length;
-  const prompt = promptOf(t, match, table);
+  const prompt = promptOf(context, match, table);
 
   const bottom: Side = record.seats[0].kind === 'human' ? 0 : 1;
   const top: Side = bottom === 0 ? 1 : 0;
@@ -114,26 +116,25 @@ export function OnlineTable({
         <a className="brand" href={href.home} aria-label={t('nav.home')} title={t('nav.home')}>
           <Mark />
         </a>
-        <h1>{t('morris.name')}</h1>
+        <h1>{name}</h1>
         <p>
           <a className="text-link" href={href.home}>
             {t('room.leave')}
           </a>
         </p>
       </header>
-      <main id="content" tabIndex={-1} className="table-stage" aria-label={t('morris.name')}>
+      <main id="content" tabIndex={-1} className="table-stage" aria-label={name}>
         <BoardStage
           view={position.view}
           player={position.player}
-          selected={atEnd ? selected : null}
-          targets={table.canAct ? targetsOf(position, selected) : NOTHING}
+          selected={atEnd ? selectedOf(hand) : null}
+          targets={table.canAct ? targetsOf(game, position, hand) : NOTHING}
           showHints={settings.hints}
           lastMove={position.lastMove}
-          closedMill={position.closedMill}
           winner={result && atEnd ? result.winner : null}
           flipped={bottom === 1}
           reducedMotion={reducedMotion}
-          onPoint={game.press}
+          onPress={online.press}
         />
       </main>
       <div className="seat-top">
@@ -141,20 +142,21 @@ export function OnlineTable({
       </div>
       <section className="prompt" aria-label={prompt.title}>
         <h2>{prompt.title}</h2>
-        <p className={notice ? 'notice' : ''}>{prompt.text}</p>
+        <p className={hand.notice ? 'notice' : ''}>{prompt.text}</p>
+        <MoveButtons state={table} input={online} />
         {stuck && (
           <div className="row">
-            <button type="button" className="button" onClick={() => void game.retry()}>
+            <button type="button" className="button" onClick={() => void online.retry()}>
               {t('turn.retry')}
             </button>
           </div>
         )}
         {asked && !result && (
           <div className="row">
-            <button type="button" className="button primary" onClick={() => game.answer(true)}>
+            <button type="button" className="button primary" onClick={() => online.answer(true)}>
               {t('online.accept')}
             </button>
-            <button type="button" className="button" onClick={() => game.answer(false)}>
+            <button type="button" className="button" onClick={() => online.answer(false)}>
               {t('online.decline')}
             </button>
           </div>
@@ -163,15 +165,15 @@ export function OnlineTable({
           <>
             <Replay state={table} shown={shown} onShow={showPly} />
             <div className="row">
-              <button type="button" className="button primary" disabled={!free && !asked} onClick={game.rematch}>
+              <button type="button" className="button primary" disabled={!free && !asked} onClick={online.rematch}>
                 {t('result.rematch')}
               </button>
               {asked ? (
-                <button type="button" className="button" onClick={() => game.answer(false)}>
+                <button type="button" className="button" onClick={() => online.answer(false)}>
                   {t('online.decline')}
                 </button>
               ) : (
-                <a className="button" href={href.setup}>
+                <a className="button" href={href.setup(game.id)}>
                   {t('game.new')}
                 </a>
               )}
@@ -180,7 +182,7 @@ export function OnlineTable({
         )}
         {final && !result && (
           <div className="row">
-            <a className="button primary" href={href.setup}>
+            <a className="button primary" href={href.setup(game.id)}>
               {t('game.new')}
             </a>
           </div>
@@ -206,7 +208,7 @@ export function OnlineTable({
                   title: t('online.undo.ask'),
                   text: t('online.undo.text'),
                   action: t('online.undo.action'),
-                  run: game.requestUndo,
+                  run: online.requestUndo,
                   harmless: true,
                 })
               }
@@ -221,7 +223,7 @@ export function OnlineTable({
                   title: t('online.draw.ask'),
                   text: t('online.undo.text'),
                   action: t('online.draw.action'),
-                  run: game.offerDraw,
+                  run: online.offerDraw,
                   harmless: true,
                 })
               }
@@ -236,7 +238,7 @@ export function OnlineTable({
                   title: t('game.resign.ask'),
                   text: t('game.resign.text'),
                   action: t('game.resign'),
-                  run: game.resign,
+                  run: online.resign,
                 })
               }
             />
@@ -244,7 +246,7 @@ export function OnlineTable({
         )}
       </div>
       <p className="sr-only" role="status">
-        {[...sayLastTurn(t, plies), prompt.title, prompt.text].filter(Boolean).join(' ')}
+        {[...sayLastTurn(context, table), prompt.title, prompt.text].filter(Boolean).join(' ')}
       </p>
       <Confirm question={question} onClose={() => setQuestion(null)} />
     </div>

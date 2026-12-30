@@ -1,16 +1,16 @@
 import { AiClient } from '@zeroluck/ai-worker';
 import type { Side } from '@zeroluck/engine';
-import type { Translate } from '@zeroluck/localization';
 import type { GameRecord } from '@zeroluck/storage';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useT } from '../app/i18n';
+import { type GameContextValue, useGame } from '../app/game';
 import { opponentLabel, resultReason, resultTitle, sideName } from '../app/labels';
 import { href, navigate } from '../app/router';
 import { computerIn, createGame, store } from '../app/services';
 import { useReducedMotion, useSettings } from '../app/settings';
 import { playSound } from '../app/sound';
-import { GameController, type GameState } from '../morris/controller';
-import { targetsOf } from '../morris/input';
+import { cardOf } from '../games';
+import { GameController, type GameState } from '../play/controller';
+import { selectedOf, targetsOf } from '../play/hand';
 import { BoardStage } from '../ui/BoardStage';
 import { Confirm, IconButton, type Question } from '../ui/controls';
 import { Mark } from '../ui/icons';
@@ -18,10 +18,12 @@ import { Message, Page } from '../ui/Page';
 import {
   History,
   HistoryButton,
+  MoveButtons,
   movePrompt,
   type Prompt,
   Replay,
   sayLastTurn,
+  sayMover,
   Seat,
   ViewButtons,
 } from '../ui/table';
@@ -30,7 +32,7 @@ const NOTHING: ReadonlySet<number> = new Set();
 const COMPUTER_PACE_MS = 650;
 
 export function GameScreen({ id }: { id: string }) {
-  const t = useT();
+  const { game, t } = useGame();
   const [record, setRecord] = useState<GameRecord | null | undefined>(undefined);
   useEffect(() => {
     let active = true;
@@ -41,26 +43,31 @@ export function GameScreen({ id }: { id: string }) {
       active = false;
     };
   }, [id]);
+  // The address may name another game than the one that was played.
+  const elsewhere = record && record.game !== game.id && cardOf(record.game) ? record.game : null;
+  useEffect(() => {
+    if (elsewhere) navigate(href.game(elsewhere, id), true);
+  }, [elsewhere, id]);
 
-  if (record === undefined) return <p className="loading">{t('app.loading')}</p>;
+  if (record === undefined || elsewhere) return <p className="loading">{t('app.loading')}</p>;
   if (record === null) {
     return (
       <Page back={href.home}>
         <Message title={t('game.missing')}>
-          <a className="button primary" href={href.setup}>
+          <a className="button primary" href={href.setup(game.id)}>
             {t('game.new')}
           </a>
         </Message>
       </Page>
     );
   }
-  return <Game record={record} />;
+  return <SavedGame record={record} />;
 }
 
-function Game({ record }: { record: GameRecord }) {
-  const t = useT();
+function SavedGame({ record }: { record: GameRecord }) {
+  const { game, t } = useGame();
   const [controller] = useState(() =>
-    GameController.open(record, {
+    GameController.open(game, record, {
       thinker: new AiClient(),
       save: (next) => void store.save(next),
       onEvent: playSound,
@@ -68,9 +75,10 @@ function Game({ record }: { record: GameRecord }) {
     }),
   );
   if (controller) return <Table controller={controller} />;
+  const problem = record.game === game.id && record.rules !== game.ruleset ? 'game.otherRules' : 'game.damaged';
   return (
     <Page back={href.home}>
-      <Message title={t('game.damaged')} text={t('game.damaged.text')}>
+      <Message title={t(problem)} text={t(`${problem}.text`)}>
         <button
           type="button"
           className="button danger"
@@ -84,17 +92,19 @@ function Game({ record }: { record: GameRecord }) {
 }
 
 /** What the person should know now, in a headline and a line below it. */
-function promptOf(t: Translate, state: GameState): Prompt {
+function promptOf(context: GameContextValue, state: GameState): Prompt {
+  const { t } = context;
   const { record, thinking, computerFailed } = state;
   const { result } = record;
   if (result) return { title: resultTitle(t, record, result), text: resultReason(t, result) };
   if (computerFailed) return { title: t('turn.failed'), text: '' };
   if (thinking) return { title: t('turn.thinking'), text: '' };
-  return movePrompt(t, state);
+  return movePrompt(context, state);
 }
 
 function Table({ controller }: { controller: GameController }) {
-  const t = useT();
+  const context = useGame();
+  const { game, name, t } = context;
   const settings = useSettings();
   const reducedMotion = useReducedMotion();
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
@@ -110,15 +120,15 @@ function Table({ controller }: { controller: GameController }) {
     return controller.stop;
   }, [controller]);
 
-  const { record, plies, positions, selected } = state;
+  const { record, plies, positions, hand } = state;
   const { result } = record;
   const shown = result ? (cursor ?? plies.length) : plies.length;
   const position = positions[shown] as (typeof positions)[number];
   const atEnd = shown === plies.length;
-  const prompt = promptOf(t, state);
+  const prompt = promptOf(context, state);
   const computer = computerIn(record.seats);
 
-  // The person sits at the bottom; at a shared board it is Ivory, unless turned.
+  // The person sits at the bottom; at a shared board the first side does, unless turned.
   const person: Side = computer && record.seats[1].kind === 'human' ? 1 : 0;
   const bottom: Side = computer ? person : flipped ? 1 : 0;
   const top: Side = bottom === 0 ? 1 : 0;
@@ -126,14 +136,14 @@ function Table({ controller }: { controller: GameController }) {
   const restart = async () => {
     const { variant, seats } = record;
     if (!result) await store.remove(record.id);
-    navigate(href.game(await createGame({ variant, seats })), !result);
+    navigate(href.game(game.id, await createGame(game, { variant, seats })), !result);
   };
 
   const spoken = [
-    ...sayLastTurn(t, plies),
-    computer || result ? '' : t(position.player === 0 ? 'game.first.moves' : 'game.second.moves'),
+    ...sayLastTurn(context, state),
+    computer || result ? '' : sayMover(t, position.player),
     prompt.title,
-    state.notice || result ? prompt.text : '',
+    hand.notice || result ? prompt.text : '',
   ];
 
   return (
@@ -142,22 +152,21 @@ function Table({ controller }: { controller: GameController }) {
         <a className="brand" href={href.home} aria-label={t('nav.home')} title={t('nav.home')}>
           <Mark />
         </a>
-        <h1>{t('morris.name')}</h1>
+        <h1>{name}</h1>
         <p>{opponentLabel(t, record)}</p>
       </header>
-      <main id="content" tabIndex={-1} className="table-stage" aria-label={t('morris.name')}>
+      <main id="content" tabIndex={-1} className="table-stage" aria-label={name}>
         <BoardStage
           view={position.view}
           player={position.player}
-          selected={atEnd ? selected : null}
-          targets={state.canAct ? targetsOf(position, selected) : NOTHING}
+          selected={atEnd ? selectedOf(hand) : null}
+          targets={state.canAct ? targetsOf(game, position, hand) : NOTHING}
           showHints={settings.hints}
           lastMove={position.lastMove}
-          closedMill={position.closedMill}
           winner={result && atEnd ? result.winner : null}
           flipped={flipped}
           reducedMotion={reducedMotion}
-          onPoint={controller.press}
+          onPress={controller.press}
         />
       </main>
       <div className="seat-top">
@@ -165,7 +174,8 @@ function Table({ controller }: { controller: GameController }) {
       </div>
       <section className="prompt" aria-label={prompt.title}>
         <h2 className={state.thinking ? 'thinking' : ''}>{prompt.title}</h2>
-        <p className={state.notice ? 'notice' : ''}>{prompt.text}</p>
+        <p className={hand.notice ? 'notice' : ''}>{prompt.text}</p>
+        <MoveButtons state={state} input={controller} />
         {state.computerFailed && (
           <button type="button" className="button primary" onClick={controller.start}>
             {t('turn.retry')}
@@ -180,7 +190,7 @@ function Table({ controller }: { controller: GameController }) {
                   {t('result.rematch')}
                 </button>
               )}
-              <a className={online ? 'button primary' : 'button'} href={href.setup}>
+              <a className={online ? 'button primary' : 'button'} href={href.setup(game.id)}>
                 {t('game.new')}
               </a>
             </div>

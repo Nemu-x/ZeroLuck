@@ -1,18 +1,37 @@
-import { useT } from '../app/i18n';
-import { opponentLabel } from '../app/labels';
+import { useI18n } from '../app/i18n';
+import { gameName, opponentLabel } from '../app/labels';
 import { href } from '../app/router';
 import { useLibrary, useRooms } from '../app/services';
+import { GAMES } from '../games';
+import { GameArt } from '../ui/GameArt';
 import { GameThumb } from '../ui/GameThumb';
-import { HeroBoard } from '../ui/HeroBoard';
 import { Icon } from '../ui/icons';
 import { Page } from '../ui/Page';
 
-export function HomeScreen() {
-  const t = useT();
+/** The game played last, on this device or online, if it is not over. */
+function Resume() {
+  const { t, locale } = useI18n();
   const saved = useLibrary()?.games.find((g) => !g.result);
   const room = useRooms().find((r) => r.game && !r.game.result);
   const online = room?.game && room.updatedAt > (saved?.updatedAt ?? 0) ? room.game : null;
   const last = online ?? saved;
+  if (!last) return null;
+  return (
+    <a className="resume" href={online && room ? href.room(last.game, room) : href.game(last.game, last.id)}>
+      <GameThumb record={last} />
+      <span>
+        <strong>{t('home.continue')}</strong>
+        <small>
+          {gameName(last.game, locale)} · {opponentLabel(t, last)}
+        </small>
+      </span>
+      <Icon name="arrow" />
+    </a>
+  );
+}
+
+export function HomeScreen() {
+  const { t, locale } = useI18n();
   return (
     <Page className="home">
       <h1 className="slogan">
@@ -22,33 +41,31 @@ export function HomeScreen() {
             <span key={line}>{line} </span>
           ))}
       </h1>
-      <HeroBoard />
-      <section className="feature" aria-labelledby="morris">
-        <h2 id="morris">{t('morris.name')}</h2>
-        <p>{t('morris.tagline')}</p>
-        <div className="row">
-          <a className="button primary large" href={href.setup}>
-            {t('home.play')}
-          </a>
-          <a className="button large" href={href.learn(1)}>
-            {t('home.learn')}
-          </a>
-        </div>
-        {last && (
-          <a className="resume" href={online && room ? href.room(room) : href.game(last.id)}>
-            <GameThumb record={last} />
-            <span>
-              <strong>{t('home.continue')}</strong>
-              <small>{opponentLabel(t, last)}</small>
-            </span>
-            <Icon name="arrow" />
-          </a>
-        )}
-      </section>
+      <Resume />
+      <ul className="library" aria-label={t('home.games')}>
+        {GAMES.map(({ id, name, tagline }) => (
+          <li key={id}>
+            <GameArt id={id} />
+            <h2>{name[locale]}</h2>
+            <p>{tagline[locale]}</p>
+            <div className="row">
+              {/* Its hit area covers the whole tile. */}
+              <a
+                className="button"
+                href={href.setup(id)}
+                aria-label={t('home.play.name', { game: name[locale] })}
+              >
+                {t('home.play')}
+              </a>
+              <a className="text-link" href={href.learn(id, 1)} aria-label={t('home.learn.name', { game: name[locale] })}>
+                {t('home.learn.short')}
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>
       <footer className="home-foot">
-        <p>
-          {t('home.coming')}: {t('hnefatafl.name')}, {t('hex.name')}
-        </p>
+        <p>{t('home.coming')}</p>
         <p>{t('home.about')}</p>
       </footer>
     </Page>

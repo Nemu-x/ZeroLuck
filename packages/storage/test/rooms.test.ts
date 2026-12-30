@@ -34,6 +34,7 @@ const room = (roomId: string, over: Partial<Room> = {}): Room => ({
   v: 1,
   roomId,
   secret: 's',
+  gameId: 'morris',
   hosting: null,
   session: { seed: 'x' },
   game,
@@ -88,4 +89,10 @@ test('tells subscribers about changes', () => {
   stop();
   rooms.save(room('b'));
   expect(seen).toHaveBeenCalledTimes(2);
+});
+
+test('a room saved before there were several games holds Morris', () => {
+  const disk = new FakeDisk();
+  disk.setItem('zeroluck.room.a', JSON.stringify({ ...room('a', { game: null }), gameId: undefined }));
+  expect(new RoomStore(disk, 0).get('a')?.gameId).toBe('morris');
 });

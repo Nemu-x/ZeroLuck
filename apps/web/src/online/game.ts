@@ -1,22 +1,10 @@
 import { Engine } from '@zeroluck/engine';
-import { type GameDefinition, MatchSession, type MatchState, type Transport } from '@zeroluck/network';
+import { MatchSession, type MatchState, type Transport } from '@zeroluck/network';
 import type { GameRecord, GameResult, Room, RoomStore } from '@zeroluck/storage';
-import type { GameEvent } from '../morris/controller';
-import { type Notice, tap } from '../morris/input';
-import { parseOutcome, Timeline } from '../morris/timeline';
-import type { TableState } from '../ui/table';
-
-type Variant = GameRecord['variant'];
-const isVariant = (x: string): x is Variant => x === 'standard' || x === 'no-flying';
-
-export const morris: GameDefinition<Engine> = {
-  gameId: 'morris',
-  rulesetVersion: '1.0',
-  create(variant) {
-    if (!isVariant(variant)) throw new Error('unknown variant');
-    return new Engine('morris', variant);
-  },
-};
+import type { GameEvent, TableInput, TableState } from '../play/controller';
+import type { Game } from '../play/definition';
+import { EMPTY_HAND, freshHand, type Hand, tap } from '../play/hand';
+import { parseOutcome, Timeline } from '../play/timeline';
 
 export interface OnlineDeps {
   readonly rooms: Pick<RoomStore, 'save' | 'remove'>;
@@ -40,20 +28,21 @@ export const isOver = ({ status, reason }: MatchState): boolean =>
   status === 'version-mismatch' || (status === 'failed' && !RETRYABLE.has(reason?.code ?? ''));
 
 /** One online match on this device: saves it, replays it and turns presses into moves. */
-export class OnlineGame {
+export class OnlineGame implements TableInput {
+  readonly #game: Game;
   readonly #session: MatchSession<Engine>;
   readonly #deps: OnlineDeps;
   readonly #listeners = new Set<() => void>();
   readonly #unsubscribe: () => void;
   #room: Room;
   #timeline: Timeline | null = null;
-  #selected: number | null = null;
-  #notice: Notice | null = null;
+  #hand: Hand = EMPTY_HAND;
   #retrying = false;
   #stopped = false;
   #state: OnlineState;
 
-  private constructor(room: Room, session: MatchSession<Engine>, deps: OnlineDeps) {
+  private constructor(game: Game, room: Room, session: MatchSession<Engine>, deps: OnlineDeps) {
+    this.#game = game;
     this.#room = room;
     this.#session = session;
     this.#deps = deps;
@@ -63,14 +52,24 @@ export class OnlineGame {
   }
 
   /** Throws if the saved session cannot be used. */
-  static open(room: Room, transport: Transport, deps: OnlineDeps): OnlineGame {
-    const options = { transport, game: morris };
+  static open(game: Game, room: Room, transport: Transport, deps: OnlineDeps): OnlineGame {
+    const options = {
+      transport,
+      game: {
+        gameId: game.id,
+        rulesetVersion: game.ruleset,
+        create(variant: string) {
+          if (!game.variants.includes(variant)) throw new Error('unknown variant');
+          return new Engine(game.id, variant);
+        },
+      },
+    };
     const session = room.session
       ? MatchSession.restore(options, room.session)
       : room.hosting
         ? MatchSession.host({ ...options, ...room.hosting })
         : MatchSession.join(options);
-    return new OnlineGame(room, session, deps);
+    return new OnlineGame(game, room, session, deps);
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -97,21 +96,20 @@ export class OnlineGame {
     this.#retrying = false;
   };
 
-  readonly press = (point: number): void => {
-    const { match, table } = this.#state;
-    if (!this.#timeline || !table?.canAct || !match.myTurn) return;
-    const action = tap(this.#timeline.current, this.#selected, point);
-    this.#notice = null;
+  readonly press = (point: number, aim = false): void => {
+    if (!this.#timeline || !this.#state.table?.canAct) return;
+    const action = tap(this.#game, this.#timeline.current, this.#hand, point, aim);
     if (action.type === 'play') {
-      this.#session.play(action.code);
+      this.act(action.code);
       return;
     }
-    if (action.type === 'select') this.#selected = action.point;
-    else {
-      this.#notice = action.why;
-      this.#deps.onEvent?.('refused');
-    }
+    this.#hand = action.hand;
+    if (action.type === 'refuse') this.#deps.onEvent?.('refused');
     this.#emit();
+  };
+
+  readonly act = (code: number): void => {
+    if (this.#state.table?.canAct) this.#session.play(code);
   };
 
   readonly resign = (): boolean => this.#session.resign();
@@ -125,7 +123,7 @@ export class OnlineGame {
   #follow(live: boolean): void {
     const match = this.#session.getState();
     const { variant, side } = match;
-    if (side === null || variant === null || !isVariant(variant)) {
+    if (side === null || variant === null) {
       this.#saveUnpaired(match);
       this.#emit();
       return;
@@ -141,8 +139,8 @@ export class OnlineGame {
         game: {
           v: 1,
           id: this.#deps.newId(),
-          game: 'morris',
-          rules: '1.0',
+          game: this.#game.id,
+          rules: this.#game.ruleset,
           variant,
           seats: side === 0 ? [{ kind: 'human' }, { kind: 'remote' }] : [{ kind: 'remote' }, { kind: 'human' }],
           moves: [],
@@ -155,6 +153,7 @@ export class OnlineGame {
     let game = this.#room.game as GameRecord;
     const known = this.#timeline?.plies.length ?? 0;
     const grown = this.#replay(variant, match.moves);
+    if (match.myTurn && !this.#state.match.myTurn) this.#hand = this.#fresh();
     const result = resultOf(match);
     const ended = result !== null && game.result === null;
     const moved = game.moves.length !== match.moves.length || game.moves.some((m, i) => m !== match.moves[i]);
@@ -167,21 +166,22 @@ export class OnlineGame {
   }
 
   /** Brings the timeline to the match. False if moves were taken back. */
-  #replay(variant: Variant, moves: readonly number[]): boolean {
+  #replay(variant: string, moves: readonly number[]): boolean {
     const plies = this.#timeline?.plies;
     if (plies && plies.length === moves.length && plies.every((p, i) => p.code === moves[i])) return true;
-    this.#selected = null;
-    this.#notice = null;
     const grown = plies !== undefined && plies.length <= moves.length && plies.every((p, i) => p.code === moves[i]);
     if (grown) for (const code of moves.slice(plies.length)) this.#timeline?.play(code);
-    else this.#timeline = Timeline.replay(variant, moves);
+    else this.#timeline = Timeline.replay(this.#game, variant, moves);
+    this.#hand = this.#fresh();
     return grown;
   }
 
+  #fresh(): Hand {
+    return this.#timeline ? freshHand(this.#game, this.#timeline.current) : EMPTY_HAND;
+  }
+
   #announce(moved: boolean, result: GameResult | null): void {
-    const current = this.#timeline?.current;
-    if (moved && current?.view.capturing) this.#deps.onEvent?.('mill');
-    else if (moved && current?.lastMove) this.#deps.onEvent?.(current.lastMove.type);
+    if (moved && this.#timeline) this.#deps.onEvent?.(this.#game.sound(this.#timeline.current));
     if (!result) return;
     const { side } = this.#session.getState();
     this.#deps.onEvent?.(result.winner === null ? 'drawn' : result.winner === side ? 'won' : 'lost');
@@ -208,7 +208,7 @@ export class OnlineGame {
     const match = this.#session.getState();
     const timeline = this.#timeline;
     const record = this.#room.game;
-    if (!match.myTurn) this.#selected = null;
+    if (!match.myTurn) this.#hand = EMPTY_HAND;
     this.#state = {
       match,
       table: timeline &&
@@ -216,8 +216,7 @@ export class OnlineGame {
           record,
           plies: timeline.plies,
           positions: timeline.positions,
-          selected: this.#selected,
-          notice: this.#notice,
+          hand: this.#hand,
           canAct: match.myTurn,
         },
     };

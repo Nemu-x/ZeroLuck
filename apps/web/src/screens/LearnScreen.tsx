@@ -1,38 +1,51 @@
-import type { MessageKey } from '@zeroluck/localization';
 import { useEffect, useMemo, useState } from 'react';
-import { useT } from '../app/i18n';
+import { useGame } from '../app/game';
 import { href } from '../app/router';
 import { useReducedMotion } from '../app/settings';
 import { playSound } from '../app/sound';
-import { type Notice, tap, targetsOf } from '../morris/input';
-import { answer, type Lesson, LESSONS, openLesson } from '../morris/lessons';
+import { buttonsOf, freshHand, type Hand, selectedOf, tap, targetsOf } from '../play/hand';
+import { answer, type AnyLesson, openLesson } from '../play/lesson';
 import { BoardStage } from '../ui/BoardStage';
 import { IconButton } from '../ui/controls';
 import { Mark } from '../ui/icons';
+import { Message, Page } from '../ui/Page';
 
 const REPLY_MS = 700;
 const MISTAKE_MS = 900;
 
 interface Progress {
   readonly codes: readonly number[];
-  readonly selected: number | null;
-  readonly notice: Notice | null;
+  /** Null right after a move: the hand is then whatever the position gives. */
+  readonly hand: Hand | null;
   /** The last move was legal but not the one being taught; it is taken back. */
   readonly mistake: boolean;
   readonly retried: boolean;
 }
-const START: Progress = { codes: [], selected: null, notice: null, mistake: false, retried: false };
+const START: Progress = { codes: [], hand: null, mistake: false, retried: false };
 
 export function LearnScreen({ number }: { number: number }) {
-  const t = useT();
-  const lesson = LESSONS[number - 1] as Lesson;
+  const { game, t } = useGame();
+  const lesson = game.lessons[number - 1];
+  if (lesson) return <LessonTable lesson={lesson} number={number} />;
+  return (
+    <Page back={href.setup(game.id)}>
+      <Message title={t('app.notFound')} />
+    </Page>
+  );
+}
+
+function LessonTable({ lesson, number }: { lesson: AnyLesson; number: number }) {
+  const { game, t } = useGame();
+  const { lessons } = game;
   const reducedMotion = useReducedMotion();
   const [progress, setProgress] = useState(START);
-  const { codes, selected, notice, mistake, retried } = progress;
-  const timeline = useMemo(() => openLesson(lesson, codes), [lesson, codes]);
+  const { codes, mistake, retried } = progress;
+  const timeline = useMemo(() => openLesson(game, lesson, codes), [game, lesson, codes]);
   const { current } = timeline;
+  const hand = progress.hand ?? freshHand(game, current);
   const done = !mistake && lesson.done(timeline);
-  const canAct = !done && !mistake && current.player === 0;
+  const waiting = current.player !== lesson.side;
+  const canAct = !done && !mistake && !waiting;
 
   useEffect(() => {
     if (!mistake) return;
@@ -44,38 +57,41 @@ export function LearnScreen({ number }: { number: number }) {
   }, [mistake]);
 
   useEffect(() => {
-    if (done || mistake || current.player === 0) return;
+    if (done || mistake || !waiting) return;
     const timer = setTimeout(() => {
-      const next = openLesson(lesson, codes);
+      const next = openLesson(game, lesson, codes);
       answer(lesson, next);
       const reply = next.plies.at(-1);
       if (!reply) return;
-      playSound(reply.move.type);
+      playSound(game.sound(next.current));
       setProgress({ ...START, codes: [...codes, reply.code] });
     }, REPLY_MS);
     return () => clearTimeout(timer);
-  }, [lesson, codes, current, done, mistake]);
+  }, [game, lesson, codes, waiting, done, mistake]);
 
-  const press = (point: number) => {
+  const play = (code: number) => {
+    const next = [...codes, code];
+    const after = openLesson(game, lesson, next).current;
+    const good = lesson.accepts(after);
+    playSound(good ? game.sound(after) : 'refused');
+    setProgress({ ...START, codes: next, mistake: !good });
+  };
+  const press = (point: number, aim: boolean) => {
     if (!canAct) return;
-    const action = tap(current, selected, point);
-    if (action.type === 'select') setProgress({ ...progress, selected: action.point, notice: null });
-    else if (action.type === 'refuse') {
-      playSound('refused');
-      setProgress({ ...progress, notice: action.why });
-    } else {
-      const next = [...codes, action.code];
-      const after = openLesson(lesson, next);
-      const move = after.plies.at(-1)?.move;
-      const good = move?.type === 'capture' || lesson.accepts(after.current);
-      playSound(!good ? 'refused' : after.current.view.capturing ? 'mill' : (move?.type ?? 'place'));
-      setProgress({ ...START, codes: next, mistake: !good });
-    }
+    const action = tap(game, current, hand, point, aim);
+    if (action.type === 'play') return play(action.code);
+    if (action.type === 'refuse') playSound('refused');
+    setProgress({ ...progress, hand: action.hand });
   };
 
-  const text = t(`learn.${lesson.id}${done ? '.done' : '.text'}` as MessageKey);
-  const feedback = notice ? t(`notice.${notice}`) : mistake || retried ? t('learn.retry') : '';
-  const last = number === LESSONS.length;
+  const text = t(`learn.${lesson.id}${done ? '.done' : '.text'}`);
+  const feedback = hand.notice
+    ? t(`notice.${hand.notice}`)
+    : hand.aimed
+      ? t('turn.aim.text')
+      : mistake || retried
+        ? t('learn.retry')
+        : '';
 
   return (
     <div className="table lesson">
@@ -84,48 +100,54 @@ export function LearnScreen({ number }: { number: number }) {
           <Mark />
         </a>
         <h1>{t('learn.title')}</h1>
-        <p>{t('learn.step', { step: number, total: LESSONS.length })}</p>
+        <p>{t('learn.step', { step: number, total: lessons.length })}</p>
       </header>
       <main id="content" tabIndex={-1} className="table-stage" aria-label={t('learn.title')}>
-        <BoardStage flat
+        <BoardStage
+          flat
           view={current.view}
           player={current.player}
-          selected={selected}
-          targets={canAct ? targetsOf(current, selected) : new Set()}
+          selected={selectedOf(hand)}
+          targets={canAct ? targetsOf(game, current, hand) : new Set()}
           showHints
           lastMove={current.lastMove}
-          closedMill={current.closedMill}
           winner={current.result?.winner ?? null}
           flipped={false}
           reducedMotion={reducedMotion}
-          onPoint={press}
+          onPress={press}
         />
       </main>
       <section className="prompt" aria-labelledby="lesson-title">
         <h2 id="lesson-title">{t(`learn.${lesson.id}`)}</h2>
         <div role="status">
           <p>{text}</p>
-          {feedback && <p className="notice">{feedback}</p>}
+          {feedback && <p className={hand.aimed ? '' : 'notice'}>{feedback}</p>}
         </div>
         <div className="row">
           {done &&
-            (last ? (
-              <a className="button primary" href={href.setup}>
+            (number === lessons.length ? (
+              <a className="button primary" href={href.setup(game.id)}>
                 {t('learn.finish')}
               </a>
             ) : (
-              <a className="button primary" href={href.learn(number + 1)}>
+              <a className="button primary" href={href.learn(game.id, number + 1)}>
                 {t('learn.next')}
               </a>
+            ))}
+          {canAct &&
+            buttonsOf(game, current).map(({ code, label }) => (
+              <button key={code} type="button" className="button" onClick={() => play(code)}>
+                {t(label)}
+              </button>
             ))}
           <IconButton icon="restart" label={t('learn.again')} onClick={() => setProgress(START)} />
         </div>
       </section>
       <nav className="lessons" aria-label={t('learn.lessons')}>
         <ol>
-          {LESSONS.map(({ id }, i) => (
+          {lessons.map(({ id }, i) => (
             <li key={id}>
-              <a href={href.learn(i + 1)} aria-current={i + 1 === number ? 'step' : undefined}>
+              <a href={href.learn(game.id, i + 1)} aria-current={i + 1 === number ? 'step' : undefined}>
                 <b>{i + 1}</b>
                 <span>{t(`learn.${id}`)}</span>
               </a>
