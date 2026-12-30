@@ -40,6 +40,8 @@ const picture = (tigers: readonly string[], goats: readonly string[], trapped: r
   />
 );
 
+const GRID = { names: POINT_NAMES, across: 5 };
+
 export default defineGame<BaghChalView, BaghChalMove>({
   id: 'bagh-chal',
   ruleset: '1.0',
@@ -74,8 +76,7 @@ export default defineGame<BaghChalView, BaghChalMove>({
     return t('say.jump', { ...params, over: name(move.over) });
   },
 
-  pointNames: POINT_NAMES,
-  across: 5,
+  grid: () => GRID,
   Board,
   // Plug the 3D board in here: lazy(() => import('@zeroluck/board-bagh-chal-3d'))
   Board3D: null,

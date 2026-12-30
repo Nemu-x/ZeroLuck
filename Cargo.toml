@@ -15,6 +15,8 @@ catalog = { path = "crates/catalog" }
 morris = { path = "crates/morris" }
 bagh-chal = { path = "crates/bagh-chal" }
 gomoku = { path = "crates/gomoku" }
+hex = { path = "crates/hex" }
+fanorona = { path = "crates/fanorona" }
 
 [profile.test]
 opt-level = 2

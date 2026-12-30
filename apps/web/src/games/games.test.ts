@@ -45,7 +45,8 @@ describe.each(ids)('%s', (id) => {
     expect(game.id).toBe(id);
     expect(game.ruleset).toBe(rulesetVersion(id));
     expect(game.variants).toEqual([...gameVariants(id)]);
-    expect(new Set(game.pointNames).size).toBe(game.pointNames.length);
+    const { names } = game.grid(Timeline.replay(game, game.variants[0], [])?.current.view);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   test('has every text in every language', () => {
@@ -103,7 +104,7 @@ describe.each(ids)('%s', (id) => {
         expect(timeline.play(code)).toBe(true);
         for (const locale of LOCALES) {
           const t = gameTranslate(game, locale);
-          const words = game.say(t, 'NAME', timeline.current.lastMove);
+          const words = game.say(t, 'NAME', timeline.current.lastMove, timeline.current.view);
           expect(words).toMatch(/^NAME.*\.$/);
           expect(words).not.toMatch(/[{}]|say\.|undefined/);
         }
@@ -122,7 +123,8 @@ describe.each(ids)('%s', (id) => {
 
   test.each([false, true])('arrow keys reach every point (flipped: %s)', async (flipped) => {
     const { LAYOUT, POINT_NAMES } = (await import(`./${id}/points.ts`)) as typeof import('./morris/points');
-    expect(POINT_NAMES).toBe(gameOf(id).pointNames);
+    const start = Timeline.replay(gameOf(id), gameOf(id).variants[0], []);
+    expect(gameOf(id).grid(start?.current.view).names).toBe(POINT_NAMES);
     const seen = new Set([LAYOUT.readingOrder(flipped)[0] as number]);
     for (const p of seen) {
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
@@ -187,7 +189,7 @@ function ask(game: Game, position: Position, hand: Hand, variant: string, asked:
   const prompt = game.prompt(position, hand.picked, variant);
   asked.need(`turn.${prompt}`, `turn.${prompt}.text`);
   if (!wrong) return;
-  game.pointNames.forEach((_, point) => {
+  game.grid(position.view).names.forEach((_, point) => {
     const action = tap(game, position, hand, point);
     if (action.type === 'refuse') asked.need(`notice.${action.hand.notice}`);
   });

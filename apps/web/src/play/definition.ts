@@ -6,6 +6,18 @@ import type { Position } from './timeline';
 
 export type Sound = 'place' | 'slide' | 'capture' | 'chime';
 
+export interface Grid {
+  /** Names of the points, as the engine's notation has them. */
+  readonly names: readonly string[];
+  /** Points along the longer side. If a finger covers more than one, it aims first. */
+  readonly across: number;
+}
+
+export interface TableBoardProps<V, M> extends BoardProps<V, M> {
+  /** All points pressed so far on the way to a move. `selected` is only the first. */
+  readonly picked: readonly number[];
+}
+
 /**
  * Everything the app needs to know about a game. The screens, saving, statistics
  * and online play work from this alone and never ask which game it is.
@@ -41,18 +53,16 @@ export interface Definition<V, M> {
   readonly refusal: (position: Position<V, M>, picked: readonly number[], point: number) => string;
 
   readonly sound: (after: Position<V, M>) => Sound;
-  /** One action in words, for screen readers. `side` is the name of the mover. */
-  readonly say: (t: GameTranslate, side: string, move: M) => string;
+  /** One action in words, for screen readers. `side` is the name of the mover, `view` the position after it. */
+  readonly say: (t: GameTranslate, side: string, move: M, view: V) => string;
   /** Joins the notations of all actions of one turn. Without it they are simply joined. */
   readonly turnText?: (notations: readonly string[]) => string;
 
-  /** Names of the points, as the engine's notation has them. */
-  readonly pointNames: readonly string[];
-  /** Points along the longer side. If a finger covers more than one, it aims first. */
-  readonly across: number;
-  readonly Board: ComponentType<BoardProps<V, M>>;
+  /** The board under a view. Always the same object if all boards of the game are alike. */
+  readonly grid: (view: V) => Grid;
+  readonly Board: ComponentType<TableBoardProps<V, M>>;
   /** Null until there is one. Pass it through `lazy`, so that it loads on first use. */
-  readonly Board3D: ComponentType<BoardProps<V, M> & { readonly quality: Quality }> | null;
+  readonly Board3D: ComponentType<TableBoardProps<V, M> & { readonly quality: Quality }> | null;
   /** A small still picture of a position. */
   readonly Diagram: ComponentType<{ readonly view: V }>;
   /** The piece that stands for a side. The two must differ in more than colour. */

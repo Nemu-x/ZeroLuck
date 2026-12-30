@@ -17,10 +17,12 @@ export interface Prompt {
 
 /** What the player to move can do. */
 export function movePrompt({ game, t }: GameContextValue, { record, positions, hand }: TableState): Prompt {
+  const position = positions.at(-1) as Position;
   if (hand.aimed) {
-    return { title: t('turn.aim', { point: game.pointNames[hand.aimed.point] ?? '' }), text: t('turn.aim.text') };
+    const point = game.grid(position.view).names[hand.aimed.point] ?? '';
+    return { title: t('turn.aim', { point }), text: t('turn.aim.text') };
   }
-  const step = game.prompt(positions.at(-1) as Position, hand.picked, record.variant);
+  const step = game.prompt(position, hand.picked, record.variant);
   return { title: t(`turn.${step}`), text: t(hand.notice ? `notice.${hand.notice}` : `turn.${step}.text`) };
 }
 
@@ -48,8 +50,12 @@ export function MoveButtons({ state, input }: { state: TableState; input: TableI
 }
 
 /** The last turn in words, for screen readers. */
-export const sayLastTurn = ({ game, t }: GameContextValue, { plies }: TableState): string[] =>
-  lastTurn(plies).map(({ player, move }) => game.say(t, sideName(t, player), move));
+export function sayLastTurn({ game, t }: GameContextValue, { plies, positions }: TableState): string[] {
+  const turn = lastTurn(plies);
+  // One position more than moves, so these are the ones after each action.
+  const after = positions.slice(positions.length - turn.length);
+  return turn.map(({ player, move }, i) => game.say(t, sideName(t, player), move, after[i]?.view));
+}
 
 /** Who is to move, for a board two people share. */
 export const sayMover = (t: GameTranslate, player: Side): string =>

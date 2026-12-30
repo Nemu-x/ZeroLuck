@@ -75,3 +75,75 @@ export interface GomokuMove {
 }
 
 export type GomokuBoardProps = BoardProps<GomokuView, GomokuMove>;
+
+export interface HexView {
+  /** Cells per side: 7, 9, 11 or 13. */
+  readonly size: number;
+  /**
+   * `size * size` cells, row by row: 0 empty, 1 first, 2 second player. Neighbours
+   * are left, right, up, down, up-right and down-left, so each row is drawn half a
+   * cell further right than the one above.
+   */
+  readonly cells: readonly number[];
+  /** The winning chain, empty until the game is won. */
+  readonly winning: readonly number[];
+  /** The second player may take over the first stone now. */
+  readonly canSwap: boolean;
+}
+
+/** `swap`: the stone on `from` changes hands and moves to its mirror cell `to`. */
+export type HexMove =
+  | { readonly type: 'place'; readonly to: number }
+  | { readonly type: 'swap'; readonly from: number; readonly to: number };
+
+/** The first player joins top and bottom, the second left and right. */
+export type HexBoardProps = BoardProps<HexView, HexMove>;
+
+export interface TaflView {
+  /** 121 squares, `rank * 11 + file` from a1: 0 empty, 1 attacker, 2 defender, 3 king. */
+  readonly squares: readonly number[];
+}
+
+/** One move can take several men at once. `captured` lists their squares. */
+export interface TaflMove {
+  readonly type: 'move';
+  readonly from: number;
+  readonly to: number;
+  readonly captured: readonly number[];
+}
+
+/** Attackers are the first player, the king's side the second. */
+export type TaflBoardProps = BoardProps<TaflView, TaflMove>;
+
+export interface FanoronaView {
+  /** 45 points, row by row from a1 (bottom left), nine per row: 0 empty, 1 first, 2 second player. */
+  readonly points: readonly number[];
+  /** The piece that may go on capturing, while a turn is unfinished. */
+  readonly moving: number | null;
+  /** Points that piece has used in this turn, its own included. Empty between turns. */
+  readonly visited: readonly number[];
+}
+
+/** One action. A capturing turn may take several, and `end` stops it early. */
+export type FanoronaMove =
+  | { readonly type: 'step'; readonly from: number; readonly to: number }
+  | {
+      readonly type: 'capture';
+      readonly from: number;
+      readonly to: number;
+      readonly by: 'approach' | 'withdrawal';
+      readonly captured: readonly number[];
+    }
+  | { readonly type: 'end' };
+
+export interface FanoronaBoardProps extends BoardProps<FanoronaView, FanoronaMove> {
+  /**
+   * The chosen step captures in both directions, and the player has to pick one group.
+   * `targets` then holds the points of both groups, and `selected` stays the piece.
+   */
+  readonly choice: {
+    readonly to: number;
+    readonly approach: readonly number[];
+    readonly withdrawal: readonly number[];
+  } | null;
+}

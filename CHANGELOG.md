@@ -1,0 +1,15 @@
+# Changelog
+
+Notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+Nothing has been released yet. The website is built from `main`.
+
+### Added
+
+- Nine Men's Morris: full rules, a 3D and a flat board, a tutorial, five AI levels, saved games and replays.
+- Games for two on one device, or with a friend by invite link.
+- English and Russian, with light, dark and true-black themes.
+
+[Unreleased]: https://github.com/Nemu-x/ZeroLuck/commits/main

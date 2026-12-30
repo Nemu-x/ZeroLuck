@@ -128,6 +128,7 @@ export function OnlineTable({
           view={position.view}
           player={position.player}
           selected={atEnd ? selectedOf(hand) : null}
+          picked={atEnd ? hand.picked : []}
           targets={table.canAct ? targetsOf(game, position, hand) : NOTHING}
           showHints={settings.hints}
           lastMove={position.lastMove}

@@ -108,6 +108,7 @@ function LessonTable({ lesson, number }: { lesson: AnyLesson; number: number }) 
           view={current.view}
           player={current.player}
           selected={selectedOf(hand)}
+          picked={hand.picked}
           targets={canAct ? targetsOf(game, current, hand) : new Set()}
           showHints
           lastMove={current.lastMove}

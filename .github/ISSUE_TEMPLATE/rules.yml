@@ -1,0 +1,19 @@
+name: A rule is wrong
+description: The game allows or forbids a move that it should not
+labels: [rules]
+body:
+  - type: input
+    id: game
+    attributes: { label: Game }
+    validations: { required: true }
+  - type: textarea
+    id: position
+    attributes:
+      label: Position and move
+      description: A screenshot or the list of moves, and what the game did.
+    validations: { required: true }
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: Where is the correct rule written down? Old games often have several versions.

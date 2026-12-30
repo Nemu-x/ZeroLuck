@@ -17,6 +17,8 @@ const picture = (black: string, white: string, winning = '') => {
   );
 };
 
+const GRID = { names: POINT_NAMES, across: 15 };
+
 export default defineGame<GomokuView, GomokuMove>({
   id: 'gomoku',
   ruleset: '1.0',
@@ -33,8 +35,7 @@ export default defineGame<GomokuView, GomokuMove>({
   sound: () => 'place',
   say: (t, side, move) => t('say.place', { side, to: POINT_NAMES[move.to] ?? '' }),
 
-  pointNames: POINT_NAMES,
-  across: 15,
+  grid: () => GRID,
   Board,
   // Plug the 3D board in here: lazy(() => import('@zeroluck/board-gomoku-3d'))
   Board3D: null,

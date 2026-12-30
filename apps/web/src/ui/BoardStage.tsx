@@ -1,7 +1,7 @@
-import type { BoardProps } from '@zeroluck/engine';
 import { Suspense, useRef, useState } from 'react';
 import { useGame } from '../app/game';
 import { boardOf, useSettings } from '../app/settings';
+import type { TableBoardProps } from '../play/definition';
 import { Fallback } from './Fallback';
 
 let webgl: boolean | undefined;
@@ -13,7 +13,7 @@ function hasWebGL(): boolean {
 /** Points closer together than this, in CSS pixels, are too easy to miss with a finger. */
 const FINGER = 36;
 
-interface StageProps extends Omit<BoardProps<unknown, unknown>, 'onPoint'> {
+interface StageProps extends Omit<TableBoardProps<unknown, unknown>, 'onPoint'> {
   /** `aim` asks to confirm the move first, because a finger may have missed. */
   readonly onPress: (point: number, aim: boolean) => void;
   /** Leaves the 3D board out. */
@@ -33,7 +33,7 @@ export function BoardStage({ flat = false, onPress, ...props }: StageProps) {
 
   const onPoint = (point: number) => {
     const { clientWidth = 0, clientHeight = 0 } = stage.current ?? {};
-    onPress(point, finger.current && Math.min(clientWidth, clientHeight) / game.across < FINGER);
+    onPress(point, finger.current && Math.min(clientWidth, clientHeight) / game.grid(props.view).across < FINGER);
   };
   const { Board, Board3D } = game;
   const board = <Board {...props} onPoint={onPoint} />;

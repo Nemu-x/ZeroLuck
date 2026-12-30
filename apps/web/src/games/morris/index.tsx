@@ -62,6 +62,8 @@ const picture = (
   />
 );
 
+const GRID = { names: POINT_NAMES, across: 7 };
+
 export default defineGame<MorrisView, MorrisMove>({
   id: 'morris',
   ruleset: '1.0',
@@ -89,8 +91,7 @@ export default defineGame<MorrisView, MorrisMove>({
     return t('say.capture', { side, at: name(move.at) });
   },
 
-  pointNames: POINT_NAMES,
-  across: 7,
+  grid: () => GRID,
   Board,
   Board3D: (props) => <MorrisBoard3D {...props} closedMill={closedMill(props.view, props.lastMove)} />,
   Diagram,
