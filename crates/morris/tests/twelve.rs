@@ -523,6 +523,7 @@ fn draws_by_repetition_and_by_the_quiet_limit() {
 #[test]
 fn playouts_keep_every_invariant() {
     let mut endings = std::collections::BTreeMap::new();
+    let mut digest = 0;
     for seed in 0..400u64 {
         let config = Config {
             flying: seed % 2 == 0,
@@ -558,9 +559,13 @@ fn playouts_keep_every_invariant() {
         }
         assert_eq!(replay.state_hash(), g.state_hash());
         assert_eq!(replay.outcome(), g.outcome());
+        digest = mix(digest ^ g.state_hash());
         *endings.entry(format!("{:?}", g.outcome())).or_insert(0) += 1;
     }
     println!("{endings:?}");
+    // Changes only if the rules, the move order or the bytes do. Then the game
+    // needs another `RULESET_VERSION`.
+    assert_eq!(digest, 0xc2c9efcccdce198e, "{digest:#x}");
 }
 
 #[test]

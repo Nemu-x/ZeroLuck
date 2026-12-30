@@ -48,8 +48,31 @@ pub(crate) const NINE_WEIGHTS: Weights = [
     ],
 ];
 
-/// Twelve Men's Morris.
-pub(crate) static TWELVE_WEIGHTS: Weights = NINE_WEIGHTS;
+/// Twelve Men's Morris. Made in the same two steps on that board, starting from the
+/// average of a fit to its games and [`NINE_WEIGHTS`].
+pub(crate) const TWELVE_WEIGHTS: Weights = [
+    [
+        119, 18, 25, 89, 9, -7, 25, -6, 51, 13, 128, 129, -16, 189, -41, -24,
+    ],
+    [
+        160, 88, 104, 114, 55, 27, -3, -7, 72, 8, 50, 74, -2, 249, 4, -4,
+    ],
+    [
+        200, -7, 118, -48, 98, 144, 17, -20, 11, 32, 4, 103, 5, 91, 96, -24,
+    ],
+    [
+        138, 64, 120, -60, 60, 43, 13, -23, -10, 35, 8, 54, 0, 75, 96, -28,
+    ],
+    [
+        34, 68, 160, -51, 230, 4, 21, -36, -12, 3, 69, -69, -59, -8, 1, 12,
+    ],
+    [
+        40, 70, 91, -71, 44, 54, 73, -11, -6, 20, 33, -53, -67, 63, -28, 68,
+    ],
+    [
+        50, -10, 231, -62, 106, 25, -24, 4, 3, -2, 26, -21, -15, 42, -13, -50,
+    ],
+];
 
 /// The set shifted along each of the four directions of the board.
 fn steps<V: Variant>(s: u32) -> [u32; 4] {
