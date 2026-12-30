@@ -53,12 +53,14 @@ function read(game: Game, engine: Engine, last: Ply | null): Position {
 /** A line of play with every position along it. `positions[n]` is after n moves. */
 export class Timeline<V = unknown, M = unknown> {
   readonly #game: Game;
-  readonly #engine: Engine;
+  #engine: Engine;
+  readonly #start: Uint8Array;
   plies: readonly Ply<M>[] = [];
   positions: readonly Position<V, M>[];
 
   constructor(game: Game, engine: Engine) {
     this.#game = game;
+    this.#start = engine.serialize();
     this.#engine = engine;
     this.positions = [this.#read(null)];
   }
@@ -82,6 +84,15 @@ export class Timeline<V = unknown, M = unknown> {
     this.plies = [...this.plies, ply];
     this.positions = [...this.positions, this.#read(ply)];
     return true;
+  }
+
+  /** Goes back to the position after the first `ply` moves. */
+  takeBack(ply: number): void {
+    this.plies = this.plies.slice(0, ply);
+    this.positions = this.positions.slice(0, ply + 1);
+    this.#engine.free();
+    this.#engine = Engine.fromBytes(this.#game.id, this.#start);
+    for (const { code } of this.plies) this.#engine.apply(code);
   }
 
   /** A sensible move for the side on move, found quickly. */
@@ -151,6 +162,17 @@ export function turnsOf(game: Game, plies: readonly Ply[]): Turn[] {
     turns.push({ player, text: game.turnText?.(parts) ?? parts.join(''), end: i + 1 });
   });
   return turns;
+}
+
+/**
+ * How many moves remain if the latest turn by one of `players` is taken back. An
+ * unfinished turn counts. Null if there is none.
+ */
+export function beforeTurn(plies: readonly Ply[], players: readonly Side[]): number | null {
+  const last = plies.findLastIndex((ply) => players.includes(ply.player));
+  if (last < 0) return null;
+  const { player } = plies[last] as Ply;
+  return plies.slice(0, last).findLastIndex((ply) => ply.player !== player) + 1;
 }
 
 /** The actions of the latest turn. */
