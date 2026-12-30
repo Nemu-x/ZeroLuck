@@ -4,7 +4,7 @@ Measured on 30 December 2026 on a shared 28-thread desktop, Rust 1.94.1, four ga
 
 Every opening is a fixed sequence of placements, all different under the symmetries of the board, and is played twice with the sides swapped. The score counts a draw as half a point. The error is a 95% interval over opening pairs. "Within noise" means that the interval contains 50%.
 
-The tables down to "Tactics" are about Nine Men's Morris. [Bagh-Chal](#bagh-chal), [Gomoku](#gomoku), [Hex](#hex) and [Fanorona](#fanorona) follow after that, then [Twelve Men's Morris](#twelve-mens-morris).
+The tables down to "Tactics" are about Nine Men's Morris. [Bagh-Chal](#bagh-chal), [Gomoku](#gomoku), [Hex](#hex) and [Fanorona](#fanorona) follow after that, then [Twelve Men's Morris](#twelve-mens-morris). Those of Hnefatafl are on its [rules page](games/hnefatafl.md#computer-player).
 
 There were no illegal moves, timeouts or unfinished games in any of these matches.
 

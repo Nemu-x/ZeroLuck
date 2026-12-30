@@ -1,7 +1,7 @@
 //! For games that use the shared search in `ai-core`.
 
 use crate::{Clock, Thought};
-use ai_core::{Evaluate, Limits, Profile, Report, Settings, Table, search, search_with};
+use ai_core::{Checkpoint, Evaluate, Limits, Profile, Report, Settings, Table, search_with};
 use game_core::Game;
 
 const OPEN_SEARCH_BITS: u32 = 18;
@@ -44,6 +44,20 @@ pub fn think<G: Evaluate>(
     stop: &mut dyn FnMut() -> bool,
     memory: &mut Option<Table>,
 ) -> Thought {
+    think_with(game, limits, |_| (), stop, memory)
+}
+
+/// `adjust` may change how positions are judged.
+pub fn think_with<G: Evaluate>(
+    game: &G,
+    limits: Limits,
+    adjust: impl FnOnce(&mut Settings<G>),
+    stop: &mut dyn FnMut() -> bool,
+    memory: &mut Option<Table>,
+) -> Thought {
     let table = memory.get_or_insert_with(|| Table::new(OPEN_SEARCH_BITS));
-    thought::<G>(search(game, limits, table, stop))
+    let mut settings = Settings::new(limits);
+    adjust(&mut settings);
+    let mut stop = |at| at == Checkpoint::Node && stop();
+    thought::<G>(search_with(game, &settings, table, &mut stop))
 }

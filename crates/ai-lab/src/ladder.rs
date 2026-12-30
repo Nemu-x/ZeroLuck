@@ -100,6 +100,7 @@ fn newcomer(id: &str, game: &dyn Session, answers_threes: bool) -> Vec<u32> {
             .collect(),
         "hex" => heading_home(&game.view(), me, answers_threes),
         "fanorona" => biggest_capture(id, game, &legal),
+        "hnefatafl" => wins_and_losses(id, game, &legal),
         "morris" | "twelve-mens-morris" => {
             let after = |bytes: &[u8], code: u32| {
                 let mut next = catalog::find(id)
@@ -195,6 +196,33 @@ fn ways(cells: &[u8], size: usize, owner: u8) -> (u32, Vec<usize>) {
     let empty = || (0..cells.len()).filter(|c| cells[*c] == 0);
     let least = empty().map(through).min().unwrap_or(FAR);
     (least, empty().filter(|c| through(*c) == least).collect())
+}
+
+/// Hnefatafl: wins if possible, does not lose to the next move if possible, and
+/// otherwise weighs the men taken against those the answer can take.
+fn wins_and_losses(id: &str, game: &dyn Session, legal: &[u32]) -> Vec<u32> {
+    let after = |s: &dyn Session, code: u32| {
+        let mut next = catalog::find(id)
+            .and_then(|g| g.load(&s.bytes()))
+            .expect("own state");
+        next.apply(code);
+        next
+    };
+    let men = |s: &dyn Session| s.view().iter().filter(|v| **v != 0).count() as i32;
+    let gain = |from: &dyn Session, to: &dyn Session| match to.outcome() {
+        Outcome::Win(p, _) if p == from.player() => 1_000,
+        _ => men(from) - men(to),
+    };
+    let score = |code: &u32| {
+        let next = after(game, *code);
+        let answers = next.legal().into_iter();
+        let worst = answers.map(|r| gain(&*next, &*after(&*next, r))).max();
+        2 * gain(game, &*next) - worst.unwrap_or(0)
+    };
+    let scores: Vec<i32> = legal.iter().map(score).collect();
+    let top = scores.iter().max().copied().unwrap_or(0);
+    let pairs = legal.iter().zip(&scores);
+    pairs.filter(|(_, s)| **s == top).map(|(c, _)| *c).collect()
 }
 
 /// Fanorona: whatever takes the most men right now.

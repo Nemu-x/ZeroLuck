@@ -303,11 +303,20 @@ impl Tafl {
     /// [`Evaluate::evaluate`] with other weights, to compare them in matches.
     #[doc(hidden)]
     pub fn evaluate_with(&self, weights: &Weights) -> i32 {
+        self.weighed(&[weights])
+    }
+
+    /// The mean of what several sets of weights say.
+    fn weighed(&self, sets: &[&Weights]) -> i32 {
         let c = &self.core;
         let s = scan(c);
         let mut score = s.forced.unwrap_or_else(|| {
             let men = (c.attackers | c.defenders).count_ones() as i32;
-            weigh(&s.features, c.side, men, weights)
+            let sum: i32 = sets
+                .iter()
+                .map(|w| weigh(&s.features, c.side, men, w))
+                .sum();
+            sum / sets.len() as i32
         });
         // Close to the limit an open game drifts to the draw it will become.
         if s.loose && c.quiet > LATE {
@@ -318,9 +327,9 @@ impl Tafl {
 }
 
 impl Evaluate for Tafl {
-    /// The view of the player on move.
+    /// Takes neither side's part, which an analysis of both needs.
     fn evaluate(&self) -> i32 {
-        self.evaluate_as(self.current_player())
+        self.weighed(&[&ATTACK, &DEFENCE])
     }
 
     /// The sides were tuned apart: what the attackers should fear is not simply

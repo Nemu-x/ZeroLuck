@@ -71,8 +71,10 @@ can remove several men, a shieldwall up to nine. A taken king leaves the board.
 
 ## Computer player
 
-It uses the shared search and the five shared levels of `ai-core`; the game needs
-no level settings of its own.
+It uses the shared search of `ai-core`. Advanced, Expert and Master are the shared
+levels. Beginner and Casual have settings for each side (`crates/catalog/src/tafl.rs`),
+because with the shared ones Beginner lost every game as the attackers even against a
+player who only looks one move ahead.
 
 **Evaluation.** A weighted sum of 105 features: where the men and the king stand,
 the king's reach in one, two and three moves, roads to one or two corners,
@@ -112,12 +114,17 @@ grows with thinking time. The same settings on both sides:
 
 | Both sides | Games | Attackers won | King's side won |
 | --- | --- | --- | --- |
-| Beginner | 40 | 1 | 39 |
-| Casual | 40 | 19 | 21 |
+| Beginner | 50 | 50 | 0 |
+| Casual | 50 | 39 | 11 |
 | Advanced | 32 | 18 | 14 |
 | Expert, a tenth of its time | 24 | 4 | 20 |
 | 5,000 nodes | 100 | 24 | 76 |
 | 50,000 nodes | 30 | 3 | 27 |
+
+The two weak levels are the exception. They now attack better than they
+defend: with the shared settings it was the other way round, and a person playing the
+king against Beginner would have met no resistance. These rows start from six
+random moves, the others from sensible ones.
 
 So most of the gap at the top is the program, not the rules. For a person this means
 that at Expert and Master the harder task is to attack against the computer.
@@ -128,18 +135,25 @@ Strength against people has not been measured.
 Each row is a match against the next lower level; the last column shows how the
 lower level does in the same seat against the same opponent. Expert and Master are
 ended by the clock, so here they get a tenth of the nodes the clock would allow at a
-million a second. The other levels play at full strength.
+million a second.
 
 | Level | Seat | Won | Lost | Lower level in that seat |
 | --- | --- | --- | --- | --- |
-| Casual | attackers | 40 | 0 | 1 of 40 |
-| Casual | king's side | 40 | 0 | 39 of 40 |
-| Advanced | attackers | 40 | 0 | 19 of 40 |
-| Advanced | king's side | 40 | 0 | 21 of 40 |
 | Expert | attackers | 25 | 7 | 18 of 32 |
 | Expert | king's side | 31 | 1 | 14 of 32 |
 | Master | attackers | 12 | 12 | 4 of 24 |
 | Master | king's side | 23 | 1 | 20 of 24 |
+
+The weak levels on the website, 100 games a row from six random moves
+(`ai-lab hnefatafl match casual beginner --pairs 50 --plies 6`). `newcomer` wins if it
+can, avoids losing to the next move, and otherwise counts the men taken and lost:
+
+| First | Second | W / D / L | As the attackers | As the king's side |
+| --- | --- | --- | --- | --- |
+| Beginner | newcomer | 60 / 6 / 34 | 22 / 6 / 22 | 38 / 0 / 12 |
+| Casual | newcomer | 80 / 13 / 7 | 30 / 13 / 7 | 50 / 0 / 0 |
+| Casual | Beginner | 93 / 0 / 7 | 50 / 0 / 0 | 43 / 0 / 7 |
+| Advanced | Casual | 91 / 0 / 9 | 45 / 0 / 5 | 46 / 0 / 4 |
 
 Master is clearly better than Expert only as the attackers; as the king's side
 there is little left to gain. Neither was measured at full thinking time.
