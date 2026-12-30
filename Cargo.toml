@@ -13,6 +13,7 @@ game-core = { path = "crates/game-core" }
 ai-core = { path = "crates/ai-core" }
 morris = { path = "crates/morris" }
 hex = { path = "crates/hex" }
+fanorona = { path = "crates/fanorona" }
 
 [profile.test]
 opt-level = 2

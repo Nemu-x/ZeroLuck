@@ -112,5 +112,4 @@ swapped. Nodes per move were set so that both sides used about the same time.
 | no strong points | 2000 : 2000 | 61 | 72 | 67 |
 
 Play-out and mobility earn their place. Three turns of play-out and the last three rows are within
-chance, so threats, waiting steps and strong points are neither proven useful nor harmful. Strength against people or other programs has not been
-measured.
+chance, so threats, waiting steps and strong points are neither proven useful nor harmful. Strength against people or other programs has not been measured.

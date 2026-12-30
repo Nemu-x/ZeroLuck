@@ -115,6 +115,39 @@ export interface TaflMove {
 /** Attackers are the first player, the king's side the second. */
 export type TaflBoardProps = BoardProps<TaflView, TaflMove>;
 
+export interface FanoronaView {
+  /** 45 points, row by row from a1 (bottom left), nine per row: 0 empty, 1 first, 2 second player. */
+  readonly points: readonly number[];
+  /** The piece that may go on capturing, while a turn is unfinished. */
+  readonly moving: number | null;
+  /** Points that piece has used in this turn, its own included. Empty between turns. */
+  readonly visited: readonly number[];
+}
+
+/** One action. A capturing turn may take several, and `end` stops it early. */
+export type FanoronaMove =
+  | { readonly type: 'step'; readonly from: number; readonly to: number }
+  | {
+      readonly type: 'capture';
+      readonly from: number;
+      readonly to: number;
+      readonly by: 'approach' | 'withdrawal';
+      readonly captured: readonly number[];
+    }
+  | { readonly type: 'end' };
+
+export interface FanoronaBoardProps extends BoardProps<FanoronaView, FanoronaMove> {
+  /**
+   * The chosen step captures in both directions, and the player has to pick one group.
+   * `targets` then holds the points of both groups, and `selected` stays the piece.
+   */
+  readonly choice: {
+    readonly to: number;
+    readonly approach: readonly number[];
+    readonly withdrawal: readonly number[];
+  } | null;
+}
+
 /** Topology order matches the engine: rings of eight, clockwise from top-left. */
 export const MORRIS_MILLS: readonly (readonly [number, number, number])[] = [
   ...[0, 8, 16].flatMap((r) =>
