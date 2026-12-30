@@ -1,0 +1,237 @@
+import { readFile } from 'node:fs/promises';
+import { expect, type Page, test } from '@playwright/test';
+import { type GameId, newEngine, point, press, savedMoves, selfPlay, start } from './helpers';
+import { heading, invite, join, Lab, playOn } from './lab';
+import { ORIGIN, visitor } from './origin';
+
+/** Plays the person's side with the engine until the game is over. */
+async function playToTheEnd(page: Page, game: GameId, person: 0 | 1, depth: number): Promise<string> {
+  for (;;) {
+    await expect(heading(page, 'Computer is thinking')).toHaveCount(0, { timeout: 15_000 });
+    const engine = await newEngine(await savedMoves(page), game);
+    if (engine.outcome !== 'ongoing') return engine.outcome;
+    if (engine.player !== person) continue;
+    await press(page, engine.search(depth, 100_000, 2_000).best as number, game);
+  }
+}
+
+test('Bagh-Chal: a full game as tigers against the computer', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await start(page, [/^Computer$/, /Novice/, /^Tigers/], 'bagh-chal');
+  const outcome = await playToTheEnd(page, 'bagh-chal', 1, 4);
+  expect(outcome).toBe('win:1:captures');
+  await expect(heading(page, 'You win')).toBeVisible();
+  await expect(page.getByText('Five goats were caught').first()).toBeVisible();
+
+  // One game was played, so its own statistics are shown, apart for each side.
+  await page.goto('/#/games');
+  await expect(page.getByRole('table')).toHaveCount(1);
+  await expect(page.getByRole('table', { name: 'Against the computer: Tigers' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Novice/ })).toHaveText(/Novice100/);
+  expect(errors).toEqual([]);
+});
+
+test('Gomoku: a full game against the computer', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await start(page, [/^Computer$/, /Novice/, /^Black/], 'gomoku');
+  await playToTheEnd(page, 'gomoku', 0, 6);
+  await expect(heading(page, 'You win')).toBeVisible();
+  await expect(page.getByText('Five in a row').first()).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Replay' })).toBeVisible();
+  await page.goto('/#/games');
+  await expect(page.getByRole('table', { name: 'Against the computer' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+for (const [game, depth, titles] of [
+  ['bagh-chal', [3, 4], ['Goats win', 'Tigers win']],
+  ['gomoku', [4, 2], ['Black wins', 'White wins']],
+] as const) {
+  test(`${game}: a game on one device, a refresh and the replay`, async ({ page }) => {
+    const { moves, outcome } = await selfPlay(depth, game);
+    await start(page, [/^One device/], game);
+    const half = Math.floor(moves.length / 2);
+    for (const code of moves.slice(0, half)) await press(page, code, game);
+    await page.reload();
+    for (const code of moves.slice(half)) await press(page, code, game);
+    const title = outcome.startsWith('draw') ? 'Draw' : titles[outcome.startsWith('win:0') ? 0 : 1];
+    await expect(heading(page, title)).toBeVisible();
+    expect(await savedMoves(page)).toEqual(moves);
+
+    await page.getByRole('button', { name: 'To the start' }).click();
+    await expect(page.getByText('Start position')).toBeVisible();
+    const slider = page.getByRole('slider', { name: 'Replay' });
+    await slider.press('ArrowRight');
+    await expect(slider).toHaveAttribute('aria-valuetext', new RegExp(`Move 1 of ${moves.length}`));
+    await page.getByRole('button', { name: 'To the end' }).click();
+    await page.getByRole('button', { name: 'Previous move' }).click();
+    await expect(page.getByText(`Move ${moves.length - 1} of ${moves.length}`)).toBeVisible();
+    await page.getByRole('button', { name: 'Play again' }).click();
+    await expect(page.getByRole('slider')).toHaveCount(0);
+    expect(await savedMoves(page)).toEqual([]);
+  });
+
+  test(`${game}: a whole game by link with a reload and a rematch`, async ({ browser }) => {
+    const { moves, outcome } = await selfPlay(depth, game);
+    const lab = new Lab(browser);
+    const [host, guest] = [await lab.visitor(), await lab.visitor()];
+    const link = await invite(host, game);
+    expect(link).toContain(`/#/${game}/room/`);
+    await join(guest, link);
+    const half = Math.floor(moves.length / 2);
+    await playOn(host, guest, [], moves.slice(0, half), game);
+    await guest.reload();
+    await playOn(host, guest, moves.slice(0, half), moves.slice(half), game);
+    const [mine, theirs] = outcome.startsWith('draw')
+      ? ['Draw', 'Draw']
+      : outcome.startsWith('win:0')
+        ? ['You win', 'Opponent wins']
+        : ['Opponent wins', 'You win'];
+    await expect(heading(host, mine)).toBeVisible();
+    await expect(heading(guest, theirs)).toBeVisible();
+
+    await host.getByRole('button', { name: 'Play again' }).click();
+    await guest.getByRole('button', { name: 'Play again' }).click();
+    await expect(guest.locator('.seat-bottom .seat.active')).toBeVisible();
+    await guest.goto('/#/games');
+    await expect(guest.getByRole('table', { name: 'Against people online' })).toContainText('1');
+    await expect(guest.getByRole('listitem')).toHaveCount(2);
+  });
+}
+
+async function tutorial(page: Page, game: GameId, lessons: readonly (readonly string[])[]): Promise<void> {
+  await page.goto(`/#/${game}/learn/1`);
+  for (const [i, names] of lessons.entries()) {
+    await expect(page.getByText(`Lesson ${i + 1} of ${lessons.length}`)).toBeVisible();
+    for (const name of names) {
+      await expect(point(page, name)).toBeVisible();
+      await expect(page.locator('.point.target').first()).toBeAttached();
+      await point(page, name).click();
+    }
+    await page.getByRole('link', { name: i < lessons.length - 1 ? 'Next lesson' : 'Play a game' }).click();
+  }
+  await expect(page).toHaveURL(new RegExp(`#/${game}$`));
+}
+
+test('Bagh-Chal: the whole tutorial', async ({ page }) => {
+  await page.goto('/#/bagh-chal/learn/2');
+  await point(page, 'c2').click();
+  await expect(page.getByText('Not quite. Try another move.')).toBeVisible();
+  await expect(point(page, 'c2')).toHaveAccessibleName('c2, empty, available');
+  await tutorial(page, 'bagh-chal', [
+    ['c1', 'c5'],
+    ['c3'],
+    ['a1', 'c3'],
+    ['b2', 'c3', 'c3', 'c5'],
+    ['e1', 'd1'],
+    ['e4', 'e2'],
+    ['c3'],
+  ]);
+});
+
+test('Gomoku: the whole tutorial', async ({ page }) => {
+  await tutorial(page, 'gomoku', [['g8', 'g9'], ['j10'], ['j9'], ['g10'], ['f8', 'j8'], ['h8', 'e8', 'i8']]);
+});
+
+test('Bagh-Chal: the keyboard and what it says', async ({ page }) => {
+  await start(page, [/^One device/], 'bagh-chal');
+  await page.locator('.point[tabindex="0"]').focus();
+  await expect(point(page, 'a5')).toBeFocused();
+  await expect(point(page, 'a5')).toHaveAccessibleName('a5, tiger');
+  for (const key of ['ArrowRight', 'ArrowDown', 'Enter']) await page.keyboard.press(key);
+  const status = page.locator('p[role=status]');
+  await expect(status).toContainText('Goats place on b4. Tigers to move A goat is within reach');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect(point(page, 'a5')).toHaveAccessibleName('a5, tiger, selected');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(status).toContainText('To take a goat, choose the empty point right behind it');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  await expect(status).toContainText('Tigers jump a5 to c3 and take the goat on b4. Goats to move');
+  await expect(page.getByRole('img', { name: 'Goats caught: 1' })).toBeVisible();
+});
+
+test('Gomoku: the keyboard and what it says', async ({ page }) => {
+  await start(page, [/^One device/], 'gomoku');
+  await page.locator('.point[tabindex="0"]').focus();
+  await expect(point(page, 'h8')).toBeFocused();
+  await page.keyboard.press('Enter');
+  const status = page.locator('p[role=status]');
+  await expect(status).toContainText('Black places on h8. White to move Place a stone');
+  await page.keyboard.press('Enter');
+  await expect(status).toContainText('That point is taken');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Space');
+  await expect(point(page, 'h9')).toHaveAccessibleName('h9, white stone');
+});
+
+test('every game stands in the library and none loads before it is needed', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('request', (r) => scripts.push(r.url()));
+  await page.goto('/');
+  await expect(page.locator('.hero-board')).toHaveCount(3);
+  await page.waitForLoadState('networkidle');
+  expect(scripts.filter((url) => /\/(morris|bagh-chal|gomoku)-|wasm/.test(url))).toEqual([]);
+  await page.getByRole('link', { name: 'Play Gomoku' }).click();
+  await expect(page.getByRole('heading', { name: 'Gomoku' })).toBeVisible();
+  expect(scripts.filter((url) => /\/(morris|bagh-chal)-/.test(url))).toEqual([]);
+});
+
+test('games, statistics and a match saved by version 0.1 open unchanged', async ({ browser }) => {
+  const saved = JSON.parse(await readFile(new URL('../fixtures/v0.1.json', import.meta.url), 'utf8'));
+  const context = await browser.newContext({ baseURL: ORIGIN, storageState: visitor({ board: 'flat' }) });
+  const page = await context.newPage();
+  await page.goto('/#/settings');
+  const file = { name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved.export)) };
+  await page.locator('input[type=file]').setInputFiles(file);
+  await expect(page.getByText('Added: 7. Already here: 0. Rejected: 0.')).toBeVisible();
+  await page.goto('/#/games');
+  await expect(page.getByRole('listitem')).toHaveCount(7);
+  await expect(page.getByRole('row', { name: /Novice/ })).toHaveText('Novice100');
+  await expect(page.getByRole('row', { name: /Casual/ })).toHaveText('Casual010');
+  await expect(page.getByRole('row', { name: /Master/ })).toHaveText('Master001');
+  await page.goto('/#/morris/game/won-by-pieces');
+  await expect(heading(page, 'You win')).toBeVisible();
+  // The address of one game does not open another one's.
+  await page.goto('/#/gomoku/game/won-by-pieces');
+  await expect(page).toHaveURL(/#\/morris\/game\/won-by-pieces$/);
+  await expect(heading(page, 'You win')).toBeVisible();
+  await context.close();
+});
+
+test.describe('with a finger on a small phone', () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+
+  test('Gomoku: a tap aims, a second one or the button places', async ({ page }) => {
+    await start(page, [/^One device/], 'gomoku');
+    const before = await point(page, 'h8').boundingBox();
+    await point(page, 'h8').tap();
+    await expect(heading(page, 'Aiming at h8')).toBeVisible();
+    // The board must not move between the two taps.
+    expect(await point(page, 'h8').boundingBox()).toEqual(before);
+    await expect(point(page, 'h8')).toHaveAccessibleName('h8, empty, selected');
+    await point(page, 'i8').tap();
+    await expect(heading(page, 'Aiming at i8')).toBeVisible();
+    await page.screenshot({ path: 'test-results/screens/aim-360.png' });
+    expect(await savedMoves(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Place here' }).click();
+    await expect(point(page, 'i8')).toHaveAccessibleName('i8, black stone');
+    await point(page, 'i9').tap();
+    await point(page, 'i9').tap();
+    await expect(point(page, 'i9')).toHaveAccessibleName('i9, white stone');
+    expect(await savedMoves(page)).toHaveLength(2);
+  });
+
+  test('Bagh-Chal: points are large enough for a single tap', async ({ page }) => {
+    await start(page, [/^One device/], 'bagh-chal');
+    await point(page, 'c3').tap();
+    await expect(point(page, 'c3')).toHaveAccessibleName(/goat/);
+  });
+});
