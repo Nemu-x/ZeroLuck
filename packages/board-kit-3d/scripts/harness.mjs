@@ -4,6 +4,8 @@ import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { build, preview } from 'vite';
 
+export * from './extra.mjs';
+
 const DESKTOP = { width: 1280, height: 800 };
 
 /** Builds the demo at `root`, serves it and opens a browser for the length of `work`. */
