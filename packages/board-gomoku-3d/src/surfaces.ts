@@ -51,6 +51,7 @@ export const RULING = {
     }`,
   fragment: /* glsl */ `
     uniform float uGap, uField;
+    uniform vec3 uInk;
     varying vec2 vP;
     float ink(float d, float w, float px) {
       float wide = max(w, px * 0.62);
@@ -73,7 +74,7 @@ export const RULING = {
       vec2 l = abs(g - floor(g + 0.5) - vec2(0.045, 0.045)) * uGap;
       float lip = max(ink(l.x, 0.005, px.x), ink(l.y, 0.005, px.y)) * inX * inY * (1.0 - line);
       float alpha = max(line * 0.9, lip * 0.16);
-      vec3 colour = mix(vec3(0.75, 0.48, 0.24), vec3(0.016, 0.008, 0.005), step(lip * 0.16, line * 0.9));
+      vec3 colour = mix(vec3(0.75, 0.48, 0.24), uInk, step(lip * 0.16, line * 0.9));
       gl_FragColor = vec4(colour, alpha);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

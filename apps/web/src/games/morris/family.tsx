@@ -1,5 +1,6 @@
 import {
   decodeMorrisMove,
+  type Look,
   type MorrisBoardProps,
   type MorrisMove,
   type MorrisView,
@@ -85,7 +86,7 @@ interface Family extends Pick<Definition<MorrisView, MorrisMove>, 'id' | 'rulese
   readonly lines: Lines;
   /** Pieces of each side. */
   readonly pieces: number;
-  readonly Board3D: ComponentType<MorrisBoardProps & { readonly quality: Quality }> | null;
+  readonly Board3D: ComponentType<MorrisBoardProps & { readonly quality: Quality; readonly look?: Look }> | null;
 }
 
 /** What Nine and Twelve Men's Morris have in common. */

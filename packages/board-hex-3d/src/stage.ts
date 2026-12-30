@@ -100,7 +100,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
     private readonly size: number,
     theme: Theme,
   ) {
-    super(host, new Kit(host.gl, host.quality, theme), {
+    super(host, new Kit(host.gl, host.quality, theme, host.look), {
       colour: '#fff3e4',
       power: 2.5,
       at: [-6, 9.5, 1.2],

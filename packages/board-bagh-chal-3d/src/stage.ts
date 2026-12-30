@@ -107,7 +107,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
   private arrangement: Arrangement = 'rows';
 
   constructor(host: StageHost) {
-    super(host, new Kit(host.gl, host.quality), {
+    super(host, new Kit(host.gl, host.quality, host.look), {
       colour: '#ffd8a3',
       power: 3.1,
       at: [-7, 8, 2.6],

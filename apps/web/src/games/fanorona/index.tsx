@@ -16,7 +16,7 @@ import { POINT_NAMES } from './points';
 import { en, ru } from './texts';
 
 const Solid = lazy(() => import('@zeroluck/board-fanorona-3d'));
-type SolidProps = TableBoardProps<FanoronaView, FanoronaMove> & Pick<Parameters<typeof Solid>[0], 'quality'> & { theme: Room };
+type SolidProps = TableBoardProps<FanoronaView, FanoronaMove> & Pick<Parameters<typeof Solid>[0], 'quality' | 'look'> & { theme: Room };
 
 const MEN = 22;
 

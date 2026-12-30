@@ -1,5 +1,5 @@
 import { type Dissolve, dissolvable, type SurfaceSource, WALNUT, Workshop } from '@zeroluck/board-kit-3d';
-import type { Quality } from '@zeroluck/engine';
+import type { Look, Quality } from '@zeroluck/engine';
 import { Color, type MeshStandardMaterial, type WebGLRenderer } from 'three';
 
 export const BACKGROUND = '#070a11';
@@ -34,21 +34,22 @@ export class Kit extends Workshop {
   constructor(
     gl: WebGLRenderer,
     quality: Quality,
-    private readonly dress: Dress,
+    private readonly native: Dress,
+    look: Look,
   ) {
-    super(gl, quality);
-    const size = this.tier.texture;
-    this.stone = this.solid(this.surface(dress.stone, 0.35));
-    this.wood = this.solid({ ...this.surface(WALNUT, 0.3, size, size / 4), ...(dress.wood && { color: dress.wood }) }, {
+    super(gl, quality, undefined, look);
+    const classic = this.dress === null;
+    this.stone = this.solid(this.ground(native.stone, 0.35));
+    this.wood = this.solid({ ...this.frame(WALNUT, 0.3), ...(classic && native.wood && { color: native.wood }) }, {
       clearcoat: 0.45,
       clearcoatRoughness: 0.22,
     });
     this.table = this.tableTop(new Color(0.0043, 0.0086, 0.0195));
     this.metal = this.polishedBrass();
-    if (dress.metal) {
-      this.metal.color.set(dress.metal.color);
-      this.metal.roughness = dress.metal.roughness;
-      this.metal.envMapIntensity = dress.metal.shine;
+    if (classic && native.metal) {
+      this.metal.color.set(native.metal.color);
+      this.metal.roughness = native.metal.roughness;
+      this.metal.envMapIntensity = native.metal.shine;
     }
     this.recess = this.solid({ color: '#04060a', roughness: 0.75 });
     const still = { value: 0 };
@@ -59,7 +60,7 @@ export class Kit extends Workshop {
   private ivory(burn: Dissolve): PieceLook {
     const body = dissolvable(
       this.solid(
-        { ...this.reflective, color: '#efe1c4', roughness: 0.38, vertexColors: true },
+        this.man(0, { ...this.reflective, color: '#efe1c4', roughness: 0.38, vertexColors: true }),
         { clearcoat: 0.5, clearcoatRoughness: 0.25 },
       ),
       burn,
@@ -71,12 +72,12 @@ export class Kit extends Workshop {
     return {
       body: dissolvable(
         this.solid(
-          { ...this.reflective, color: '#0b0e15', roughness: 0.34 },
+          this.man(1, { ...this.reflective, color: '#0b0e15', roughness: 0.34 }),
           { clearcoat: 1, clearcoatRoughness: 0.08 },
         ),
         burn,
       ),
-      inlay: dissolvable(this.solid({ ...this.reflective, color: this.dress.inlay, metalness: 1, roughness: 0.25 }), burn),
+      inlay: dissolvable(this.solid(this.trim({ ...this.reflective, color: this.native.inlay, metalness: 1, roughness: 0.25 })), burn),
     };
   }
 }

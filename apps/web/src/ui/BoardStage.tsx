@@ -31,7 +31,8 @@ export function BoardStage({ flat = false, onPress, onDrop, ...given }: StagePro
   // Choices by name are not points of the board.
   const targets = game.choices ? new Set([...given.targets].filter((point) => !game.choices?.[point])) : given.targets;
   const props = { ...given, targets };
-  const chosen = boardOf(useSettings());
+  const settings = useSettings();
+  const chosen = boardOf(settings);
   const style = useSaving() && chosen !== 'flat' ? 'low' : chosen;
   const theme = useRoom();
   const [lost, setLost] = useState(false);
@@ -75,7 +76,7 @@ export function BoardStage({ flat = false, onPress, onDrop, ...given }: StagePro
                 return () => box?.removeEventListener('webglcontextlost', onLost, true);
               }}
             >
-              <Board3D {...props} onPoint={onPoint} quality={style} theme={theme} />
+              <Board3D {...props} onPoint={onPoint} quality={style} theme={theme} look={settings} />
             </div>
             {/* For keyboards and screen readers. It shows itself once a key moves focus into it. */}
             <div className="stage-keys">{board}</div>

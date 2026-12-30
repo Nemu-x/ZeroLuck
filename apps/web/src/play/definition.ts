@@ -1,4 +1,4 @@
-import type { BoardProps, Quality, Side } from '@zeroluck/engine';
+import type { BoardProps, Look, Quality, Side } from '@zeroluck/engine';
 import type { GameTranslate, Locale, Messages } from '@zeroluck/localization';
 import type { ComponentType, ReactNode } from 'react';
 import type { Lesson } from './lesson';
@@ -83,7 +83,7 @@ export interface Definition<V, M> {
   readonly grid: (view: V) => Grid;
   readonly Board: ComponentType<TableBoardProps<V, M>>;
   /** Null until there is one. Pass it through `lazy`, so that it loads on first use. */
-  readonly Board3D: ComponentType<TableBoardProps<V, M> & { readonly quality: Quality; readonly theme: Room }> | null;
+  readonly Board3D: ComponentType<TableBoardProps<V, M> & { readonly quality: Quality; readonly theme: Room; readonly look: Look }> | null;
   /** A small still picture of a position. */
   readonly Diagram: ComponentType<{ readonly view: V }>;
   /** The piece that stands for a side. The two must differ in more than colour. */

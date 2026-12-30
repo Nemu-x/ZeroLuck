@@ -62,7 +62,7 @@ const CROWD = 12;
 const ARCS = 72;
 /** Edge light of a plate at rest, with targets, and under the picked piece. */
 const EDGE = { rest: 0.4, reached: 0.8, own: 1.4 };
-const GLASS = new Color('#7fd8cf');
+const GLASS = '#7fd8cf';
 
 type Marks = Map<number, Shine>;
 type MarkName = keyof typeof CELL_MARKS;
@@ -95,7 +95,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
   private hovered: number | null = null;
 
   constructor(host: StageHost, theme: Theme) {
-    super(host, new Kit(host.gl, host.quality, theme), {
+    super(host, new Kit(host.gl, host.quality, theme, host.look), {
       colour: '#fff3e4',
       power: 2.4,
       at: [-5, 11.5, 5.5],
@@ -228,7 +228,7 @@ export class Stage extends BoardStage<StageProps, Kit> {
   private paintPlates() {
     const colour = new Color();
     this.glow.forEach(({ edge, top }, level) => {
-      this.edges.setColorAt(level, colour.copy(GLASS).multiplyScalar(this.gain(1.5) * edge));
+      this.edges.setColorAt(level, colour.set(this.kit.dress?.glass ?? GLASS).multiplyScalar(this.gain(1.5) * edge));
       this.tops[(level % 2) as 0 | 1].setColorAt(level >> 1, colour.setScalar(top));
     });
     for (const mesh of [this.edges, ...this.tops]) {

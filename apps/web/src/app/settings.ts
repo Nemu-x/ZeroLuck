@@ -1,5 +1,6 @@
 import { parseControl, type TimeControl } from '@zeroluck/clock';
 import { detectLocale, isLocale, type Locale } from '@zeroluck/localization';
+import { FIELD_STYLES, type FieldStyle, MEN_STYLES, type MenStyle } from '@zeroluck/engine';
 import { useSyncExternalStore } from 'react';
 import { isBatteryLow, watchBattery } from './battery';
 
@@ -14,6 +15,9 @@ export interface Settings {
   readonly theme: Theme;
   /** Null picks one that suits the device. */
   readonly board: BoardStyle | null;
+  /** What the field and the men are made of, in every game. */
+  readonly field: FieldStyle;
+  readonly men: MenStyle;
   /** Null follows the browser. */
   readonly locale: Locale | null;
   readonly sound: boolean;
@@ -33,6 +37,8 @@ const KEY = 'zeroluck.settings';
 const DEFAULTS: Settings = {
   theme: 'system',
   board: null,
+  field: 'classic',
+  men: 'classic',
   locale: null,
   sound: true,
   hints: true,
@@ -58,6 +64,8 @@ export function parseSettings(text: string | null): Settings {
   return {
     theme: THEMES.find((t) => t === raw.theme) ?? DEFAULTS.theme,
     board: BOARDS.find((b) => b === raw.board) ?? null,
+    field: FIELD_STYLES.find((f) => f === raw.field) ?? DEFAULTS.field,
+    men: MEN_STYLES.find((m) => m === raw.men) ?? DEFAULTS.men,
     locale: isLocale(raw.locale) ? raw.locale : null,
     sound: flag('sound'),
     hints: flag('hints'),

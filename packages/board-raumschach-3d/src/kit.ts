@@ -1,5 +1,5 @@
 import { burnable, SCENERY, type Theme, Workshop } from '@zeroluck/board-kit-3d';
-import type { Quality } from '@zeroluck/engine';
+import type { Look, Quality } from '@zeroluck/engine';
 import { Color, MeshBasicMaterial, type MeshStandardMaterial, type WebGLRenderer } from 'three';
 import { PLATE } from './surfaces';
 
@@ -34,12 +34,12 @@ export class Kit extends Workshop {
   /** White, Black. */
   readonly sides: readonly [MeshStandardMaterial, MeshStandardMaterial];
 
-  constructor(gl: WebGLRenderer, quality: Quality, theme: Theme) {
+  constructor(gl: WebGLRenderer, quality: Quality, theme: Theme, look: Look) {
     const scenery = SCENERY[theme];
-    super(gl, quality, scenery.room);
+    super(gl, quality, scenery.room, look);
     const size = this.tier.texture;
     this.glass = this.solid(
-      { ...this.surface(PLATE, 0.25, size), ...this.reflective },
+      { ...this.ground(PLATE, 0.25, { carved: 0.17, depth: 1.3 }, size), ...this.reflective },
       // Rough enough that the light of an event does not leave a hot spot on every plate.
       { clearcoat: 0.45, clearcoatRoughness: 0.42 },
     );
@@ -53,13 +53,13 @@ export class Kit extends Workshop {
     this.sides = [
       trimmed(
         this.solid(
-          { ...this.reflective, color: '#f0e3c8', roughness: 0.38, vertexColors: true },
+          this.man(0, { ...this.reflective, color: '#f0e3c8', roughness: 0.38, vertexColors: true }),
           { clearcoat: 0.5, clearcoatRoughness: 0.25 },
         ),
       ),
       trimmed(
         this.solid(
-          { ...this.reflective, envMapIntensity: 1.15, color: '#262b36', roughness: 0.32, vertexColors: true },
+          this.man(1, { ...this.reflective, envMapIntensity: 1.15, color: '#262b36', roughness: 0.32, vertexColors: true }),
           { clearcoat: 1, clearcoatRoughness: 0.1 },
         ),
       ),

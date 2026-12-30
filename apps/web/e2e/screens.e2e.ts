@@ -114,8 +114,9 @@ for (const [size, locale, theme] of [
       if (part === 'common' || browserName === 'webkit') test.setTimeout(180_000);
       const { page, shoot } = await open(browser, size, locale, theme);
       if (part === 'common') {
-        // WebKit needs minutes for all of them on the machines of the CI. The other tests play them too.
-        const played = browserName === 'webkit' ? (['morris', 'bagh-chal'] as const) : GAMES;
+        // WebKit and Firefox need minutes for all of them on the machines of the CI.
+        // The tests of the single games play each one there, in the same sizes.
+        const played = browserName === 'chromium' ? GAMES : (['morris', 'bagh-chal'] as const);
         await commonScreens(page, shoot, size === 'desktop', played);
       } else await gameScreens(page, shoot, part);
     });

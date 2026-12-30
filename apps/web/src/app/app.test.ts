@@ -49,4 +49,5 @@ test('unusable settings fall back one by one', () => {
     ...defaults,
     hints: false,
   });
+  expect(parseSettings('{"field":"lapis","men":"plastic"}')).toEqual({ ...defaults, field: 'lapis' });
 });

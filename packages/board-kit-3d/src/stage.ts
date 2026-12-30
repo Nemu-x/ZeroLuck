@@ -1,4 +1,4 @@
-import type { BoardProps, Quality } from '@zeroluck/engine';
+import type { BoardProps, Look, Quality } from '@zeroluck/engine';
 import {
   AdditiveBlending,
   BufferGeometry,
@@ -40,6 +40,7 @@ export interface StageHost {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
   readonly quality: Quality;
+  readonly look: Look;
   readonly requestFrame: () => void;
 }
 

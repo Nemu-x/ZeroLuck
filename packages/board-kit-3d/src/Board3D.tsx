@@ -1,11 +1,12 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import type { Quality } from '@zeroluck/engine';
+import type { Look, Quality } from '@zeroluck/engine';
 import { type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { ACESFilmicToneMapping, type PerspectiveCamera } from 'three';
 import { Loupe, LOUPE_STYLE } from './loupe';
 import { TIERS } from './materials';
 import { paced } from './pace';
 import type { AnyStageProps, BoardStage, StageHost } from './stage';
+import { CLASSIC } from './styles';
 
 /** What makes one game's board different from another. Must be a constant. */
 export interface BoardSpec<P extends AnyStageProps> {
@@ -26,6 +27,7 @@ interface SceneProps<P extends AnyStageProps> {
   readonly spec: BoardSpec<P>;
   readonly board: P;
   readonly quality: Quality;
+  readonly look: Look;
   readonly stageRef: RefObject<BoardStage<P> | null>;
   readonly loupeRef: RefObject<Loupe | null>;
   readonly onReady: () => void;
@@ -35,6 +37,7 @@ function BoardScene<P extends AnyStageProps>({
   spec,
   board,
   quality,
+  look: { field, men },
   stageRef,
   loupeRef,
   onReady,
@@ -53,6 +56,7 @@ function BoardScene<P extends AnyStageProps>({
       scene,
       camera: camera as PerspectiveCamera,
       quality,
+      look: { field, men },
       requestFrame: frames.request,
     });
     stageRef.current = made;
@@ -62,15 +66,15 @@ function BoardScene<P extends AnyStageProps>({
       frames.stop();
       made.dispose();
     };
-  }, [spec, gl, scene, camera, quality, invalidate, stageRef, onReady]);
+  }, [spec, gl, scene, camera, quality, field, men, invalidate, stageRef, onReady]);
 
   useEffect(() => {
     stageRef.current?.resize(size.width, size.height);
-  }, [size, dpr, spec, gl, scene, camera, quality, stageRef]);
+  }, [size, dpr, spec, gl, scene, camera, quality, field, men, stageRef]);
 
   useEffect(() => {
     stageRef.current?.update(board);
-  }, [board, spec, gl, scene, camera, quality, stageRef]);
+  }, [board, spec, gl, scene, camera, quality, field, men, stageRef]);
 
   useFrame((_, delta) => {
     stageRef.current?.tick(delta);
@@ -94,6 +98,7 @@ export interface Board3DProps<P extends AnyStageProps> {
   readonly spec: BoardSpec<P>;
   readonly board: P;
   readonly quality: Quality;
+  readonly look?: Look | undefined;
   readonly onPoint: (point: number | null) => void;
 }
 
@@ -102,6 +107,7 @@ export function Board3D<P extends AnyStageProps>({
   spec,
   board,
   quality,
+  look = CLASSIC,
   onPoint,
 }: Board3DProps<P>) {
   const tier = TIERS[quality];
@@ -248,6 +254,7 @@ export function Board3D<P extends AnyStageProps>({
           spec={spec}
           board={board}
           quality={quality}
+          look={look}
           stageRef={stageRef}
           loupeRef={loupeRef}
           onReady={onReady}

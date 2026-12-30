@@ -1,5 +1,5 @@
 import { burnable, SCENERY, type Theme, WALNUT, Workshop } from '@zeroluck/board-kit-3d';
-import type { Quality } from '@zeroluck/engine';
+import type { Look, Quality } from '@zeroluck/engine';
 import { Color, type MeshStandardMaterial, type WebGLRenderer } from 'three';
 import { OAK, SLATE } from './surfaces';
 
@@ -15,13 +15,13 @@ export class Kit extends Workshop {
   readonly gold: MeshStandardMaterial;
   readonly gem: MeshStandardMaterial;
 
-  constructor(gl: WebGLRenderer, quality: Quality, theme: Theme) {
+  constructor(gl: WebGLRenderer, quality: Quality, theme: Theme, look: Look) {
     const scenery = SCENERY[theme];
-    super(gl, quality, scenery.room);
+    super(gl, quality, scenery.room, look);
     const size = this.tier.texture;
-    this.oak = this.solid(this.surface(OAK, 0.4), { clearcoat: 0.25, clearcoatRoughness: 0.4 });
+    this.oak = this.solid(this.ground(OAK, 0.4, { carved: 0.085 }), { clearcoat: 0.25, clearcoatRoughness: 0.4 });
     this.slate = this.solid(this.surface(SLATE, 0.3, size / 4));
-    this.wood = this.solid(this.surface(WALNUT, 0.3, size, size / 4), {
+    this.wood = this.solid(this.frame(WALNUT, 0.3), {
       clearcoat: 0.45,
       clearcoatRoughness: 0.22,
     });
@@ -30,14 +30,14 @@ export class Kit extends Workshop {
     const metal = { ...this.reflective, color: '#d3a35a', metalness: 1, roughness: 0.27 };
     this.onyx = burnable(
       this.solid(
-        { ...this.reflective, color: '#0b0e15', roughness: 0.34 },
+        this.man(1, { ...this.reflective, color: '#0b0e15', roughness: 0.34 }),
         { clearcoat: 1, clearcoatRoughness: 0.08 },
       ),
     );
-    this.tip = burnable(this.solid(metal));
+    this.tip = burnable(this.solid(this.trim(metal)));
     this.ivory = burnable(
       this.solid(
-        { ...this.reflective, color: '#efe1c4', roughness: 0.38, vertexColors: true },
+        this.man(0, { ...this.reflective, color: '#efe1c4', roughness: 0.38, vertexColors: true }),
         { clearcoat: 0.5, clearcoatRoughness: 0.25 },
       ),
     );

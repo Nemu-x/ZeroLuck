@@ -11,6 +11,7 @@ Notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/
 ### Added
 
 - Online matches go through public relays, encrypted, when a network blocks the direct connection. The page says so.
+- A choice of looks for all games: six fields (original, cherry, marble, lapis, malachite, obsidian) and five sets of pieces (original, porcelain, metal, amber, jade), in 3D and flat. The palette button at the table and the settings change them.
 - Against Novice and Casual: a button that suggests a move, and in both Morris games warnings when the opponent can close a mill or may jump. A switch in the settings turns this off.
 - Escape, or a press beside the points of the board, puts the piece in the hand back.
 - A labelled way out of every game, lesson and online match. It used to be the logo alone.
