@@ -154,8 +154,9 @@ fn duel(strong: u64, weak: u64, pairs: u64) -> (u32, u32) {
 
 #[test]
 fn thinking_more_wins_more() {
-    let (won, lost) = duel(4_000, 300, 5);
-    assert!(won >= 8 && lost <= 1, "{won} won, {lost} lost");
+    let (won, lost) = duel(4_000, 300, 12);
+    println!("{won} won, {lost} lost");
+    assert!(won >= 18 && lost <= 3, "{won} won, {lost} lost");
 }
 
 #[test]
