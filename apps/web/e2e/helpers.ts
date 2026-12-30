@@ -12,6 +12,8 @@ import { POINT_NAMES as BAGH_CHAL } from '../src/games/bagh-chal/points';
 import { POINT_NAMES as GOMOKU } from '../src/games/gomoku/points';
 import { POINT_NAMES as MORRIS } from '../src/games/morris/points';
 
+export const HEX_SWAP = 256;
+
 /** Which points to press for a move. Written apart from the app, which is what is being tested. */
 const PRESSES = {
   morris(code: number) {
@@ -24,8 +26,16 @@ const PRESSES = {
     return (move.type === 'place' ? [move.to] : [move.from, move.to]).map((p) => BAGH_CHAL[p] as string);
   },
   gomoku: (code: number) => [GOMOKU[decodeGomokuMove(code).to] as string],
+  hex: (code: number) => (code === HEX_SWAP ? [] : [`${String.fromCharCode(97 + (code & 15))}${(code >> 4) + 1}`]),
 } as const;
 export type GameId = keyof typeof PRESSES;
+
+/** The buttons of moves that need no press on the board. */
+const BUTTONS: Readonly<Record<string, RegExp>> = {
+  hex: /^(Swap: take the stone|Забрать камень)$/,
+};
+/** Games whose setup page suggests another variant than the first, which the tests play. */
+export const VARIANTS: Readonly<Record<string, RegExp>> = { hex: /^7 × 7/ };
 
 export async function newEngine(moves: readonly number[] = [], game: GameId = 'morris'): Promise<Engine> {
   const wasm = new URL('../../../packages/engine/pkg/wasm_engine_bg.wasm', import.meta.url);
@@ -40,7 +50,9 @@ export const point = (page: Page, name: string) =>
 
 /** Plays an engine move by pressing the board. */
 export async function press(page: Page, code: number, game: GameId = 'morris'): Promise<void> {
-  for (const name of PRESSES[game](code)) await point(page, name).click();
+  const names = PRESSES[game](code);
+  for (const name of names) await point(page, name).click();
+  if (names.length === 0) await page.getByRole('button', { name: BUTTONS[game] as RegExp }).click();
 }
 
 /** The moves of the open game as the app saved them. */
@@ -64,7 +76,8 @@ export const savedMoves = (page: Page): Promise<number[]> =>
 /** Starts a game from the setup page. */
 export async function start(page: Page, options: readonly RegExp[], game: GameId = 'morris'): Promise<void> {
   await page.goto(`/#/${game}`);
-  for (const name of options) await page.getByRole('radio', { name }).press('Space');
+  const variant = VARIANTS[game];
+  for (const name of variant ? [variant, ...options] : options) await page.getByRole('radio', { name }).press('Space');
   await page.getByRole('button', { name: /^(Start game|Начать партию)$/ }).click();
   await expect(page).toHaveURL(new RegExp(`#/${game}/game/`));
 }

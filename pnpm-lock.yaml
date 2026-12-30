@@ -41,6 +41,9 @@ importers:
       '@zeroluck/board-gomoku-3d':
         specifier: workspace:*
         version: link:../../packages/board-gomoku-3d
+      '@zeroluck/board-hex-3d':
+        specifier: workspace:*
+        version: link:../../packages/board-hex-3d
       '@zeroluck/board-morris-3d':
         specifier: workspace:*
         version: link:../../packages/board-morris-3d

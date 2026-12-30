@@ -12,6 +12,7 @@ Nothing has been released yet. The website is built from `main`.
 - Bagh-Chal and Gomoku with flat boards, tutorials, five AI levels, saved games and replays.
 - A home page with all games, and statistics for each of them.
 - Bagh-Chal and Gomoku with the same features.
+- Hex on boards from 7 × 7 to 13 × 13, with the swap.
 - Games for two on one device, or with a friend by invite link.
 - English and Russian, with light, dark and true-black themes.
 

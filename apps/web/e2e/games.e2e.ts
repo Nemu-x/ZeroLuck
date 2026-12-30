@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
-import { type GameId, newEngine, point, press, savedMoves, selfPlay, start } from './helpers';
+import { type GameId, HEX_SWAP, newEngine, point, press, savedMoves, selfPlay, start } from './helpers';
 import { heading, invite, join, Lab, playOn } from './lab';
 import { ORIGIN, visitor } from './origin';
 
@@ -45,9 +45,62 @@ test('Gomoku: a full game against the computer', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('Hex: a full game against the computer', async ({ page }) => {
+  await start(page, [/^Computer$/, /Novice/, /^White/], 'hex');
+  await playToTheEnd(page, 'hex', 0, 1);
+  await expect(heading(page, 'You win')).toBeVisible();
+  await expect(page.getByText('The chain joins both sides').first()).toBeVisible();
+  await expect(page.locator('.chain').first()).toBeAttached();
+});
+
+test('Hex: the swap by a press, by its button and from the keyboard', async ({ page }) => {
+  await page.goto('/#/hex');
+  await expect(page.getByRole('radio', { name: /^11 × 11/ })).toBeChecked();
+  await start(page, [/^One device/], 'hex');
+  const swap = page.getByRole('button', { name: 'Swap: take the stone' });
+  const status = page.locator('p[role=status]');
+  await point(page, 'c2').click();
+  await expect(heading(page, 'Swap or place a stone?')).toBeVisible();
+  await expect(point(page, 'c2')).toHaveAccessibleName('c2, white stone, can be taken over');
+  await point(page, 'c2').click();
+  await expect(status).toContainText('Black swaps and takes over the stone. It moves from c2 to b3.');
+  await expect(point(page, 'b3')).toHaveAccessibleName('b3, black stone');
+  await expect(point(page, 'c2')).toHaveAccessibleName('c2, empty');
+  await expect(heading(page, 'Black has swapped')).toBeVisible();
+  expect(await savedMoves(page)).toEqual([(1 << 4) | 2, HEX_SWAP]);
+  await expect(swap).toHaveCount(0);
+
+  await start(page, [/^One device/], 'hex');
+  await point(page, 'g1').focus();
+  await page.keyboard.press('Enter');
+  await swap.press('Enter');
+  await expect(point(page, 'a7')).toHaveAccessibleName('a7, black stone, White’s side, Black’s side');
+
+  await start(page, [/^One device/], 'hex');
+  await point(page, 'c2').click();
+  await point(page, 'd4').click();
+  await expect(point(page, 'd4')).toHaveAccessibleName('d4, black stone');
+  await expect(swap).toHaveCount(0);
+});
+
+test('Hex: the keyboard and what it says', async ({ page }) => {
+  await start(page, [/^One device/], 'hex');
+  await page.locator('.point[tabindex="0"]').focus();
+  await expect(point(page, 'd4')).toBeFocused();
+  for (const [key, name] of [['ArrowDown', 'd5'], ['ArrowRight', 'e5'], ['ArrowUp', 'e4'], ['ArrowUp', 'e3']] as const) {
+    await page.keyboard.press(key);
+    await expect(point(page, name)).toBeFocused();
+  }
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
+  await expect(point(page, 'e1')).toHaveAccessibleName('e1, empty, White’s side');
+  await page.keyboard.press('Space');
+  await expect(page.locator('p[role=status]')).toContainText('White places on e1. Black to move Swap or place a stone?');
+});
+
 for (const [game, depth, titles] of [
   ['bagh-chal', [3, 4], ['Goats win', 'Tigers win']],
   ['gomoku', [4, 2], ['Black wins', 'White wins']],
+  ['hex', [2, 1], ['White wins', 'Black wins']],
 ] as const) {
   test(`${game}: a game on one device, a refresh and the replay`, async ({ page }) => {
     const { moves, outcome } = await selfPlay(depth, game);
@@ -135,6 +188,13 @@ test('Gomoku: the whole tutorial', async ({ page }) => {
   await tutorial(page, 'gomoku', [['g8', 'g9'], ['j10'], ['j9'], ['g10'], ['f8', 'j8'], ['h8', 'e8', 'i8']]);
 });
 
+test('Hex: the whole tutorial', async ({ page }) => {
+  await page.goto('/#/hex/learn/3');
+  await point(page, 'c1').click();
+  await expect(page.getByText('Not quite. Try another move.')).toBeVisible();
+  await tutorial(page, 'hex', [['a5'], ['e2'], ['c3'], ['c3', 'd1', 'a5'], ['b4'], ['c3', 'c4'], ['c4']]);
+});
+
 test('Bagh-Chal: the keyboard and what it says', async ({ page }) => {
   await start(page, [/^One device/], 'bagh-chal');
   await page.locator('.point[tabindex="0"]').focus();
@@ -176,9 +236,9 @@ test('every game stands in the library and none loads before it is needed', asyn
   const scripts: string[] = [];
   page.on('request', (r) => scripts.push(r.url()));
   await page.goto('/');
-  await expect(page.locator('.hero-board')).toHaveCount(3);
+  await expect(page.locator('.hero-board')).toHaveCount(4);
   await page.waitForLoadState('networkidle');
-  expect(scripts.filter((url) => /\/(morris|bagh-chal|gomoku)-|wasm/.test(url))).toEqual([]);
+  expect(scripts.filter((url) => /\/(morris|bagh-chal|gomoku|hex)-|wasm/.test(url))).toEqual([]);
   await page.getByRole('link', { name: 'Play Gomoku' }).click();
   await expect(page.getByRole('heading', { name: 'Gomoku' })).toBeVisible();
   expect(scripts.filter((url) => /\/(morris|bagh-chal)-/.test(url))).toEqual([]);
@@ -238,6 +298,30 @@ test.describe('with a finger on a small phone', () => {
     await expect(point(page, 'i9')).toHaveAccessibleName('i9, white stone');
     expect(await savedMoves(page)).toHaveLength(2);
   });
+
+  for (const size of [/^9 × 9/, /^11 × 11/, /^13 × 13/]) {
+    test(`Hex: a tap aims on ${size.source.slice(1)}, also at the stone to swap`, async ({ page }) => {
+      await page.goto('/#/hex');
+      await expect(page.getByRole('radio', { name: /^9 × 9/ })).toBeChecked();
+      await start(page, [/^One device/, size], 'hex');
+      const still = async (name: string, title: string) => {
+        const before = await point(page, name).boundingBox();
+        await point(page, name).tap();
+        await expect(heading(page, title)).toBeVisible();
+        expect(await point(page, name).boundingBox()).toEqual(before);
+      };
+      await still('f4', 'Aiming at f4');
+      await point(page, 'f4').tap();
+      await expect(heading(page, 'Swap or place a stone?')).toBeVisible();
+      await still('e5', 'Aiming at e5');
+      await still('f4', 'Aiming at f4');
+      await page.screenshot({ path: `test-results/screens/hex-aim-${size.source.replace(/\D/g, '')}.png` });
+      await expect(page.getByRole('button', { name: 'Place here' })).toHaveCount(0);
+      await point(page, 'f4').tap();
+      await expect(point(page, 'd6')).toHaveAccessibleName('d6, black stone');
+      await still('g7', 'Aiming at g7');
+    });
+  }
 
   test('Bagh-Chal: points are large enough for a single tap', async ({ page }) => {
     await start(page, [/^One device/], 'bagh-chal');

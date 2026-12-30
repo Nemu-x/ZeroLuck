@@ -16,9 +16,11 @@ const SCENES: Record<GameId, readonly [number, readonly [number, number], (moves
   // Some goat has been caught.
   'bagh-chal': [4, [3, 4], (moves) => moves.findIndex((code) => code >> 10 === 2) + 4],
   gomoku: [5, [4, 1], (moves) => moves.length - 1],
+  // The offer to swap.
+  hex: [3, [2, 1], () => 1],
 };
 
-const GAMES = ['morris', 'bagh-chal', 'gomoku'] as const;
+const GAMES = ['morris', 'bagh-chal', 'gomoku', 'hex'] as const;
 type Shoot = (name: string, fullPage?: boolean) => Promise<void>;
 
 /** A page of the given kind and a camera that also checks that nothing overflows. */
@@ -66,7 +68,7 @@ async function gameScreens(page: Page, shoot: Shoot, game: GameId) {
 
 async function commonScreens(page: Page, shoot: Shoot, wide: boolean) {
   await page.goto('/');
-  await expect(page.locator('.hero-board')).toHaveCount(3);
+  await expect(page.locator('.hero-board')).toHaveCount(GAMES.length);
   await page.waitForTimeout(500);
   await shoot('home', true);
   for (const game of GAMES) await playThrough(page, game);

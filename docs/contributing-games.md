@@ -2,7 +2,7 @@
 
 A game consists of a rules engine in Rust, one entry in the catalogue, and one folder in the web app. The screens, saving, replays, statistics, online play and most tests read from these and never ask which game it is. If you find yourself writing `if (game === …)` anywhere else, the definition is missing something: extend it for all games.
 
-Below, `<id>` is the name of the game in lower case with hyphens, such as `bagh-chal`. Gomoku is the shortest example to copy from. Bagh-Chal shows two unequal sides and moves with two presses.
+Below, `<id>` is the name of the game in lower case with hyphens, such as `bagh-chal`. Gomoku is the shortest example to copy from. Bagh-Chal shows two unequal sides and moves with two presses. Hex shows boards of several sizes and a move that has a button as well as a place on the board.
 
 ## 1. Rules
 
@@ -17,7 +17,7 @@ Add the crate to the workspace dependencies in the root `Cargo.toml`.
 ## 2. Catalogue
 
 1. Create `crates/catalog/src/<game>.rs` and implement `Playable`:
-   - `VARIANTS`: names and settings, the default first.
+   - `VARIANTS`: names and settings, in the order players see them.
    - `view`: the bytes a board needs to draw the position.
    - `play`: how each of the five levels plays. `alpha_beta::play` runs the shared search with a `Profile` per level. A game with a search of its own calls that instead, as `gomoku.rs` does, and keeps its table in `Memory`.
    - `think`: a search with fixed limits, used by tests and the tutorial.
@@ -50,10 +50,15 @@ Then add one card to `GAMES` in `apps/web/src/games/index.ts`. The name and tagl
 
 - `[to]` places a piece, `[from, to]` moves one.
 - If two legal moves share the same path, add another press that tells them apart, such as the piece to be captured. Boards receive all presses so far as `picked`.
-- `[]` is a move without a place on the board, such as ending the turn. It becomes a button labelled with the text key that `button(move)` returns.
+- A list in place of a point, as in `[from, to, [a, b]]`, accepts a press on any point of the list.
+- `[]` is a move without a place on the board, such as ending the turn. It becomes a button labelled with the text key that `button(move)` returns. A move that does have a place gets a button too if `button` returns a key for it. Use that for moves that are easy to miss, such as the swap in Hex.
 - `turnText` joins the notations of several actions into one line of the history.
 
 `grid(view)` gives the names of the points and how many lie along the longer side. If points are closer together than about a fingertip, a tap first aims and a second tap confirms. This needs no code in the game.
+
+`decodeMove(code, before)` also gets the view the move was made in, for codes that do not say everything, such as which stone a swap takes.
+
+`suggested(narrow)` chooses the variant offered first on narrow and on wide screens. Without it the first one is chosen.
 
 ### Texts
 
@@ -74,9 +79,11 @@ Then add one card to `GAMES` in `apps/web/src/games/index.ts`. The name and tagl
 
 ### Boards
 
+`FlatBoard` takes the outline of the area of a point as `area` if it is not a square. `Layout` takes a second list of places if the arrow keys should walk differently from how the points are drawn, as on the leaning rows of Hex. Points smaller than a finger need `fine`.
+
 The two sides must differ in shape or marking, not only in colour. Check the board at 320 px, in all three themes, and with the keyboard.
 
-A 3D board is optional. It is a package whose default export takes `TableBoardProps` and `quality`. `packages/board-kit-3d` brings the stage, camera and input. Add it to the dependencies of `apps/web` and set one line in the definition:
+A 3D board is optional. It is a package whose default export takes `TableBoardProps`, `quality` and `theme`. `packages/board-kit-3d` brings the stage, camera and input. Add it to the dependencies of `apps/web` and set one line in the definition:
 
 ```tsx
 Board3D: lazy(() => import('@zeroluck/board-<id>-3d')),

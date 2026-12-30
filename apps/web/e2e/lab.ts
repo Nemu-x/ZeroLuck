@@ -1,5 +1,5 @@
 import { type Browser, type BrowserContextOptions, expect, type Page } from '@playwright/test';
-import { type GameId, newEngine, press } from './helpers';
+import { type GameId, newEngine, press, VARIANTS } from './helpers';
 import { ORIGIN, visitor } from './origin';
 
 /**
@@ -155,7 +155,8 @@ export const button = (page: Page, name: string | RegExp) => page.getByRole('but
 /** Creates a room as the side that begins and returns the link the page shows. */
 export async function invite(page: Page, game: GameId = 'morris'): Promise<string> {
   await page.goto(`/#/${game}`);
-  for (const name of [/^(Friend online|Друг по сети)/, /(moves first|ходят первыми)$/]) {
+  const variant = VARIANTS[game];
+  for (const name of [/^(Friend online|Друг по сети)/, /(moves first|ходят первыми)$/, ...(variant ? [variant] : [])]) {
     await page.getByRole('radio', { name }).press('Space');
   }
   await button(page, /^(Create a link|Создать ссылку)$/).click();

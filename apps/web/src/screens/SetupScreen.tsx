@@ -26,7 +26,9 @@ export function SetupScreen() {
   const [side, setSide] = useState<0 | 1>(0);
   const [onlineSide, setOnlineSide] = useState<0 | 1 | 'random'>('random');
   const [level, setLevel] = useState<Level>(2);
-  const [variant, setVariant] = useState(game.variants[0]);
+  const [variant, setVariant] = useState(
+    () => game.suggested?.(matchMedia('(max-width: 599px)').matches) ?? game.variants[0],
+  );
 
   const start = async () => {
     if (opponent === 'online') {

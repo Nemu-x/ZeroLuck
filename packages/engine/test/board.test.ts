@@ -3,12 +3,15 @@ import { beforeAll, expect, test } from 'vitest';
 import {
   decodeBaghChalMove,
   decodeGomokuMove,
+  decodeHexMove,
   decodeMorrisMove,
   Engine,
   initEngine,
+  mirrorHexCell,
   MORRIS_MILLS,
   parseBaghChalView,
   parseGomokuView,
+  parseHexView,
   parseMorrisView,
 } from '../src/index';
 
@@ -78,4 +81,38 @@ test('Gomoku views follow the decoded moves and show the winning line', () => {
   }
   expect(game.outcome).toBe('win:0:five');
   expect(parseGomokuView(game.view()).winning).toEqual([112, 113, 114, 115, 116]);
+});
+
+test.each([7, 9, 11, 13])('Hex views follow the decoded moves on size %i', (size) => {
+  const game = new Engine('hex', `${size}x${size}`);
+  let before = parseHexView(game.view());
+  expect(before).toMatchObject({ size, canSwap: false, winning: [] });
+  for (let ply = 0; game.outcome === 'ongoing'; ply++) {
+    // Legal moves are spread over the board, so that both kinds of coordinates are told apart.
+    const codes = [...game.legalMoves()];
+    const code = codes[(ply * 7919 + 3) % codes.length] as number;
+    const move = decodeHexMove(code, before);
+    expect(move.type).toBe('place');
+    expect(game.notation(code)).toBe(`${String.fromCharCode(97 + (move.to % size))}${Math.floor(move.to / size) + 1}`);
+    const owner = game.player + 1;
+    game.apply(code);
+    before = parseHexView(game.view());
+    expect(before.cells[move.to]).toBe(owner);
+    expect(before.canSwap).toBe(ply === 0);
+  }
+  const side = Number(game.outcome.split(':')[1]);
+  expect(before.winning.length).toBeGreaterThanOrEqual(size);
+  for (const cell of before.winning) expect(before.cells[cell]).toBe(side + 1);
+});
+
+test('a Hex swap turns the stone over and moves it to the mirror cell', () => {
+  const game = new Engine('hex', '9x9');
+  game.apply((1 << 4) | 3);
+  const before = parseHexView(game.view());
+  const swap = [...game.legalMoves()].find((code) => game.notation(code) === 'swap') as number;
+  expect(decodeHexMove(swap, before)).toEqual({ type: 'swap', from: 12, to: 28 });
+  expect(mirrorHexCell(28, 9)).toBe(12);
+  game.apply(swap);
+  const after = parseHexView(game.view());
+  expect([after.cells[12], after.cells[28], after.canSwap]).toEqual([0, 2, false]);
 });

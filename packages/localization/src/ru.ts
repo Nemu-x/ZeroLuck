@@ -24,7 +24,7 @@ export const ru: Catalogue = {
   'home.learn.name': 'Обучение: {game}',
   'home.continue': 'Продолжить',
   'home.games': 'Игры',
-  'home.coming': 'В разработке: Хнефатафл, Гекс',
+  'home.coming': 'В разработке: Хнефатафл',
   'home.about': 'Бесплатно, с открытым кодом. Без регистрации и рекламы.',
 
   'setup.opponent': 'Соперник',
