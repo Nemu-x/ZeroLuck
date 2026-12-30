@@ -1,6 +1,7 @@
 export {
   default as initEngine,
   aiLevels,
+  analysisLimit,
   Engine,
   gameIds,
   gameVariants,

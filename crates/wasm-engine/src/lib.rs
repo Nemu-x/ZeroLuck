@@ -33,6 +33,13 @@ pub fn game_variants(game: &str) -> Result<Vec<String>, JsError> {
     Ok(names.into_iter().map(str::to_owned).collect())
 }
 
+/// The most positions [`Engine::judge`] looks at for one answer, in whatever unit the
+/// search of the game counts.
+#[wasm_bindgen(js_name = analysisLimit)]
+pub fn analysis_limit(game: &str) -> Result<f64, JsError> {
+    Ok(known(game)?.analysis().limits.max_nodes as f64)
+}
+
 /// Names accepted by [`Engine::search_level`], weakest first.
 #[wasm_bindgen(js_name = aiLevels)]
 pub fn ai_levels() -> Vec<String> {

@@ -176,7 +176,7 @@ test('statistics count each level from the human side', () => {
 
 describe('moves taken back and analyses', () => {
   const won = { winner: 0, reason: 'no-moves' } as const;
-  const analysis = { v: 1, shares: [500, 700, 1000], best: [0, 3, null] } as const;
+  const analysis = { v: 1, nodes: 300, shares: [500, 700, 1000], best: [0, 3, null] } as const;
 
   test('a game with a move taken back needs version 3 and does not count', () => {
     const record = versioned({ ...game('a'), result: won, takenBack: true });

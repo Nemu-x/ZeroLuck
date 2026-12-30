@@ -1,6 +1,6 @@
 //! Hides the type of a game, so that front ends can choose one by its id.
 
-use crate::{Clock, Playable, Thought};
+use crate::{Analysis, Clock, Playable, Thought};
 use ai_core::{Level, Limits, PROVEN};
 use game_core::{Outcome, Player};
 use std::marker::PhantomData;
@@ -11,6 +11,7 @@ pub trait Entry: Sync {
     fn ruleset_version(&self) -> &'static str;
     /// In the order players see them.
     fn variants(&self) -> Vec<&'static str>;
+    fn analysis(&self) -> Analysis;
     fn start(&self, variant: &str) -> Option<Box<dyn Session>>;
     /// `None` if the bytes are not a state of this game.
     fn load(&self, bytes: &[u8]) -> Option<Box<dyn Session>>;
@@ -69,6 +70,9 @@ impl<G: Playable> Entry for Of<G> {
     }
     fn variants(&self) -> Vec<&'static str> {
         G::VARIANTS.iter().map(|(name, _)| *name).collect()
+    }
+    fn analysis(&self) -> Analysis {
+        G::ANALYSIS
     }
     fn start(&self, variant: &str) -> Option<Box<dyn Session>> {
         let (_, config) = G::VARIANTS.iter().find(|(name, _)| *name == variant)?;

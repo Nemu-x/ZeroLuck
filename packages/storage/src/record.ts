@@ -39,6 +39,8 @@ export interface Opening {
  */
 export interface Analysis {
   readonly v: typeof ANALYSIS_VERSION;
+  /** The most the engine looked at for each position. */
+  readonly nodes: number;
   /** The points the first player can expect, in thousandths. Only 0 and 1000 are certain. */
   readonly shares: readonly number[];
   /** The move the engine prefers. Null once the game is over. */
@@ -116,11 +118,12 @@ function parseOpening(x: unknown, moves: number): Opening | null {
 
 function parseAnalysis(x: unknown, moves: number): Analysis | null {
   if (!isObject(x) || x['v'] !== ANALYSIS_VERSION) return null;
-  const { shares, best } = x;
+  const { nodes, shares, best } = x;
+  if (!isMove(nodes)) return null;
   const full = (list: unknown): list is unknown[] => Array.isArray(list) && list.length === moves + 1;
   if (!full(shares) || !shares.every((s) => isMove(s) && s <= 1000)) return null;
   if (!full(best) || !best.every((b) => b === null || isMove(b))) return null;
-  return { v: ANALYSIS_VERSION, shares: [...shares] as number[], best: [...best] as (number | null)[] };
+  return { v: ANALYSIS_VERSION, nodes, shares: [...shares] as number[], best: [...best] as (number | null)[] };
 }
 
 /**
