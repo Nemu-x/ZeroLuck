@@ -89,6 +89,8 @@ Every game maps the five names to settings of its own in `crates/catalog`.
 
 **Fanorona** uses the shared search. Its evaluation plays captures out, which sees a lot without any depth, so the two weakest levels only count men. The beginner searches one turn and picks a weaker move in half of the positions. Casual searches two turns, but in 40% of the positions forgets that the other side will answer. Advanced uses the full evaluation after one turn, expert after 4, and master searches as deep as 5 million nodes and 3 to 6 seconds allow. Within a turn that goes on, the time limits drop to 30%.
 
+**Raumschach** uses the shared search. Beginner and casual look one turn ahead but play captures out, because a level that overlooks a piece being taken back loses even to a newcomer. The beginner counts only material and picks a weaker move in half of the positions; casual uses the full evaluation and does so in 30%. Advanced searches 4 turns, expert 6, and master as deep as the clock allows. More is on its [rules page](games/raumschach.md#computer-player).
+
 ## Solved databases: research note
 
 Checked in December 2026.

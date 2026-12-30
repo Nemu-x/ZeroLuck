@@ -104,3 +104,115 @@ Endings are reported as `checkmate` and, for draws, `stalemate`, `material`,
 | 126 | 1 if that side is in check, else 0 |
 
 A move changes only its two cells, and at most one piece is taken.
+
+## Computer player
+
+It uses the shared search of `ai-core`, with three things told by the game:
+
+- **Beyond the horizon** only captures that lose no material and new queens are
+  followed. Whether a capture loses material is found by playing out all takings on
+  that cell, the cheapest piece first. A side in check is never judged as it stands:
+  all its moves are tried.
+- **Passing.** With queens and lines through the whole cube, a side that stands well
+  even after doing nothing need not be searched in full. This is off in check and when
+  a side has only one piece besides its king and pawns, where having to move can hurt.
+- **Late quiet moves** are first searched one to three turns less deeply.
+
+**Evaluation.** 359 numbers, each with a weight for the early and one for the late
+game: where every piece stands, how many cells it reaches, cells it attacks around the
+enemy king, checks it could give, open lines to the king and men beside him, pieces
+threatened or left loose, free, chained and blocked pawns, two bishops, and who is on
+move. All weights come from a logistic regression on self-play games, in four rounds.
+Each round used the program of the round before: 15,000 games at 1,500 nodes a move,
+16,000 at 2,500, 24,000 at 3,000 and 24,000 at 4,000. The fitting tool was a throwaway
+and is not in the repository.
+
+What the fit says pieces are worth on average, by their cell alone:
+
+| | Pawn | Unicorn | Rook | Bishop | Knight | Queen |
+| --- | --- | --- | --- | --- | --- | --- |
+| early | 51 | 70 | 170 | 193 | 198 | 465 |
+| late | 123 | 65 | 218 | 228 | 253 | 431 |
+
+A knight and a bishop are worth more than a rook here, and a unicorn little. Maack
+gave the same order in 1919 from playing experience: queen, knight, bishop, rook,
+unicorn, pawn (his list also has a griffin, which is not in this game). Only late pawns
+do not fit it.
+
+### Levels
+
+Advanced and Master are the shared levels. Expert stops at 6 turns, which is usually
+well before its time is up. Beginner and Casual look one turn ahead and play captures
+out; Beginner counts only material and picks a weaker move in half of the positions,
+Casual uses the full evaluation and does so in 30%.
+
+`ai-lab raumschach match casual beginner --pairs 150 --plies 6`: openings of six random
+moves, each played twice with the sides swapped. `newcomer` mates if it can, avoids being
+mated next move, and otherwise weighs what it takes against what the answer takes.
+
+| First | Second | Games | W / D / L | Score of first | As White | As Black |
+| --- | --- | --- | --- | --- | --- | --- |
+| Beginner | newcomer | 300 | 97 / 109 / 94 | 50.5% ± 4.3 | 57 / 58 / 35 | 40 / 51 / 59 |
+| Casual | newcomer | 300 | 286 / 8 / 6 | 96.7% ± 1.8 | 149 / 0 / 1 | 137 / 8 / 5 |
+| Casual | Beginner | 300 | 275 / 4 / 21 | 92.3% ± 2.9 | 143 / 2 / 5 | 132 / 2 / 16 |
+| Advanced | Casual | 300 | 293 / 4 / 3 | 98.3% ± 1.3 | 150 / 0 / 0 | 143 / 4 / 3 |
+| Expert | Advanced | 120 | 88 / 8 / 24 | 76.7% ± 5.9 | 53 / 1 / 6 | 35 / 7 / 18 |
+| Master | Expert | 72 | 52 / 6 / 14 | 76.4% ± 7.5 | 32 / 1 / 3 | 20 / 5 / 11 |
+
+The first four rows ran without a clock and can be repeated exactly. Expert against
+Advanced ran at half the real thinking time for both, Master against Expert at a fifth,
+twelve games at once on a shared desktop, so these two depend on the machine. The step
+from Casual to Advanced is the largest. Full thinking time and strength against people
+have not been measured.
+
+After random openings the stronger player does better as White in every row. From
+sensible openings the program at 5,000 nodes against itself is even: in 100 games
+White won 36, lost 36 and drew 28.
+
+### Analysis
+
+The scale is 130, fitted to 300 games of Advanced against itself. On 200 other games
+the best fit was 1.16 times that, with an error (log loss) of 0.413 against 0.416 for
+the scale used. No correction for either side was needed.
+
+### Other measurements
+
+Native release build.
+
+| What | Result |
+| --- | --- |
+| Perft 1-5 | 61; 3,615; 237,316; 15,587,032; 1,100,404,403 |
+| Making and unmaking a move, with check, pins and result | about 35 ns |
+| Listing moves (78 on average) | about 250 ns |
+| Evaluating | about 490 ns |
+| Search | 0.9-1.2 million nodes a second |
+| Depth completed from the start | 4 at 10,000 nodes, 6 at 100,000, 9 at 1,000,000 |
+| Four times the nodes (20,000 against 5,000) | 106 won, 11 drawn, 3 lost |
+
+The first three perft numbers are confirmed by a slow second copy of the rules in
+`tests/naive.rs`, which also checks every position of random games.
+
+What each search technique is worth at 5,000 nodes, 120 games a row:
+
+| Switched off | Share of the points left |
+| --- | --- |
+| captures beyond the horizon | 0.8% |
+| move hints | 36.2% |
+| reductions | 37.1% |
+| passes | 41.2% |
+
+Each round of fitting against the one before, 5,000 nodes: 82.8% ± 3.3, then
+64.6% ± 4.0, then 63.0% ± 4.8. Before the first there were only guessed piece values;
+the first round won 88.8% ± 4.1 against them.
+
+The numbers can be repeated with `cargo run --release -p raumschach --example raumschach-bench --`
+followed by `speed`, `match 20000 5000 60` or `without passes 5000 60`.
+
+### Tried without success
+
+- Quiet checks beyond the horizon. In the cube almost any piece can give check, and
+  the search drowned in them: without them the program won 192 of 200 games at 2,000
+  nodes and lost none.
+- Reducing late moves more, less, or passes more deeply; cutting nodes whose score is
+  far above the bound; stronger or weaker hints for quiet moves. All within noise at
+  5,000 or 40,000 nodes.

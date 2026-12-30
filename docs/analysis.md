@@ -19,6 +19,7 @@ The `scale` of a game is measured, not guessed. `ai-lab <game> calibrate` lets A
 | Hex | 582 | 500 | 506 |
 | Fanorona | 2,791 | 500 | 550 |
 | Hnefatafl | 4,612 | 200, after adding 490 for the attackers | 244 |
+| Raumschach | 6,781 | 130 | 128 |
 
 Hnefatafl is judged differently from how it is played. The engine has one set of weights for each side, and judging by them would make the line jump with every turn, so the analysis uses their mean. That mean sees the king's side far ahead from the first move on, while games between equal levels are much closer; hence the 490 points. They were fitted to 200 games and checked on 200 others (`--pairs 200 --plies 6 --skip 200`), where the error of the prediction (log loss) was 0.41; without them it had been 0.72 on the first 200. At Expert and Master the attackers win less often than this scale says.
 
