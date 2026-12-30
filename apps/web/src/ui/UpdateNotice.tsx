@@ -31,7 +31,8 @@ export function UpdateButton() {
 export function UpdateNotice({ quiet }: { quiet: boolean }) {
   const t = useT();
   const { update, later } = useAppFiles();
-  const show = update && !later && !quiet;
+  if (quiet) return null;
+  const show = update && !later;
   return (
     <div role="status" className={show ? 'update' : undefined}>
       {show && (

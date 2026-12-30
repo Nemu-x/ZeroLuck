@@ -185,7 +185,7 @@ export const en = {
   'online.decline': 'Decline',
   'online.wait': 'One moment',
   'problem.version': 'Your versions differ',
-  'problem.version.text': 'One of you has an old page open. Reload it on both devices.',
+  'problem.version.text': 'One of you has an old version. Both of you: open the start page, update if it offers to, then open the link again.',
   'problem.full': 'This game already has two players',
   'problem.full.text':
     'Ask your friend for a new link. If you are one of the players, go back to the browser you started in.',
