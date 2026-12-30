@@ -281,6 +281,11 @@ impl<V: Variant> Evaluate for MorrisGame<V> {
         }
     }
 
+    /// A capture is owed after closing a mill.
+    fn mid_turn(&self) -> bool {
+        self.capturing()
+    }
+
     /// Closing a mill. Each one removes a piece, so chains are finite.
     fn is_noisy(&self, mv: Move) -> bool {
         let mine = self.pieces(self.current_player());

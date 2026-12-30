@@ -64,12 +64,12 @@ impl<V: Variant> Engine<V> {
             "full" => {}
             "draft" => {
                 settings.features = Features::NONE;
-                settings.evaluate = MorrisGame::evaluate_v1;
+                settings.evaluate = |g, _| g.evaluate_v1();
             }
             "greedy" | "shallow" => {
                 settings.limits.max_depth = if base == "greedy" { 1 } else { 2 };
                 settings.features = Features::NONE;
-                settings.evaluate = MorrisGame::evaluate_simple;
+                settings.evaluate = |g, _| g.evaluate_simple();
             }
             _ => {
                 let level = Level::from_name(base).ok_or(format!("unknown engine {base}"))?;
@@ -92,10 +92,10 @@ impl<V: Variant> Engine<V> {
                         margin: 150,
                     });
                 }
-                Some(("eval", "standard")) => settings.evaluate = MorrisGame::evaluate,
-                Some(("eval", "v1")) => settings.evaluate = MorrisGame::evaluate_v1,
-                Some(("eval", "simple")) => settings.evaluate = MorrisGame::evaluate_simple,
-                Some(("eval", "nine")) => settings.evaluate = evaluate_nine,
+                Some(("eval", "standard")) => settings.evaluate = |g, _| g.evaluate(),
+                Some(("eval", "v1")) => settings.evaluate = |g, _| g.evaluate_v1(),
+                Some(("eval", "simple")) => settings.evaluate = |g, _| g.evaluate_simple(),
+                Some(("eval", "nine")) => settings.evaluate = |g, _| evaluate_nine(g),
                 _ => match option {
                     "-hints" => f.hints = false,
                     "-pvs" => f.pvs = false,

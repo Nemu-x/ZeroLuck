@@ -11,6 +11,7 @@ mod gomoku;
 mod hex;
 mod morris;
 mod session;
+mod tafl;
 
 pub use ai_core::{Level, Limits};
 pub use session::{Entry, Judgement, Session};
@@ -26,6 +27,7 @@ pub static GAMES: &[&dyn Entry] = &[
     &Of::<::gomoku::Gomoku>::NEW,
     &Of::<::hex::Hex>::NEW,
     &Of::<::fanorona::Fanorona>::NEW,
+    &Of::<::tafl::Tafl>::NEW,
 ];
 
 pub fn find(game: &str) -> Option<&'static dyn Entry> {

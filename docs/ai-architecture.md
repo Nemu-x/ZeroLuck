@@ -23,12 +23,26 @@ Iterative deepening alpha-beta with principal variation search, aspiration windo
 Decisions that are easy to get wrong:
 
 - **A turn can take two actions.** Closing a mill keeps the same player on move for the capture. The score is negated only when the player changes, and only a finished turn costs depth. A turn is never evaluated halfway.
-- **Repetition.** Inside the search the first repetition already scores as a draw. The side that is ahead avoids it and the side that is behind looks for it. The check comes before the table lookup, so a stored score cannot hide a repetition at the node itself.
+- **Repetition.** Inside the search the first repetition already scores as a draw, unless the game says otherwise. The side that is ahead avoids it and the side that is behind looks for it. The check comes before the table lookup, so a stored score cannot hide a repetition at the node itself.
 - **Quiet-move limit.** Once the counter reaches 60, it becomes part of the table key (`search_key`), because the same board has another value close to the 100-turn draw. From there on the evaluation also fades towards zero, so a side that is ahead prefers progress. Depth is capped at 40, so an entry stored before the switch cannot reach past the limit.
 - **Known approximation.** A draw score found through a repetition depends on the path that led to it, and the table does not record paths. This "graph history interaction" is accepted, as in most chess programs.
 - **Proven scores.** Scores beyond `PROVEN` are only produced by the rules, never by the evaluation. They count from the node when stored in the table. Reductions cannot create a false one: a reduced search that finds a loss for every reply has still found it. Tests compare short proven scores with an exhaustive search.
 - **Memory.** The table takes 16 bytes per entry: 32 MB for master, 16 MB for expert, less below.
 - **Determinism.** With depth and node limits, the same position and the same table give the same answer. The clock exists only in the `stop` callback, which is asked every 1024 nodes and between iterations. The first iteration ignores it, so there is always a searched move.
+
+## What a game can tell the search
+
+All of these are optional methods of `Evaluate`. Their defaults keep the plain behaviour.
+
+| Method | Meaning | Used by |
+| --- | --- | --- |
+| `mid_turn` | The player on move has begun a turn and must finish it. Such a position is not scored; beyond the horizon at most 12 such actions are played out in a line | Morris |
+| `repetition_score` | What a repeated position is worth to the player on move. A draw by default | Hnefatafl |
+| `in_check`, `answers` | He loses unless he answers a threat now, and the moves that can. Answers cost no depth | Hnefatafl |
+| `checks` | Quiet moves that make such a threat. At most three in a line beyond the horizon | Hnefatafl |
+| `noisy_moves` | The forcing moves without listing all moves | Hnefatafl |
+| `reduction` | How much less deeply a late quiet move is tried first | Hnefatafl |
+| `evaluate_as`, `side_salt` | Another evaluation for each side the program can play | Hnefatafl |
 
 ## Evaluation
 

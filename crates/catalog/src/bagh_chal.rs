@@ -65,7 +65,7 @@ impl Playable for BaghChal {
         let simple = level == Level::Beginner;
         let adjust = |s: &mut ai_core::Settings<Self>| {
             if simple {
-                s.evaluate = evaluate_simple;
+                s.evaluate = |g, _| evaluate_simple(g);
                 s.salt = 0x51_4d50_4c45;
             }
         };

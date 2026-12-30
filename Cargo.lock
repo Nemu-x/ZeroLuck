@@ -57,6 +57,7 @@ dependencies = [
  "hex",
  "morris",
  "proptest",
+ "tafl",
 ]
 
 [[package]]
@@ -239,6 +240,14 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "tafl"
+version = "0.1.0"
+dependencies = [
+ "ai-core",
+ "game-core",
 ]
 
 [[package]]

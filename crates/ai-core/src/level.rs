@@ -105,7 +105,7 @@ impl Profile {
     pub fn settings<G: Evaluate>(&self) -> Settings<G> {
         let mut s = Settings::new(self.limits);
         if self.simple {
-            s.evaluate = G::evaluate_simple;
+            s.evaluate = |game: &G, _| game.evaluate_simple();
             s.salt = 0x51_4d50_4c45;
         }
         s.features.quiescence = self.quiescence;
