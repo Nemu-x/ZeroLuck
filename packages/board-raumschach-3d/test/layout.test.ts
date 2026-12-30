@@ -13,6 +13,7 @@ import {
   RIM,
   SIDE,
   standFor,
+  THICK,
 } from '../src/layout';
 
 /** The boxes the board has to fit: a large and a usual desktop, phones, a phone on its side. */
@@ -87,6 +88,17 @@ describe.each(VIEWPORTS)('at %i by %i', (width, height) => {
     }
   });
 
+  test('the heads of the last rank show below the plate above', () => {
+    const { stand, see } = camera(width, height);
+    if (stand.flight) return;
+    for (let level = 0; level + 2 < LEVELS; level++) {
+      const above = stand.levels[level + 2] as Vector3;
+      const [, edge] = see(above.clone().add(new Vector3(0, -THICK, (SIDE / 2) * stand.depth + LIP)));
+      const [, head] = see(cellPosition(level * 25 + 22, stand, false).add(new Vector3(0, 1, 0)));
+      expect(head, `level ${level}`).toBeGreaterThan(edge);
+    }
+  });
+
   test('everything stays in view however the board is turned', () => {
     for (const azimuth of [-ORBIT_LIMIT.azimuth, 0, ORBIT_LIMIT.azimuth]) {
       for (const tilt of [-ORBIT_LIMIT.tilt, 0, ORBIT_LIMIT.tilt]) {
@@ -102,9 +114,9 @@ describe.each(VIEWPORTS)('at %i by %i', (width, height) => {
 
 test.each([
   [1440, 900, 46],
-  [1000, 868, 41.5],
+  [1000, 868, 39.5],
   [390, 844, 34.5],
-  [374, 530, 26],
+  [374, 530, 25],
 ])('at %i by %i cells are %f px apart', (width, height, least) => {
   const { stand, see } = camera(width, height);
   const spots = Array.from({ length: CELLS }, (_, p) => see(cellPosition(p, stand, false)));

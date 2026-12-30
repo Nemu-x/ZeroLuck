@@ -65,7 +65,6 @@ export function HomeScreen() {
         ))}
       </ul>
       <footer className="home-foot">
-        <p>{t('home.coming')}</p>
         <p>{t('home.about')}</p>
       </footer>
     </Page>

@@ -33,6 +33,8 @@ Only things that exist and were checked are listed as done.
 - Battery saver: simpler 3D at 30 frames per second and shorter thinking, automatic where the browser reports the battery
 - Browser tests in Firefox and in WebKit, the engine of Safari, except offline mode, and in WebKit without real connections
 - Property-based tests: random games and damaged positions for every engine, and random saves, messages and clock runs
+- Master beats Expert at full thinking time in 36 games each of six games, see `docs/ai-benchmarks.md`
+- Raumschach in the app, with a flat and a 3D board of five levels, and five measured levels
 
 ## Not done yet
 
@@ -41,8 +43,6 @@ Only things that exist and were checked are listed as done.
 - Online clocks over real WebRTC, and the computer keeping its time on slow phones, are untested
 - Installing the app and offline use on real phones, and on iOS at all, are untested
 - How much battery the saver saves is unmeasured
-- Bagh-Chal, Gomoku and Twelve Men's Morris: Master against Expert at full thinking time is unmeasured
-- Hex and Fanorona: Master against Expert was measured at a fifth of the time only, and the 3D boards not on a real phone
+- The 3D boards other than that of Nine Men's Morris have not been tried on a real phone
 - AI strength on phones, against people and against a solved database is unmeasured
-- Master against Expert at full thinking time rests on only 32 games at a fifth of that time
 - Real phones, Safari itself and real screen readers are untested

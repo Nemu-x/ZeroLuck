@@ -25,7 +25,7 @@ The first three levels finish within these shortened budgets, so their results h
 Master against expert with a fifth of the real time (0.6 to 1.6 s for master), 32 games in two independent parts:
 17 wins, 12 draws, 3 losses, 71.9%. Master averaged depth 13.6 and 15.7 in the two parts.
 
-**Not proven here:** master against expert at full thinking time. The `AI tournament` workflow plays it.
+At full thinking time master beat expert too, see [below](#master-against-expert-at-full-thinking-time).
 
 ## Baselines
 
@@ -163,7 +163,7 @@ On 7x7 two random stones often decide the game before it starts, so good players
 
 `newcomer` always takes the largest group it can take right now and otherwise plays anywhere. Master against expert ran at a fifth of the real thinking time, in three separate parts, on a computer that was busy with other work. The step from casual to advanced is by far the largest: whoever looks at how the captures go on beats whoever only counts men.
 
-**Not proven for any of these games:** master against expert at full thinking time, and strength against people.
+**Not proven for any of these games:** strength against people.
 
 ## Twelve Men's Morris
 
@@ -191,7 +191,22 @@ The last two rows ran at a twentieth of the real thinking time (`--time-scale 0.
 
 More measurements of the search and the evaluation are in the [rules page](games/twelve-mens-morris.md#the-computer-player).
 
-**Not proven:** expert and master at full thinking time, and strength against people.
+**Not proven:** strength against people.
+
+## Master against expert at full thinking time
+
+Played by the `AI tournament` workflow on the machines of GitHub Actions, 12 games in each of three independent parts, every opening twice with the sides swapped. This is the only match here in which both levels had the time they have on the website.
+
+| Game | Games | W / D / L | Score of master | Worst part |
+| --- | --- | --- | --- | --- |
+| Nine Men's Morris | 36 | 21 / 15 / 0 | 79.2% | 75.0% |
+| Twelve Men's Morris | 36 | 24 / 1 / 11 | 68.1% | 58.3% |
+| Bagh-Chal | 36 | 33 / 3 / 0 | 95.8% | 91.7% |
+| Gomoku | 36 | 27 / 0 / 9 | 75.0% | 66.7% |
+| Hex | 36 | 28 / 0 / 8 | 77.8% | 58.3% |
+| Fanorona | 36 | 27 / 7 / 2 | 84.7% | 79.2% |
+
+With 36 games the scores themselves are rough, and in Twelve Men's Morris the lead is the least certain.
 
 ## Running it
 

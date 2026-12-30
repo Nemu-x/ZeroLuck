@@ -18,6 +18,8 @@ export const LIP = 0.37;
 export const THICK = 0.17;
 /** Free space between plates as the player sees it. */
 const GAP = 0.1;
+/** The same between a plate and the one above it in its column: the heads in the last rank have to show. */
+const HEADS = 0.5;
 /** The same beside the plates of a straight flight, whose edges run aslant past each other. */
 const SLANT = 0.42;
 /** Field of view of the kit's camera, in degrees. */
@@ -64,12 +66,12 @@ export function standFor(aspect: number): Stand {
   const spare = across / aspect - HEADROOM * cos;
   // On a tall phone the width decides. Longer cells then look square again from above,
   // even in the last rank, and what is still left goes between the plates.
-  const fitting = (((spare - (rows - 1) * GAP) / rows - THICK * cos) / sin - RIM - LIP) / SIDE;
+  const fitting = (((spare - (rows - 1) * HEADS) / rows - THICK * cos) / sin - RIM - LIP) / SIDE;
   const depth = Math.min(1.09 / sin, Math.max(1, fitting));
   const left = spare - rows * tall(depth);
   const step = flight
     ? Math.min(2.4, Math.max(1.2, left / (LEVELS - 1)))
-    : (tall(depth) + Math.min(0.7, Math.max(GAP, left / (rows - 1)))) / 2;
+    : (tall(depth) + Math.min(0.8, Math.max(HEADS, left / (rows - 1)))) / 2;
   // Along the plane of the picture, so that all levels look the same size.
   const rise = step * cos;
   const high = tall(depth) + HEADROOM * cos + step * (LEVELS - 1);

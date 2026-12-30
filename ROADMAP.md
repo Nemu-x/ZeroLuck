@@ -9,12 +9,16 @@ What exists is listed in [PROGRESS.md](PROGRESS.md) and [CHANGELOG.md](CHANGELOG
 - Online play without a game server
 - Clocks, replays, analysis, offline use, English and Russian
 
+## Done since
+
+- Raumschach, chess in three dimensions, as the eighth game
+- AI matches at full thinking time
+
 ## Next
 
-1. **Raumschach**, chess in three dimensions, as the eighth game
-2. **What only real use can show:** online play between different networks, phones, Safari and screen readers
-3. **Settings for a TURN server of your own**, if different networks need it
-4. **Longer AI matches** at full thinking time, and a stronger attack in Hnefatafl
+1. **What only real use can show:** online play between different networks, phones, Safari and screen readers
+2. **Settings for a TURN server of your own**, if different networks need it
+3. **A stronger attack in Hnefatafl** for Expert and Master
 
 ## Later
 
