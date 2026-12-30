@@ -99,6 +99,7 @@ fn newcomer(id: &str, game: &dyn Session, answers_threes: bool) -> Vec<u32> {
             })
             .collect(),
         "hex" => heading_home(&game.view(), me, answers_threes),
+        "fanorona" => biggest_capture(id, game, &legal),
         _ => vec![],
     };
     if good.is_empty() { legal } else { good }
@@ -170,6 +171,24 @@ fn ways(cells: &[u8], size: usize, owner: u8) -> (u32, Vec<usize>) {
     let empty = || (0..cells.len()).filter(|c| cells[*c] == 0);
     let least = empty().map(through).min().unwrap_or(FAR);
     (least, empty().filter(|c| through(*c) == least).collect())
+}
+
+/// Fanorona: whatever takes the most men right now.
+fn biggest_capture(id: &str, game: &dyn Session, legal: &[u32]) -> Vec<u32> {
+    let men = |view: Vec<u8>| view[..45].iter().filter(|v| **v != 0).count();
+    let left = |code: u32| {
+        let mut next = catalog::find(id)
+            .and_then(|g| g.load(&game.bytes()))
+            .expect("own state");
+        next.apply(code);
+        men(next.view())
+    };
+    let fewest = legal.iter().map(|c| left(*c)).min().unwrap_or(0);
+    legal
+        .iter()
+        .copied()
+        .filter(|c| left(*c) == fewest)
+        .collect()
 }
 
 /// How far along a line of five the cell is: finishing and blocking a five first,

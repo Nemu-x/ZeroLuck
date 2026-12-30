@@ -6,6 +6,7 @@
 
 mod alpha_beta;
 mod bagh_chal;
+mod fanorona;
 mod gomoku;
 mod hex;
 mod morris;
@@ -23,6 +24,7 @@ pub static GAMES: &[&dyn Entry] = &[
     &Of::<::bagh_chal::BaghChal>::NEW,
     &Of::<::gomoku::Gomoku>::NEW,
     &Of::<::hex::Hex>::NEW,
+    &Of::<::fanorona::Fanorona>::NEW,
 ];
 
 pub fn find(game: &str) -> Option<&'static dyn Entry> {

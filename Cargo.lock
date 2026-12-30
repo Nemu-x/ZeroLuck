@@ -39,6 +39,7 @@ version = "0.1.0"
 dependencies = [
  "ai-core",
  "bagh-chal",
+ "fanorona",
  "game-core",
  "gomoku",
  "hex",
