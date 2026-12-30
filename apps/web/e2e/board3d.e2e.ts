@@ -1,6 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { point, savedMoves, start } from './helpers';
 import { visitor } from './origin';
+import { test } from './test';
 
 /** Share of ivory-bright pixels in a strip that runs down from a point of the page. */
 async function ivory(page: Page, x: number, y: number): Promise<number> {

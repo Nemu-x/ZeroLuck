@@ -1,7 +1,8 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page } from '@playwright/test';
 import { noOverflow, point, savedMoves, start } from './helpers';
 import { button, heading, invite, join, Lab, myTurn } from './lab';
 import { ORIGIN, visitor } from './origin';
+import { test } from './test';
 
 const time = (page: Page, side: 'top' | 'bottom') => page.locator(`.seat-${side}`).getByRole('timer');
 const status = (page: Page) => page.getByRole('status');

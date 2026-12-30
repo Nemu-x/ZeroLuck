@@ -13,6 +13,8 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: ORIGIN,
     trace: 'retain-on-failure',
+    // A worker would answer from its cache what these tests replace or watch. pwa.e2e.ts allows it.
+    serviceWorkers: 'block',
     // Pressing named points needs the flat board. board3d.e2e.ts covers the other one.
     storageState: visitor({ board: 'flat' }),
   },

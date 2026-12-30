@@ -1,6 +1,7 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page } from '@playwright/test';
 import { GAME_IDS, type GameId, noOverflow, press, selfPlay, start } from './helpers';
 import { ORIGIN, visitor } from './origin';
+import { test } from './test';
 
 const SIZES = {
   desktop: { width: 1440, height: 900 },
