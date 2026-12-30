@@ -33,12 +33,11 @@ Only things that exist and were checked are listed as done.
 - Battery saver: simpler 3D at 30 frames per second and shorter thinking, automatic where the browser reports the battery
 - Browser tests in Firefox and in WebKit, the engine of Safari, except offline mode, and in WebKit without real connections
 - Property-based tests: random games and damaged positions for every engine, and random saves, messages and clock runs
-- Master beats Expert at full thinking time in 36 games each of six games, and in 60 games of Hnefatafl, see `docs/ai-benchmarks.md`
+- Master beats Expert at full thinking time in 36 games each of six games, in 60 of Hnefatafl and in 48 of Raumschach, see `docs/ai-benchmarks.md`
 - Raumschach in the app, with a flat and a 3D board of five levels, and five measured levels
 
 ## Not done yet
 
-- Raumschach: Master against Expert was measured at a fifth of the time only
 - Online play between different networks and on real phones is untested
 - TURN servers cannot be set in the app
 - Online clocks over real WebRTC, and the computer keeping its time on slow phones, are untested

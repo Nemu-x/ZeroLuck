@@ -162,8 +162,10 @@ mated next move, and otherwise weighs what it takes against what the answer take
 The first four rows ran without a clock and can be repeated exactly. Expert against
 Advanced ran at half the real thinking time for both, Master against Expert at a fifth,
 twelve games at once on a shared desktop, so these two depend on the machine. The step
-from Casual to Advanced is the largest. Full thinking time and strength against people
-have not been measured.
+from Casual to Advanced is the largest.
+
+At full thinking time Master beat Expert 41 / 1 / 6 in 48 games, 86.5% ± 8.8: 22 / 1 / 1 as
+White and 19 / 0 / 5 as Black. Strength against people has not been measured.
 
 After random openings the stronger player does better as White in every row. From
 sensible openings the program at 5,000 nodes against itself is even: in 100 games

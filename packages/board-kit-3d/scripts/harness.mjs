@@ -50,8 +50,8 @@ export const press = (page, label) =>
  */
 export async function shoot(root, all) {
   const out = process.argv[2] ?? 'test-results';
-  const filter = new RegExp(process.argv[3] ?? '.');
-  const shots = all.filter((s) => filter.test(s.name));
+  const filter = process.argv[3] ?? '';
+  const shots = all.filter((s) => s.name.includes(filter));
   mkdirSync(out, { recursive: true });
   await withDemo(root, async (browser, base) => {
     for (const s of shots) {

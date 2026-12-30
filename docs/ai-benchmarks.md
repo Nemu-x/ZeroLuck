@@ -206,7 +206,7 @@ The results of the other levels are above. These matches were played by the `AI 
 | Hex | 36 | 28 / 0 / 8 | 77.8% | 58.3% |
 | Fanorona | 36 | 27 / 7 / 2 | 84.7% | 79.2% |
 
-In Hnefatafl the same match ended 17 / 2 / 17, so Expert was given a limit there. Since then Master wins 51 / 0 / 9, see its [rules page](games/hnefatafl.md#levels). Raumschach was not part of this run; there Master has only been measured at a fifth of its time.
+In Hnefatafl the same match ended 17 / 2 / 17, so Expert was given a limit there. Since then Master wins 51 / 0 / 9, see its [rules page](games/hnefatafl.md#levels). Raumschach was measured later on a desktop: Master wins 41 / 1 / 6, see its [rules page](games/raumschach.md#levels).
 
 With 36 games the scores themselves are rough, and in Twelve Men's Morris the lead is the least certain.
 
