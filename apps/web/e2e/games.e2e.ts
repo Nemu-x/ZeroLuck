@@ -184,6 +184,16 @@ test('every game stands in the library and none loads before it is needed', asyn
   expect(scripts.filter((url) => /\/(morris|bagh-chal)-/.test(url))).toEqual([]);
 });
 
+test('a game that cannot be loaded says so and comes back after a reload', async ({ page }) => {
+  const chunk = '**/assets/gomoku-*.js';
+  await page.route(chunk, (route) => route.abort());
+  await page.goto('/#/gomoku');
+  await expect(heading(page, 'The game could not be loaded')).toBeVisible();
+  await page.unroute(chunk);
+  await page.getByRole('button', { name: 'Reload' }).click();
+  await expect(page.getByRole('radio', { name: /^One device/ })).toBeVisible();
+});
+
 test('games, statistics and a match saved by version 0.1 open unchanged', async ({ browser }) => {
   const saved = JSON.parse(await readFile(new URL('../fixtures/v0.1.json', import.meta.url), 'utf8'));
   const context = await browser.newContext({ baseURL: ORIGIN, storageState: visitor({ board: 'flat' }) });

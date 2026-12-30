@@ -2,7 +2,7 @@
 export const en = {
   'app.slogan': 'No dice. No luck. Just skill.',
   'app.loading': 'Loading',
-  'app.failed': 'The game engine did not start',
+  'app.failed': 'The game could not be loaded',
   'app.failed.text': 'Reload the page. If that does not help, update your browser.',
   'app.reload': 'Reload',
   'app.skip': 'Skip to content',

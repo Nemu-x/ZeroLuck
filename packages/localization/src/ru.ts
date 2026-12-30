@@ -3,7 +3,7 @@ import type { Catalogue } from './index';
 export const ru: Catalogue = {
   'app.slogan': 'Без кубиков. Без везения. Только мастерство.',
   'app.loading': 'Загрузка',
-  'app.failed': 'Игровой движок не запустился',
+  'app.failed': 'Не удалось загрузить игру',
   'app.failed.text': 'Перезагрузите страницу. Если не поможет, обновите браузер.',
   'app.reload': 'Перезагрузить',
   'app.skip': 'К содержанию',

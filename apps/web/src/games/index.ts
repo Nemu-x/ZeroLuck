@@ -53,14 +53,19 @@ export const cardOf = (id: string): Card | undefined => GAMES.find((card) => car
 
 const loading = new Map<string, Promise<Game>>();
 
-/** The same promise every time, so a component can `use` it. A failed fetch can be repeated. */
+/**
+ * The same promise every time, so a component can `use` it. A fetch that fails is
+ * tried once more. After that the failure stays, and the page offers to reload.
+ */
 export function loadGame(id: string): Promise<Game> {
   const known = loading.get(id);
   if (known) return known;
   const card = cardOf(id);
   if (!card) throw new Error(`unknown game ${id}`);
-  const game = card.load().then((module) => module.default);
+  const game = card
+    .load()
+    .catch(card.load)
+    .then((module) => module.default);
   loading.set(id, game);
-  game.catch(() => loading.delete(id));
   return game;
 }
