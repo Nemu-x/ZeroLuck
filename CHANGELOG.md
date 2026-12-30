@@ -7,6 +7,7 @@ Notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/
 ### Fixed
 
 - On the 3D boards a piece in the hand can be put back by pressing it again, and another one can be taken instead. Only the flat boards allowed this.
+- On a small phone held sideways the button to resign no longer lies beyond the edge of the screen.
 
 ### Added
 

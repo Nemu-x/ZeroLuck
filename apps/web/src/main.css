@@ -593,7 +593,9 @@ html:has(.update) { scroll-padding-bottom: 140px; }
 
 /* Phone on its side */
 @media (max-height: 539px) and (min-width: 560px) {
-  .table { max-width: none; height: 100dvh; min-height: 300px; column-gap: 12px; grid-template: 'stage bar' auto 'stage top' auto 'stage prompt' minmax(0, 1fr) 'stage bottom' auto 'stage actions' auto / minmax(0, 100dvh) minmax(0, 1fr); }
+  .table { max-width: none; height: 100dvh; min-height: 300px; column-gap: 12px; grid-template: 'stage bar' auto 'stage top' auto 'stage prompt' minmax(0, 1fr) 'stage bottom' auto 'stage actions' auto / minmax(0, min(100dvh, 56vw)) minmax(0, 1fr); }
+  .actions { flex-wrap: wrap; }
+  .actions .icon-button { min-width: 36px; padding: 0 7px; }
   .prompt { overflow: auto; min-height: 0; padding-block: 6px; }
   .prompt h2 { font-size: 1.25rem; }
   .seat { min-height: 44px; padding-block: 3px; }

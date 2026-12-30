@@ -122,3 +122,21 @@ for (const [size, locale, theme] of [
     });
   }
 }
+
+for (const viewport of [
+  { width: 667, height: 375 },
+  { width: 640, height: 480 },
+  { width: 568, height: 320 },
+]) {
+  test.describe(`a small phone on its side, ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport, locale: 'ru-RU', hasTouch: true, storageState: visitor({ board: 'flat' }) });
+
+    test('every action at the table can be reached', async ({ page }) => {
+      await start(page, [/Одно устройство/], 'hnefatafl');
+      const actions = page.locator('.actions button');
+      expect(await actions.count()).toBeGreaterThan(5);
+      for (const button of await actions.filter({ visible: true }).all()) await expect(button).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: `test-results/screens/side-${viewport.width}.png` });
+    });
+  });
+}
