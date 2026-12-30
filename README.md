@@ -37,6 +37,10 @@ pnpm dev       # start the site
 pnpm test && cargo test --workspace
 ```
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems [privately](SECURITY.md). What the site stores and who can see it is in [docs/privacy.md](docs/privacy.md).
+
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Licences of the packages used: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

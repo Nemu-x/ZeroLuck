@@ -1,0 +1,10 @@
+name: Idea
+description: A game, a feature or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and why?
+      description: New games need full information for both players and no chance. A link to published rules helps.
+    validations: { required: true }
