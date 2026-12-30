@@ -339,7 +339,7 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
     this.ticker.stop('light');
   }
 
-  /** A ring of light spreading over the board from one spot. */
+  /** A ring of light spreading over the board from one spot. `floor` is the height of that board. */
   protected wave(
     at: Vector3,
     colour: Color,
@@ -347,9 +347,10 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
     reach: number,
     duration: number,
     mode: GlowMode = 'light',
+    floor = 0,
   ) {
     const wave = new Glow(MARKS.wave, colour, this.gain(1.6), [reach * 2, reach * 2], mode);
-    wave.position.copy(at).setY(0.019);
+    wave.position.copy(at).setY(floor + 0.019);
     this.root.add(wave);
     const key = `wave:${wave.id}`;
     this.ticker.run(key, {
@@ -363,14 +364,21 @@ export abstract class BoardStage<P extends AnyStageProps, K extends Workshop = W
     });
   }
 
-  protected flash(at: Vector3, colour: Color, power: number, duration: number, delay = 0) {
+  protected flash(
+    at: Vector3,
+    colour: Color,
+    power: number,
+    duration: number,
+    delay = 0,
+    floor = 0,
+  ) {
     const light = this.eventLight;
     if (!light) return;
     this.ticker.run('light', {
       duration,
       delay,
       apply: (t) => {
-        light.position.copy(at).setY(1.7);
+        light.position.copy(at).setY(floor + 1.7);
         light.color.copy(colour);
         light.intensity = power * Math.sin(Math.PI * t ** 0.5);
       },
