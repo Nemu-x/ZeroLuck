@@ -57,7 +57,8 @@ export class Lab {
   async visitor(options: BrowserContextOptions = {}, settings: object = {}): Promise<Page> {
     const context = await this.browser.newContext({
       baseURL: ORIGIN,
-      permissions: ['clipboard-read', 'clipboard-write'],
+      // Others have no such permission, so only Chromium can check what was copied.
+      permissions: this.browser.browserType().name() === 'chromium' ? ['clipboard-read', 'clipboard-write'] : [],
       storageState: visitor({ board: 'flat', ...settings }),
       ...options,
     });

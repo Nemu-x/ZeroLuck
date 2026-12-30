@@ -57,7 +57,8 @@ test('an inline script of a changed page does not run', async ({ page }) => {
   expect(await page.evaluate(() => window.hacked)).toBeUndefined();
 });
 
-test('the real transport may use relays and WebRTC', async ({ page }) => {
+test('the real transport may use relays and WebRTC', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'the WebKit of Playwright has no WebRTC');
   const blocked = await guarded(page);
   // The relays belong to others and may be away. Opening the socket is what counts.
   const relay = page.waitForEvent('websocket', (socket) => socket.url().startsWith('wss://'));

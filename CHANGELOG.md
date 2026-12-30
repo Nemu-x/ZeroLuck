@@ -9,9 +9,8 @@ Nothing has been released yet. The website is built from `main`.
 ### Added
 
 - Nine Men's Morris: full rules, a 3D and a flat board, a tutorial, five AI levels, saved games and replays.
-- Bagh-Chal and Gomoku with flat boards, tutorials, five AI levels, saved games and replays.
+- Bagh-Chal and Gomoku with 3D and flat boards, tutorials, five AI levels, saved games and replays.
 - A home page with all games, and statistics for each of them.
-- Bagh-Chal and Gomoku with the same features.
 - Twelve Men's Morris: diagonal mills, twelve pieces each, a 3D and a flat board of its own, a tutorial and five AI levels.
 - Hex on boards from 7 × 7 to 13 × 13, with the swap.
 - Fanorona, with captures by approach and withdrawal.

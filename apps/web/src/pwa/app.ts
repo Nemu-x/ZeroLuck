@@ -148,6 +148,16 @@ export function startOffline(): void {
   else addEventListener('load', go, { once: true });
 }
 
+/**
+ * WebKit remembers that a module could not be loaded, even when the page is loaded
+ * again. Only asking the server once more, past every cache, makes it forget.
+ */
+async function askAgain(): Promise<void> {
+  const links = document.querySelectorAll<HTMLLinkElement>('link[rel=modulepreload]');
+  const all = Array.from(links, async ({ href }) => (await fetch(href, { cache: 'reload' })).arrayBuffer());
+  await Promise.race([Promise.allSettled(all), pause(10_000)]);
+}
+
 /** For a page whose files are gone: looks for a newer version before loading again. */
 export async function reloadFresh(): Promise<void> {
   try {
@@ -164,6 +174,7 @@ export async function reloadFresh(): Promise<void> {
   } catch {
     // Offline, most likely.
   }
+  await askAgain();
   location.reload();
 }
 
