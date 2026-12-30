@@ -50,7 +50,7 @@ Reasons:
 
 The search and the five levels are the shared ones from `crates/ai-core`, unchanged. The evaluation uses the same kinds of features as in Nine Men's Morris, counted on this board, but it has its own weights. It values the middle ring and the corners separately, because here a corner belongs to three mills.
 
-The weights were made for this game in two steps: a logistic regression on 18,000 self-play games, averaged with the nine-piece weights, then about 290,000 fast paired games of stochastic search (SPSA). The tuner was a throwaway tool and is not in the repository..
+The weights were made for this game in two steps: a logistic regression on 9,000 self-play games, averaged with the nine-piece weights, then about 290,000 fast paired games of stochastic search (SPSA). The tuner was a throwaway tool and is not in the repository..
 
 Measured on 30 December 2026 on a shared desktop, three games at a time. Every opening is played twice with sides swapped, a draw counts as half a point, and the error is a 95% interval over opening pairs. There were no illegal moves or unfinished games.
 
