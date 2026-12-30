@@ -2,7 +2,7 @@
 
 use ai_core::{Budget, Checkpoint, Evaluate, Features, Level, Limits, Report, Settings, Slip};
 use ai_core::{Table, search_with};
-use morris::{Morris, Move};
+use morris::{MorrisGame, Move, Nine, Variant};
 use std::time::{Duration, Instant};
 
 pub const HELP: &str = "\
@@ -11,7 +11,7 @@ Engines: beginner casual advanced expert master   the published levels
          draft     plain alpha-beta with the first-draft evaluation
          shallow   two turns deep, simple evaluation
          greedy    one turn deep, simple evaluation
-Options: ,depth=N  ,eval=standard|v1|simple  ,slip=PERCENT
+Options: ,depth=N  ,eval=standard|v1|simple|nine  ,slip=PERCENT
          ,-hints ,-pvs ,-aspiration ,-quiescence ,-reductions ,-partial";
 
 /// What limits a move, besides the depth of the engine itself.
@@ -27,9 +27,9 @@ pub enum Mode {
     TimeScale(f64),
 }
 
-pub struct Engine {
+pub struct Engine<V> {
     pub name: String,
-    settings: Settings<Morris>,
+    settings: Settings<MorrisGame<V>>,
     budget: Option<Budget>,
     table_bits: u32,
 }
@@ -41,7 +41,12 @@ pub struct Reply {
     pub late: bool,
 }
 
-impl Engine {
+/// The weights of Nine Men's Morris, whatever the game.
+fn evaluate_nine<V: Variant>(g: &MorrisGame<V>) -> i32 {
+    g.evaluate_with(Nine::WEIGHTS)
+}
+
+impl<V: Variant> Engine<V> {
     pub fn parse(spec: &str, mode: Mode) -> Result<Self, String> {
         let mut parts = spec.split(',');
         let base = parts.next().unwrap_or_default();
@@ -49,7 +54,7 @@ impl Engine {
             max_depth: 40,
             max_nodes: 5_000_000,
         };
-        let mut settings: Settings<Morris> = Settings::new(open);
+        let mut settings: Settings<MorrisGame<V>> = Settings::new(open);
         let mut budget = Budget {
             soft: 1000.0,
             hard: 1000.0,
@@ -59,12 +64,12 @@ impl Engine {
             "full" => {}
             "draft" => {
                 settings.features = Features::NONE;
-                settings.evaluate = Morris::evaluate_v1;
+                settings.evaluate = MorrisGame::evaluate_v1;
             }
             "greedy" | "shallow" => {
                 settings.limits.max_depth = if base == "greedy" { 1 } else { 2 };
                 settings.features = Features::NONE;
-                settings.evaluate = Morris::evaluate_simple;
+                settings.evaluate = MorrisGame::evaluate_simple;
             }
             _ => {
                 let level = Level::from_name(base).ok_or(format!("unknown engine {base}"))?;
@@ -87,9 +92,10 @@ impl Engine {
                         margin: 150,
                     });
                 }
-                Some(("eval", "standard")) => settings.evaluate = Morris::evaluate,
-                Some(("eval", "v1")) => settings.evaluate = Morris::evaluate_v1,
-                Some(("eval", "simple")) => settings.evaluate = Morris::evaluate_simple,
+                Some(("eval", "standard")) => settings.evaluate = MorrisGame::evaluate,
+                Some(("eval", "v1")) => settings.evaluate = MorrisGame::evaluate_v1,
+                Some(("eval", "simple")) => settings.evaluate = MorrisGame::evaluate_simple,
+                Some(("eval", "nine")) => settings.evaluate = evaluate_nine,
                 _ => match option {
                     "-hints" => f.hints = false,
                     "-pvs" => f.pvs = false,
@@ -126,7 +132,7 @@ impl Engine {
         Table::new(self.table_bits)
     }
 
-    pub fn think(&self, game: &Morris, table: &mut Table) -> Reply {
+    pub fn think(&self, game: &MorrisGame<V>, table: &mut Table) -> Reply {
         let start = Instant::now();
         let elapsed = || start.elapsed().as_secs_f64() * 1000.0;
         let mut stop = |at: Checkpoint| self.budget.is_some_and(|b| b.expired(at, elapsed()));
