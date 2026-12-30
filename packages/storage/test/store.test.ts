@@ -113,6 +113,49 @@ test('rejects malformed records', () => {
   for (const over of bad) expect(parseRecord({ ...game('x'), ...over })).toBeNull();
 });
 
+const clock = { control: { initial: 180, increment: 2 }, lefts: [180_000, 170_000], left: [180_000, 170_000] } as const;
+
+test('clocks and openings survive a new session and an export', async () => {
+  const timed = game('timed', { v: 2, clock });
+  const watched = game('watched', { v: 2, opening: { seed: 12, plies: 2 } });
+  const name = fresh();
+  const store = new GameStore(name);
+  await store.save(timed);
+  await store.save(watched);
+  expect(await new GameStore(name).load('timed')).toEqual(timed);
+  const copy = new GameStore(fresh());
+  expect(await copy.import(await store.export(), () => true)).toMatchObject({ added: 2 });
+  expect(await copy.load('watched')).toEqual(watched);
+});
+
+test('a record without a clock stays readable for the first version of the site', () => {
+  expect(parseRecord(game('plain'))?.v).toBe(1);
+  expect(parseRecord({ ...game('plain'), v: 2 })?.v).toBe(1);
+  // That version knew nothing about clocks, so there cannot be one.
+  expect(parseRecord({ ...game('odd'), clock })).toEqual(game('odd'));
+});
+
+test('rejects malformed clocks and openings', () => {
+  const bad = [
+    { clock: null },
+    { clock: { ...clock, lefts: [1] } },
+    { clock: { ...clock, lefts: [1, -1] } },
+    { clock: { ...clock, left: [1] } },
+    { clock: { ...clock, left: [1, 0.5] } },
+    { clock: { ...clock, control: { initial: 1, increment: 0 } } },
+    { opening: { seed: 1, plies: 3 } },
+    { opening: { seed: '1', plies: 1 } },
+  ];
+  for (const over of bad) expect(parseRecord({ ...game('x'), v: 2, ...over })).toBeNull();
+});
+
+test('games the computer plays against itself are not counted', () => {
+  const seats: GameRecord['seats'] = [{ kind: 'computer', level: 1 }, { kind: 'computer', level: 5 }];
+  const stats = computeStats([game('watched', { seats, result: { winner: 0, reason: 'pieces' } })]);
+  expect(gamesIn(sum([...stats.levels.flat(), ...stats.online]))).toBe(0);
+  expect(stats.shared).toBe(0);
+});
+
 test('statistics count each level from the human side', () => {
   const asSecond: GameRecord['seats'] = [{ kind: 'computer', level: 5 }, { kind: 'human' }];
   const stats = computeStats([
