@@ -70,7 +70,7 @@ jobs:
   browser:
     needs: web
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -94,11 +94,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: site }
-      # The package servers sometimes stop answering in the middle of a download.
+      # The package servers are sometimes very slow. apt checks the hash of every package it finds here.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/packages
+          key: packages-${{ matrix.browser }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: packages-${{ matrix.browser }}-
       - name: Install the browser
         run: |
-          for attempt in 1 2 3; do
-            timeout --kill-after=10 240 pnpm --filter @zeroluck/web exec playwright install --with-deps ${{ matrix.browser }} && exit 0
+          mkdir -p ~/packages
+          sudo cp -n ~/packages/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+          for attempt in 1 2 3 4; do
+            if timeout --kill-after=10 240 pnpm --filter @zeroluck/web exec playwright install --with-deps ${{ matrix.browser }}; then
+              cp -n /var/cache/apt/archives/*.deb ~/packages/ 2>/dev/null || true
+              exit 0
+            fi
             sudo pkill "apt-get|dpkg" || true
             sudo dpkg --configure -a || true
           done
