@@ -37,10 +37,10 @@ const GROUND = plate(35, -30);
 const EDGES = Array.from({ length: 11 }, (_, i) => plate(29, i * 2 - 22));
 const TOP = plate(29, 0);
 
-/** The slab with its shadow. `id` keeps the gradients of several pictures on a page apart. */
-export function IsoBoard({ id, children }: { id: string; children: ReactNode }) {
+/** The slab with its shadow. `id` keeps the gradients of several pictures on a page apart, `stone` is a class that colours the slab. */
+export function IsoBoard({ id, stone = '', children }: { id: string; stone?: string; children: ReactNode }) {
   return (
-    <svg className="hero-board" viewBox="-272 -176 544 366" aria-hidden="true">
+    <svg className={`hero-board ${stone}`.trim()} viewBox="-272 -176 544 366" aria-hidden="true">
       <defs>
         <linearGradient id={`${id}-slab`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" className="slab-light" />

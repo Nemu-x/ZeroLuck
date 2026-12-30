@@ -2,10 +2,13 @@ import { startDemo } from '@zeroluck/board-kit-3d/demo';
 import type { MorrisBoardProps, MorrisMove, MorrisView } from '@zeroluck/engine';
 import { lazy } from 'react';
 import { arrangementFor, framing, pointPosition } from '../src/layout';
+import game from './twelve.json';
 
 type Shot = Pick<MorrisBoardProps, 'view' | 'player'> &
   Partial<Pick<MorrisBoardProps, 'selected' | 'lastMove' | 'closedMill' | 'winner'>> & {
     readonly targets?: readonly number[];
+    /** Which of the two boards to mount. */
+    readonly twelve?: boolean;
   };
 
 const view = (
@@ -58,10 +61,59 @@ const SHOTS: Record<string, Shot> = {
   won: { view: won, player: 1, winner: 0, lastMove: { type: 'capture', at: 20 } },
 };
 
-startDemo<MorrisBoardProps>({
-  Board: lazy(() => import('../src/index')),
+/** A position of Twelve Men's Morris as `crates/morris` reported it while playing a random game. */
+interface Position {
+  readonly points: string;
+  readonly reserve: readonly number[];
+  readonly capturing: boolean;
+  readonly player: number;
+  readonly legal: readonly (readonly number[])[];
+  readonly lastMove: unknown;
+  readonly closedMill: readonly number[];
+  readonly winner: number | null;
+}
+
+/** What the app would pass: pieces that can move, and the places the picked one can go to. */
+function played(position: Position, selected: number | null = null): Shot {
+  const { points, reserve, capturing, player, legal, lastMove, closedMill, winner } = position;
+  const from = legal.map(([a]) => a as number);
+  const to = legal.flatMap(([a, b]) => (b !== undefined && a === selected ? [b] : []));
+  return {
+    view: { points: [...points].map(Number), reserve, capturing } as unknown as MorrisView,
+    player: player as MorrisBoardProps['player'],
+    selected,
+    targets: [...new Set([...from, ...to])],
+    lastMove: lastMove as MorrisMove | null,
+    closedMill,
+    winner: winner as MorrisBoardProps['winner'],
+    twelve: true,
+  };
+}
+
+const at = (ply: number) => game.record[ply] as Position;
+
+const TWELVE: Record<string, Shot> = {
+  'twelve-start': played(at(0)),
+  'twelve-before': played(at(21)),
+  // Three mills through a1 at once.
+  'twelve-triple': played(at(22)),
+  'twelve-taken': played(at(23)),
+  // From b2 to a1, along a diagonal.
+  'twelve-selected': played(at(42), 14),
+  'twelve-slid': played(at(43)),
+  'twelve-choose': played(at(44)),
+  'twelve-last': played(at(65)),
+  'twelve-won': played(at(66)),
+  'twelve-full': played(game.full as Position),
+};
+
+const Nine = lazy(() => import('../src/index'));
+const Twelve = lazy(() => import('../src/twelve-mens-morris'));
+
+startDemo<MorrisBoardProps & { readonly twelve?: boolean }>({
+  Board: ({ twelve, ...props }) => (twelve ? <Twelve {...props} /> : <Nine {...props} />),
   shots: Object.fromEntries(
-    Object.entries(SHOTS).map(([name, shot]) => [name, { closedMill: [], ...shot }]),
+    Object.entries({ ...SHOTS, ...TWELVE }).map(([name, shot]) => [name, { closedMill: [], ...shot }]),
   ),
   spots: (aspect, flipped) => {
     const arrangement = arrangementFor(aspect);

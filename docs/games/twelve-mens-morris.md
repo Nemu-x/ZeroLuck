@@ -65,7 +65,9 @@ Measured on 30 December 2026 on a shared desktop, three games at a time. Every o
 
 The last row is the sum of four parts of 30 games with different openings; each part by itself had master ahead, one of them within noise. A second run with 2% of the real thinking time and 80 games per pair gave the same order: 100%, 83.1%, 71.9% and 58.1% ± 5.7. In its last match some moves ran over their very short time limit, because the machine was busy.
 
-**Not measured:** expert and master at their full limits, strength against people, and how much moving first is worth.
+The levels as the website plays them, with the results of each side, are in [ai-benchmarks.md](../ai-benchmarks.md#twelve-mens-morris). They also show that moving first is a large advantage here.
+
+**Not measured:** expert and master at their full limits, and strength against people.
 
 ### Evaluation
 

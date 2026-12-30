@@ -21,6 +21,20 @@ const shots = [
   { name: 'reduced', shot: 'last', then: 'won', at: [450], quality: 'medium', extra: '&reduced' },
   { name: 'orbit', shot: 'mill', drag: [500, 160] },
   { name: 'square', shot: 'early', size: { width: 700, height: 700 }, quality: 'medium' },
+  { name: 'twelve-start', shot: 'twelve-start' },
+  { name: 'twelve-before', shot: 'twelve-before' },
+  { name: 'twelve-triple', shot: 'twelve-triple' },
+  { name: 'twelve-selected', shot: 'twelve-selected' },
+  { name: 'twelve-full', shot: 'twelve-full' },
+  { name: 'twelve-won', shot: 'twelve-won' },
+  { name: 'twelve-phone-start', shot: 'twelve-start', size: phone, scale: 2 },
+  { name: 'twelve-phone-triple', shot: 'twelve-triple', size: phone, scale: 2, quality: 'medium' },
+  { name: 'twelve-small', shot: 'twelve-selected', size: { width: 320, height: 420 }, scale: 2, quality: 'low' },
+  { name: 'twelve-low', shot: 'twelve-triple', quality: 'low' },
+  { name: 'twelve-flipped', shot: 'twelve-triple', quality: 'medium', extra: '&flipped' },
+  { name: 'twelve-anim-triple', shot: 'twelve-before', then: 'twelve-triple', at: [400, 900, 1300, 2600] },
+  { name: 'twelve-anim-slide', shot: 'twelve-selected', then: 'twelve-slid', at: [250, 700] },
+  { name: 'twelve-anim-win', shot: 'twelve-last', then: 'twelve-won', at: [1500, 2100, 3600] },
 ];
 
 await shoot(fileURLToPath(new URL('../demo', import.meta.url)), shots);

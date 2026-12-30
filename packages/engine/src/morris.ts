@@ -8,6 +8,11 @@ export const MORRIS_MILLS: readonly (readonly [number, number, number])[] = [
   ...[1, 3, 5, 7].map((k) => [k, k + 8, k + 16] as const),
 ];
 
+/** The four further mills of Twelve Men's Morris, which join the corners of the rings. */
+export const MORRIS_DIAGONALS: readonly (readonly [number, number, number])[] = [0, 2, 4, 6].map(
+  (k) => [k, k + 8, k + 16] as const,
+);
+
 export function parseMorrisView(bytes: Uint8Array): MorrisView {
   if (bytes.length !== 27) throw new Error('unexpected Morris view');
   return {
