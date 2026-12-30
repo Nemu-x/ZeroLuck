@@ -3,10 +3,13 @@ import { isLeft, parseControl, type SavedClock } from '@zeroluck/clock';
 /** What is saved for a game: who played, and every move. Positions are always rebuilt. */
 
 /**
- * Version 2 added clocks and openings. A game without either is still written as
- * version 1, which every version of the site can read.
+ * Version 2 added clocks and openings, version 3 moves that were taken back. A game
+ * is written as the lowest version that has room for it, so that older copies of
+ * the site can read as many as possible.
  */
-export const RECORD_VERSION = 2;
+export const RECORD_VERSION = 3;
+/** Grows whenever the engine would judge the same positions differently. */
+export const ANALYSIS_VERSION = 1;
 const MAX_MOVES = 5_000;
 
 export type Player = 0 | 1;
@@ -29,8 +32,21 @@ export interface Opening {
   readonly plies: number;
 }
 
+/**
+ * What the engine thinks of every position, the start included. It can always be
+ * worked out again, so older copies of the site may ignore and lose it, and one of
+ * another version is simply not there.
+ */
+export interface Analysis {
+  readonly v: typeof ANALYSIS_VERSION;
+  /** The points the first player can expect, in thousandths. Only 0 and 1000 are certain. */
+  readonly shares: readonly number[];
+  /** The move the engine prefers. Null once the game is over. */
+  readonly best: readonly (number | null)[];
+}
+
 export interface GameRecord {
-  readonly v: 1 | typeof RECORD_VERSION;
+  readonly v: 1 | 2 | typeof RECORD_VERSION;
   readonly id: string;
   /** Which game, under which version of its rules and in which variant. */
   readonly game: string;
@@ -45,12 +61,15 @@ export interface GameRecord {
   /** Absent if the players have all the time in the world. */
   readonly clock?: SavedClock;
   readonly opening?: Opening;
+  /** A move was taken back in a game against the computer. */
+  readonly takenBack?: true;
+  readonly analysis?: Analysis;
 }
 
 /** The version a record has to have, from what is in it. */
 export const versioned = (record: Omit<GameRecord, 'v'>): GameRecord => ({
   ...record,
-  v: record.clock || record.opening ? RECORD_VERSION : 1,
+  v: record.takenBack ? 3 : record.clock || record.opening ? 2 : 1,
 });
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
@@ -95,12 +114,21 @@ function parseOpening(x: unknown, moves: number): Opening | null {
   return { seed, plies };
 }
 
+function parseAnalysis(x: unknown, moves: number): Analysis | null {
+  if (!isObject(x) || x['v'] !== ANALYSIS_VERSION) return null;
+  const { shares, best } = x;
+  const full = (list: unknown): list is unknown[] => Array.isArray(list) && list.length === moves + 1;
+  if (!full(shares) || !shares.every((s) => isMove(s) && s <= 1000)) return null;
+  if (!full(best) || !best.every((b) => b === null || isMove(b))) return null;
+  return { v: ANALYSIS_VERSION, shares: [...shares] as number[], best: [...best] as (number | null)[] };
+}
+
 /**
  * Checks the shape only. Which games exist is for the app to know, and whether the
  * moves are legal is for the engine to say.
  */
 export function parseRecord(x: unknown): GameRecord | null {
-  if (!isObject(x) || (x['v'] !== 1 && x['v'] !== RECORD_VERSION)) return null;
+  if (!isObject(x) || ![1, 2, RECORD_VERSION].includes(x['v'] as number)) return null;
   const { id, game, rules, variant, seats, moves, startedAt, updatedAt } = x;
   if (typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id)) return null;
   if (!isName(game) || !isName(rules) || !isName(variant)) return null;
@@ -114,8 +142,14 @@ export function parseRecord(x: unknown): GameRecord | null {
   if (!isTime(startedAt) || !isTime(updatedAt)) return null;
   const result = parseResult(x['result']);
   if (result === undefined) return null;
-  const extras: { clock?: SavedClock; opening?: Opening } = {};
-  if (x['v'] === RECORD_VERSION) {
+  const extras: { clock?: SavedClock; opening?: Opening; takenBack?: true; analysis?: Analysis } = {};
+  if (x['v'] === 3) {
+    if (x['takenBack'] !== true) return null;
+    extras.takenBack = true;
+  }
+  const analysis = result && parseAnalysis(x['analysis'], moves.length);
+  if (analysis) extras.analysis = analysis;
+  if (x['v'] !== 1) {
     if (x['clock'] !== undefined) {
       const clock = parseClock(x['clock'], moves.length);
       if (!clock) return null;

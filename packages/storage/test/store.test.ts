@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { Dexie } from 'dexie';
-import { expect, test, vi } from 'vitest';
-import { computeStats, gamesIn, type GameRecord, GameStore, ImportError, parseRecord, sum } from '../src/index';
+import { describe, expect, test, vi } from 'vitest';
+import { computeStats, gamesIn, type GameRecord, GameStore, ImportError, parseRecord, sum, versioned } from '../src/index';
 
 const game = (id: string, over: Partial<GameRecord> = {}): GameRecord => ({
   v: 1,
@@ -172,4 +172,42 @@ test('statistics count each level from the human side', () => {
   expect(stats.online).toEqual([none, { won: 0, lost: 1, drawn: 0 }]);
   expect(stats.shared).toBe(1);
   expect(gamesIn(sum(stats.levels.flat()))).toBe(3);
+});
+
+describe('moves taken back and analyses', () => {
+  const won = { winner: 0, reason: 'no-moves' } as const;
+  const analysis = { v: 1, shares: [500, 700, 1000], best: [0, 3, null] } as const;
+
+  test('a game with a move taken back needs version 3 and does not count', () => {
+    const record = versioned({ ...game('a'), result: won, takenBack: true });
+    expect(record.v).toBe(3);
+    expect(parseRecord(JSON.parse(JSON.stringify(record)))).toEqual(record);
+    expect(parseRecord({ ...record, takenBack: undefined })).toBeNull();
+    expect(sum(computeStats([record]).levels.flat())).toEqual({ won: 0, lost: 0, drawn: 0 });
+  });
+
+  test('an analysis is kept with a finished game and does not change its version', async () => {
+    const name = fresh();
+    const store = new GameStore(name);
+    await store.save(game('a', { result: won }));
+    await store.annotate('a', analysis);
+    await store.annotate('gone', analysis);
+    const later = new GameStore(name);
+    expect(await later.load('a')).toEqual(game('a', { result: won, analysis }));
+    expect((await later.library()).games).toHaveLength(1);
+  });
+
+  test('an analysis that is unknown, damaged or of a running game is left out, not the game', () => {
+    const bad = [
+      { ...analysis, v: 2 },
+      { ...analysis, shares: [500, 700] },
+      { ...analysis, shares: [500, 700, 1001] },
+      { ...analysis, best: [0, 'x', null] },
+      'x',
+    ];
+    for (const one of bad) {
+      expect(parseRecord({ ...game('a', { result: won }), analysis: one })).toEqual(game('a', { result: won }));
+    }
+    expect(parseRecord({ ...game('a'), analysis })).toEqual(game('a'));
+  });
 });
