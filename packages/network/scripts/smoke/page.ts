@@ -1,7 +1,7 @@
 import { Engine, initEngine } from '@zeroluck/engine';
 import { MatchSession, createInvite, inviteUrl, parseInvite } from '../../src/index';
 import type { GameDefinition } from '../../src/index';
-import { TrysteroTransport } from '../../src/trystero';
+import { createFallbackTransport } from '../../src/fallback';
 
 const morris: GameDefinition<Engine> = {
   gameId: 'morris',
@@ -19,7 +19,8 @@ async function open() {
   // An own app id keeps test rooms apart from real ones.
   const relay = new URLSearchParams(location.search).get('signaling');
   const signalingUrls = relay ? [relay] : [];
-  const transport = new TrysteroTransport(invite, { appId: 'zeroluck-smoke', signalingUrls });
+  const urls = relay ? { urls: [relay] } : {};
+  const transport = createFallbackTransport(invite, { appId: 'zeroluck-smoke', signalingUrls, ...urls });
   const options = { transport, game: morris };
   const saved = sessionStorage.getItem(SAVED);
   const session = saved

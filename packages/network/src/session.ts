@@ -118,6 +118,8 @@ export interface MatchState {
   /** Null in a match without clocks. */
   readonly clock: MatchClock | null;
   readonly latency: number | null;
+  /** The players are linked through public relays, not directly. */
+  readonly relayed: boolean;
 }
 
 const text = fields.token;
@@ -572,6 +574,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
         overdue: this.#overdue,
       },
       latency: this.#latency,
+      relayed: this.#link !== null && (this.#transport.isRelayed?.(this.#link.peer.id) ?? false),
     });
   }
 
@@ -1050,6 +1053,10 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
     this.#resync();
   }
 
+  #selfIdFor(peer: Peer): string {
+    return this.#transport.selfIdFor?.(peer.id) ?? this.#transport.selfId;
+  }
+
   #proofParts(from: string, to: string, fromNonce: string, toNonce: string): string[] {
     // Naming both ends stops a third peer from passing one player's proof to the other.
     return ['zeroluck-player-1', this.#matchId ?? '', from, to, fromNonce, toNonce];
@@ -1075,7 +1082,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
     const proof = this.#matchId
       ? await prove(
           this.#identity.playerSecret,
-          this.#proofParts(this.#transport.selfId, peer.id, nonce, hello.nonce),
+          this.#proofParts(this.#selfIdFor(peer), peer.id, nonce, hello.nonce),
         )
       : null;
     if (this.#stopped || peer.nonce !== nonce) return;
@@ -1087,7 +1094,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
     if (!hello || ack.nonce !== hello.nonce || ack.echo !== nonce) return;
     if (this.#link && (this.#link.peer === peer || !this.#paired)) return;
     if (this.#paired) {
-      const parts = this.#proofParts(peer.id, this.#transport.selfId, ack.nonce, nonce);
+      const parts = this.#proofParts(peer.id, this.#selfIdFor(peer), ack.nonce, nonce);
       const proven = ack.proof !== null && (await verifyProof(this.#peerSecret ?? '', parts, ack.proof));
       if (this.#stopped || peer.nonce !== nonce || this.#peers.get(peer.id) !== peer) return;
       if (!proven) return this.#run(() => this.#refuse(peer));

@@ -143,7 +143,8 @@ export const en = {
   'result.moves': { one: '{count} move', other: '{count} moves' },
   'result.rematch': 'Play again',
 
-  'room.ip': 'You connect to each other directly, so each of you may see the other’s IP address.',
+  'room.ip':
+    'You connect to each other directly, so each of you may see the other’s IP address. If a network blocks that, encrypted moves go through public servers.',
   'room.badLink': 'This link is incomplete',
   'room.badLink.text': 'Part of it was lost on the way. Ask your friend to copy it again.',
   'room.unsupported': 'This browser cannot play online',
@@ -165,6 +166,7 @@ export const en = {
   'room.waitingHost.text': 'Your friend needs to have the game open too.',
   'room.leave': 'Leave',
   'online.turn': 'Opponent’s turn',
+  'online.relayed': 'Through public servers',
   'online.reconnecting': 'Reconnecting',
   'online.reconnecting.text': 'The game is saved. Waiting for your opponent.',
   'online.offline': 'You are offline',
@@ -204,7 +206,7 @@ export const en = {
     'Players find each other through public servers, and none can be reached. Check your internet and try again.',
   'problem.blocked': 'Your networks block a direct connection',
   'problem.blocked.text':
-    'You found each other but could not connect. Switching one device to another network, such as mobile data, often helps.',
+    'The way through public servers did not work either. Reload the page on both devices, or switch one of them to another network, such as mobile data.',
   'problem.link': 'This link does not fit the game',
   'problem.link.text': 'Part of it is wrong. Ask your friend to send it again.',
   'problem.linkHost': 'Someone opened a damaged link',

@@ -8,12 +8,16 @@
     ".": "./src/index.ts",
     "./invite": "./src/invite.ts",
     "./trystero": "./src/trystero.ts",
+    "./relay": "./src/relay.ts",
+    "./fallback": "./src/fallback.ts",
     "./memory": "./src/memory.ts"
   },
   "scripts": {
-    "smoke:webrtc": "node scripts/webrtc-smoke.mjs"
+    "smoke:webrtc": "node scripts/webrtc-smoke.mjs",
+    "smoke:relay": "node scripts/webrtc-smoke.mjs --blocked"
   },
   "dependencies": {
+    "@noble/secp256k1": "3.3.0",
     "@zeroluck/clock": "workspace:*",
     "trystero": "0.27.0"
   },

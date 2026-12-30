@@ -120,7 +120,7 @@ export function OnlineTable({
 
   return (
     <div className={result ? 'table online finished' : 'table online'}>
-      <TableBar title={name} exit={t('room.leave')} />
+      <TableBar title={name} text={match.relayed ? t('online.relayed') : ''} exit={t('room.leave')} />
       <main id="content" tabIndex={-1} className="table-stage" aria-label={name}>
         <BoardStage
           view={position.view}
