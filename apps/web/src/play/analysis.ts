@@ -1,6 +1,7 @@
 import type { Side } from '@zeroluck/engine';
 import type { Analysis } from '@zeroluck/storage';
 import type { Game } from './definition';
+import { waysOf } from './hand';
 import { type Ply, type Position, turnsOf } from './timeline';
 
 /** How much better a side stands. Only `forced` is certain. */
@@ -93,11 +94,13 @@ const COARSE = 8;
 /** Null for a move without a place on the board, or one that is not possible here. */
 export function markOf(game: Game, position: Position, code: number | null): Marked | null {
   const option = position.options.find((o) => o.code === code);
-  const points = option ? game.presses(option.move, position) : [];
-  const target = points.at(-1);
+  const ways = option ? waysOf(game.presses(option.move, position)) : [];
+  const picked = ways[0]?.slice(0, -1) ?? [];
+  // The last press may leave a choice of points, and all of them are marked.
+  const targets = new Set(ways.flatMap((way) => way.slice(picked.length, picked.length + 1)));
+  const [target] = targets;
   if (target === undefined) return null;
-  const picked = points.slice(0, -1);
   // Such boards are too full of points to mark one as free, so the move is aimed at.
   const aimed = picked.length === 0 && game.grid(position.view).across > COARSE ? target : null;
-  return { selected: picked[0] ?? aimed, picked, targets: new Set([target]), showHints: true };
+  return { selected: picked[0] ?? aimed, picked, targets, showHints: true };
 }

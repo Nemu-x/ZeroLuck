@@ -6,6 +6,7 @@ import { useI18n } from '../app/i18n';
 import { sideName } from '../app/labels';
 import { type Standing, standingOf, stretchesOf, type TurningPoint, turningPoints } from '../play/analysis';
 import type { TableState } from '../play/controller';
+import { buttonsOf } from '../play/hand';
 import { notationOf } from '../play/timeline';
 import type { ReviewControl } from './useAnalysis';
 
@@ -65,15 +66,24 @@ function Findings({ analysis, ...view }: ViewProps & { analysis: Analysis }) {
   const points = useMemo(() => turningPoints(game, plies, analysis), [game, plies, analysis]);
   const best = analysis.best[shown] ?? null;
   const played = plies[shown];
-  const notation = useMemo(() => (best === null ? '' : notationOf(game, best)), [game, best]);
+  const position = state.positions[shown];
+  const names = useMemo(() => {
+    // A move that is made with a button is called by it, not by the engine's short form.
+    const buttons = position ? buttonsOf(game, position) : [];
+    return (code: number) => {
+      const label = buttons.find((button) => button.code === code)?.label;
+      return label ? t('analysis.button', { name: t(label) }) : notationOf(game, code);
+    };
+  }, [game, position, t]);
+  const preferred = useMemo(() => (best === null ? '' : names(best)), [names, best]);
   return (
     <>
       <p className="analysis-now">
         <strong>{sayPosition(context, analysis, shown) || t('analysis.over')}</strong>
-        {notation && (
+        {preferred && (
           <span>
-            {t(played?.code === best ? 'analysis.same' : 'analysis.best', { move: notation })}
-            {played && played.code !== best && `. ${t('analysis.played', { move: played.notation })}`}
+            {t(played?.code === best ? 'analysis.same' : 'analysis.best', { move: preferred })}
+            {played && played.code !== best && `. ${t('analysis.played', { move: names(played.code) })}`}
           </span>
         )}
       </p>

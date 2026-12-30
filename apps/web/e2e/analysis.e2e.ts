@@ -168,6 +168,8 @@ async function screens(browser: Browser, size: keyof typeof SIZES, locale: strin
     ['morris', 'standard'],
     ['bagh-chal', 'standard'],
     ['gomoku', 'freestyle'],
+    ['hex', '7x7'],
+    ['fanorona', 'standard'],
   ] as const) {
     await open(page, await finished(game, variant, [1, 3]));
     if (game === 'morris') await shoot('1-before', true);

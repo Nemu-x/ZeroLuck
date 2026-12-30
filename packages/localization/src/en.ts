@@ -232,6 +232,7 @@ export const en = {
   'analysis.forced': 'Forced win: {side}',
   'analysis.over': 'The game is over',
   'analysis.best': 'The engine prefers {move}',
+  'analysis.button': '“{name}”',
   'analysis.same': 'The engine would play {move} too',
   'analysis.played': 'Played: {move}',
   'analysis.better': '{side} better',

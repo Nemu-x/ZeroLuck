@@ -238,6 +238,7 @@ export const ru: Catalogue = {
   'analysis.forced': 'Форсированный выигрыш: {side}',
   'analysis.over': 'Партия окончена',
   'analysis.best': 'Движок предпочитает {move}',
+  'analysis.button': '«{name}»',
   'analysis.same': 'Движок тоже сыграл бы {move}',
   'analysis.played': 'Сыграно: {move}',
   'analysis.better': 'Лучше: {side}',

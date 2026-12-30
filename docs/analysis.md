@@ -8,7 +8,7 @@ Every game counts its scores in its own way, so they are turned into one number:
 
     share = 1 / (1 + exp(-score / scale))
 
-The `scale` of a game is measured, not guessed. `ai-lab <game> calibrate` lets Advanced play itself, judges positions along the way and finds the scale that predicts the results best. Measured in December 2026 with `--pairs 300 --plies 6` (Gomoku 400 pairs):
+The `scale` of a game is measured, not guessed. `ai-lab <game> calibrate` lets Advanced play itself, judges positions along the way and finds the scale that predicts the results best. Measured in December 2026 with `--pairs 300 --plies 6` (Gomoku 400 pairs; Hex 160 pairs with `--plies 3`, played by Expert because the lower levels err too often to show a pattern):
 
 | Game | Positions | Scale used | Best fit |
 | --- | --- | --- | --- |
@@ -16,6 +16,8 @@ The `scale` of a game is measured, not guessed. `ai-lab <game> calibrate` lets A
 | Twelve Men's Morris | 1,782 | 200 | 220 |
 | Bagh-Chal | 4,143 | 270 | 268 |
 | Gomoku | 992 | 700 | 712 |
+| Hex | 582 | 500 | 506 |
+| Fanorona | 2,791 | 500 | 550 |
 
 The fit describes this engine's games. It has not been compared with games between people.
 
@@ -33,7 +35,7 @@ The interface shows words instead of numbers:
 
 ## Limits
 
-- A position gets at most 300,000 nodes of search, or 100,000 in Gomoku. There is no time limit, so every device comes to the same result. The interface shows the number.
+- A position gets at most 300,000 nodes of search, but 100,000 in Gomoku and 50,000 in Fanorona. Hex has no such search: there it is 10,000 trial games. There is no time limit, so every device comes to the same result. The interface shows the number.
 - The engine can be wrong. It may miss a plan that needs more depth, and then the line moves without anybody having made a mistake.
 - The game is judged from the end to the beginning. The search remembers what it found, so earlier positions profit from later ones.
 
