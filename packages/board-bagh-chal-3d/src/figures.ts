@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { carve, ellipsoid, type Field, limb, mesh, mirrored, tube, union } from './sculpt';
+import { carve, ellipsoid, type Field, limb, mesh, mirrored, tube, union } from '@zeroluck/board-kit-3d/sculpt';
 
 /** Figures stand on y = 0 and look along +z. Grid cells from coarse to fine. */
 export type Detail = 'low' | 'medium' | 'high';
