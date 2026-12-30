@@ -38,6 +38,21 @@ async function scene(page: Page) {
   return { box };
 }
 
+const TO = 'Choose where to go';
+type Path = readonly (readonly [x: number, y: number, title?: string])[];
+/** Where to press for a first move that takes more than one press, and what the page says after each. */
+const PATHS: Readonly<Record<string, Readonly<Record<'desktop' | 'phone', Path>>>> = {
+  // d3 to e3 has black men in front and behind, so f3 says which ones to take.
+  fanorona: {
+    desktop: [[0.5, 0.36, TO], [0.5, 0.46, 'Which men do you take?'], [0.5, 0.545]],
+    phone: [[0.5, 0.38, TO], [0.5, 0.46, 'Which men do you take?'], [0.5, 0.54]],
+  },
+  // The attacker on f2 stands in front of the others and has room beside him.
+  hnefatafl: { desktop: [[0.5, 0.71, TO], [0.56, 0.71]], phone: [[0.5, 0.65, TO], [0.56, 0.65]] },
+  // The pawn in the middle of level B, and the cell in front of it.
+  raumschach: { desktop: [[0.655, 0.695, TO], [0.655, 0.64]], phone: [[0.746, 0.695, TO], [0.746, 0.64]] },
+};
+
 for (const [name, viewport, still] of [
   ['desktop', { width: 1440, height: 900 }, true],
   ['phone', { width: 390, height: 844 }, false],
@@ -76,6 +91,46 @@ for (const [name, viewport, still] of [
       expect(errors).toEqual([]);
     });
 
+    test('a piece in the hand goes back to its place on the 3D board', async ({ page, browserName }) => {
+      await needs3D(page, browserName);
+      const use = async (board: string) => {
+        await page.evaluate((settings) => localStorage.setItem('zeroluck.settings', settings), JSON.stringify({ board, reduceMotion: true }));
+        await page.reload();
+      };
+      // Without a graphics card every press takes seconds in 3D, so the pieces are placed on the flat board.
+      await page.goto('/#/morris');
+      await use('flat');
+      await start(page, [/One device/]);
+      const placing = 'd3 d2 d1 a4 a1 g1 g4 d6 d7 f4 e4 c4 c3 b4 d3 d3 e3 c5 f2';
+      for (const name of placing.split(' ')) await point(page, name).click();
+      await expect.poll(async () => (await savedMoves(page)).length).toBe(19);
+      await use('low');
+      const { box } = await scene(page);
+      const d7 = () => page.mouse.click(box.x + box.width / 2, box.y + box.height * (name === 'phone' ? 0.27 : 0.2));
+      const picked = page.locator('.stage-keys .point[aria-pressed="true"]');
+
+      await d7();
+      await expect(picked).toHaveAccessibleName(/^d7,/);
+      await page.screenshot({ path: `test-results/screens/3d-${name}-picked.png` });
+      await d7();
+      await expect(picked).toHaveCount(0);
+
+      await point(page, 'c5').press('Enter');
+      await expect(picked).toHaveAccessibleName(/^c5,/);
+      // The flat board lies on top while the keyboard is in use.
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      await d7();
+      await expect(picked).toHaveAccessibleName(/^d7,/);
+      await page.keyboard.press('Escape');
+      await expect(picked).toHaveCount(0);
+
+      await d7();
+      await expect(picked).toHaveCount(1);
+      await page.mouse.click(box.x + 6, box.y + 6);
+      await expect(picked).toHaveCount(0);
+      expect(await savedMoves(page)).toHaveLength(19);
+    });
+
     for (const game of ['bagh-chal', 'gomoku', 'twelve-mens-morris', 'hex', 'fanorona', 'hnefatafl', 'raumschach'] as const) {
       test(`the 3D board of ${game} takes a press`, async ({ page, browserName }) => {
         await needs3D(page, browserName);
@@ -85,25 +140,15 @@ for (const [name, viewport, still] of [
         const { box } = await scene(page);
         const before = await page.screenshot({ clip: box });
         const confirm = page.getByRole('button', { name: 'Place here' });
-        const landing = page.getByRole('heading', { name: 'Choose where to go' });
-        if (game === 'raumschach') {
-          // The pawn in the middle of level B, and the cell in front of it.
-          for (const y of [0.695, 0.64]) {
-            await page.mouse.click(box.x + box.width * (name === 'phone' ? 0.746 : 0.655), box.y + box.height * y);
-            await page.waitForTimeout(150);
-          }
+        const path = PATHS[game]?.[name] ?? [];
+        for (const [u, v, title] of path) {
+          await page.mouse.click(box.x + box.width * u, box.y + box.height * v);
+          if (title) await expect(page.getByRole('heading', { name: title })).toBeVisible();
         }
-        for (let y = game === 'fanorona' ? 0.33 : 0.5; y < 0.75 && (await savedMoves(page)).length === 0; y += 0.03) {
+        for (let y = 0.5; path.length === 0 && y < 0.75 && (await savedMoves(page)).length === 0; y += 0.03) {
           await page.mouse.click(box.x + box.width / 2, box.y + box.height * y);
           await page.waitForTimeout(150);
           if (await confirm.isVisible()) await confirm.click();
-          // A man of Fanorona is in the hand. The empty point is in the middle of the board.
-          // The attacker of Hnefatafl stands in front of the others and has room beside him.
-          for (const middle of [0.46, 0.5, 0.42]) {
-            const [u, v] = game === 'hnefatafl' ? [middle + 0.14, y] : [0.5, middle];
-            if (await landing.isVisible()) await page.mouse.click(box.x + box.width * u, box.y + box.height * v);
-            await page.waitForTimeout(150);
-          }
         }
         await expect.poll(async () => (await savedMoves(page)).length).toBe(1);
         // Let the piece land before the picture is taken.

@@ -26,7 +26,7 @@ export interface BoardProps<V, M> {
   readonly player: Side;
   /** The point or cell picked up so far, if any. */
   readonly selected: number | null;
-  /** Points that are meaningful to click now. Empty when input is not allowed. */
+  /** Points where a press leads on to a move. Empty when input is not allowed. */
   readonly targets: ReadonlySet<number>;
   /** Mark `targets` visibly. When false they stay clickable but unmarked. */
   readonly showHints: boolean;
@@ -34,7 +34,11 @@ export interface BoardProps<V, M> {
   readonly winner: Side | null;
   readonly flipped: boolean;
   readonly reducedMotion: boolean;
-  readonly onPoint: (point: number) => void;
+  /**
+   * Any point that was pressed, not only one of `targets`: the app puts a piece back,
+   * takes another or says why not. Null for a press beside all points.
+   */
+  readonly onPoint: (point: number | null) => void;
 }
 
 export interface MorrisBoardProps extends BoardProps<MorrisView, MorrisMove> {

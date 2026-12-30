@@ -4,7 +4,7 @@ import { MatchSession, type MatchState, type Transport } from '@zeroluck/network
 import { type GameRecord, type GameResult, type Room, type RoomStore, versioned } from '@zeroluck/storage';
 import type { GameEvent, TableInput, TableState } from '../play/controller';
 import type { Game } from '../play/definition';
-import { EMPTY_HAND, freshHand, type Hand, tap } from '../play/hand';
+import { EMPTY_HAND, freshHand, type Hand, putBack, tap } from '../play/hand';
 import { parseOutcome, Timeline } from '../play/timeline';
 
 export interface OnlineDeps {
@@ -106,6 +106,14 @@ export class OnlineGame implements TableInput {
     }
     this.#hand = action.hand;
     if (action.type === 'refuse') this.#deps.onEvent?.('refused');
+    this.#emit();
+  };
+
+  readonly drop = (): void => {
+    if (!this.#timeline || !this.#state.table?.canAct) return;
+    const hand = putBack(this.#game, this.#timeline.current, this.#hand);
+    if (hand === this.#hand) return;
+    this.#hand = hand;
     this.#emit();
   };
 

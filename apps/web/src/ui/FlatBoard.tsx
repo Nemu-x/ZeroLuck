@@ -102,6 +102,10 @@ export function FlatBoard(props: FlatBoardProps) {
       viewBox={props.viewBox}
       role="group"
       aria-label={t('board.label')}
+      onClick={(event) => {
+        if (!lifted.current && !(event.target as Element).closest('.point')) onPoint(null);
+        lifted.current = false;
+      }}
       {...(fine && {
         onPointerDown: (event: PointerEvent) => {
           lifted.current = false;
@@ -133,7 +137,6 @@ export function FlatBoard(props: FlatBoardProps) {
             aria-pressed={point === selected}
             onClick={() => {
               if (!lifted.current) onPoint(point);
-              lifted.current = false;
             }}
             onFocus={() => setFocused(point)}
             onKeyDown={(event) => onKeyDown(event, point)}

@@ -2,7 +2,7 @@ import { budgetOf } from '@zeroluck/ai-worker';
 import { type ClockView, GameClock } from '@zeroluck/clock';
 import { type GameRecord, type Seat, versioned } from '@zeroluck/storage';
 import type { Game, Sound } from './definition';
-import { EMPTY_HAND, freshHand, type Hand, tap } from './hand';
+import { EMPTY_HAND, freshHand, type Hand, putBack, tap } from './hand';
 import { beforeTurn, rebuild, type Timeline } from './timeline';
 
 export interface Thinker {
@@ -29,6 +29,8 @@ export interface TableState {
 export interface TableInput {
   /** With `aim`, a single press only proposes a move. */
   readonly press: (point: number, aim?: boolean) => void;
+  /** Puts back what is in the hand. */
+  readonly drop: () => void;
   /** Plays a legal move directly: a confirmed one, or one without a place on the board. */
   readonly act: (code: number) => void;
 }
@@ -184,6 +186,14 @@ export class GameController implements TableInput {
     }
     this.#hand = action.hand;
     if (action.type === 'refuse') this.#deps.onEvent?.('refused');
+    this.#emit();
+  };
+
+  readonly drop = (): void => {
+    if (!this.#canAct()) return;
+    const hand = putBack(this.game, this.#timeline.current, this.#hand);
+    if (hand === this.#hand) return;
+    this.#hand = hand;
     this.#emit();
   };
 

@@ -17,7 +17,7 @@ import { AnalysisPanel, sayPosition } from '../ui/Analysis';
 import { BoardStage } from '../ui/BoardStage';
 import { ClockVoice } from '../ui/clock';
 import { Confirm, IconButton, type Question } from '../ui/controls';
-import { Mark } from '../ui/icons';
+import { TableBar } from '../ui/TableBar';
 import { Message, Page } from '../ui/Page';
 import {
   History,
@@ -197,14 +197,8 @@ function Table({ controller }: { controller: GameController }) {
 
   return (
     <div className={result ? 'table finished' : 'table'}>
-      <header className="table-bar">
-        <a className="brand" href={href.home} aria-label={t('nav.home')} title={t('nav.home')}>
-          <Mark />
-        </a>
-        <h1>{name}</h1>
-        {/* The levels of two computers stand beside their names. */}
-        <p>{watched ? t('player.computer') : opponentLabel(t, record)}</p>
-      </header>
+      {/* The levels of two computers stand beside their names. */}
+      <TableBar title={name} text={watched ? t('player.computer') : opponentLabel(t, record)} exit={t('nav.toHome')} />
       <main id="content" tabIndex={-1} className="table-stage" aria-label={name}>
         <BoardStage
           view={position.view}
@@ -219,6 +213,7 @@ function Table({ controller }: { controller: GameController }) {
           flipped={flipped}
           reducedMotion={reducedMotion}
           onPress={controller.press}
+          onDrop={controller.drop}
         />
       </main>
       <div className="seat-top">

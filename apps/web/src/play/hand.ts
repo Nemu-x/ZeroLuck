@@ -53,6 +53,13 @@ export function freshHand(game: Game, position: Position): Hand {
   return forced ? { ...EMPTY_HAND, picked: [first] } : EMPTY_HAND;
 }
 
+/** The hand after everything that can be put back is back on the board. */
+export function putBack(game: Game, position: Position, hand: Hand): Hand {
+  const fresh = freshHand(game, position);
+  const same = !hand.aimed && !hand.notice && hand.picked.length === fresh.picked.length;
+  return same ? hand : fresh;
+}
+
 /** Points worth pressing now: pieces that can move, or where the picked one can go. */
 export function targetsOf(game: Game, position: Position, hand: Hand): ReadonlySet<number> {
   const { picked } = hand;
