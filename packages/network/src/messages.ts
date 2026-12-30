@@ -1,10 +1,12 @@
+import { isLeft, parseControl, type TimeControl } from '@zeroluck/clock';
 import { flag, integer, list, nullable, object, oneOf, text } from './schema';
-import type { Infer } from './schema';
+import type { Check, Infer } from './schema';
 
-export const PROTOCOL_VERSION = 1;
+/** Version 2 added clocks. */
+export const PROTOCOL_VERSION = 2;
 export const MAX_MOVES = 8192;
-/** Only `sync` carries a move list, so everything else stays small. */
-export const MAX_SYNC_LENGTH = 128 * 1024;
+/** Only `sync` carries lists of moves and times, so everything else stays small. */
+export const MAX_SYNC_LENGTH = 192 * 1024;
 export const MAX_MESSAGE_LENGTH = 2048;
 
 const token = text(/^[\w-]{1,64}$/);
@@ -14,6 +16,10 @@ const count = integer(0xffff_ffff);
 const ply = integer(MAX_MOVES);
 const code = integer(0xffff_ffff);
 const side = oneOf(0, 1);
+/** Milliseconds a player has left. */
+const left: Check<number> = isLeft;
+const control: Check<TimeControl> = (v): v is TimeControl =>
+  parseControl(v) !== null && Object.keys(v as object).length === 2;
 
 const head = <const T extends string>(t: T) => ({ v: oneOf(PROTOCOL_VERSION), t: oneOf(t) });
 /** `seq` numbers the reliable messages of one sender on one link. */
@@ -21,7 +27,7 @@ const reliable = <const T extends string>(t: T) => ({ ...head(t), link: token, s
 
 export const sidePreference = oneOf(0, 1, 'random');
 export const offerKind = oneOf('draw', 'undo', 'rematch');
-export const fields = { token, name, count, ply, code, side };
+export const fields = { token, name, count, ply, code, side, left, control };
 
 const schemas = {
   hello: object({
@@ -41,6 +47,8 @@ const schemas = {
     matchId: token,
     variant: name,
     hostSide: sidePreference,
+    /** Null without clocks. */
+    clock: nullable(control),
     commitment: token,
     playerSecret: token,
   }),
@@ -65,7 +73,12 @@ const schemas = {
     round: count,
     undos: count,
     moves: list(code, MAX_MOVES),
+    /** What was left after each move. Empty without clocks. */
+    lefts: list(left, MAX_MOVES),
+    /** What the sender has left now. */
+    left: nullable(left),
     resigned: flag,
+    timedOut: flag,
     drawn: flag,
     stateHash: token,
   }),
@@ -85,6 +98,8 @@ const schemas = {
     code,
     prevHash: token,
     stateHash: token,
+    /** What the sender has left after this move. */
+    left: nullable(left),
   }),
   offer: object({
     ...reliable('offer'),
@@ -104,6 +119,8 @@ const schemas = {
     stateHash: token,
   }),
   resign: object({ ...reliable('resign'), round: count, ply }),
+  /** My own time has run out. */
+  flag: object({ ...reliable('flag'), round: count, ply }),
   result: object({
     ...reliable('result'),
     matchId: token,

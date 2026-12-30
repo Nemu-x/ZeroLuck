@@ -4,6 +4,8 @@ export interface ThinkRequest {
   readonly state: Uint8Array;
   /** One of the names in `LEVELS`. */
   readonly level: string;
+  /** Multiplies the thinking time of the level, for a computer that is short of time. */
+  readonly timeScale?: number;
 }
 
 export type ThinkResponse =

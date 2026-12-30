@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { AiCancelled, AiClient, AiFailed, type WorkerLike } from '../src/index';
+import { AiCancelled, AiClient, AiFailed, budgetOf, type Level, type WorkerLike } from '../src/index';
 import type { ThinkRequest } from '../src/protocol';
 
 class FakeWorker implements WorkerLike {
@@ -83,4 +83,32 @@ test('dispose terminates the worker and settles the request', async () => {
   client.dispose();
   await expect(move).rejects.toBeInstanceOf(AiCancelled);
   expect(worker(0).terminate).toHaveBeenCalled();
+});
+
+const LEVEL_NUMBERS: readonly Level[] = [1, 2, 3, 4, 5];
+
+test.each([
+  ['3+2', 180, 2],
+  ['5+3', 300, 3],
+  ['30+0', 1_800, 0],
+  ['1+0', 60, 0],
+])('with %s the computer never runs out of time, even if every turn has many actions', (_, initial, increment) => {
+  for (const level of LEVEL_NUMBERS) {
+    for (const actions of [1, 2, 8]) {
+      let left = initial * 1_000;
+      for (let turn = 0; turn < (increment ? 400 : 60); turn++) {
+        for (let i = 0; i < actions; i++) left -= budgetOf(level, left, increment * 1_000).spend;
+        expect(left).toBeGreaterThan(0);
+        left += increment * 1_000;
+      }
+    }
+  }
+});
+
+test('levels think as usual while there is time', () => {
+  for (const level of LEVEL_NUMBERS) expect(budgetOf(level, 600_000, 5_000).scale).toBe(1);
+  // The three lower ones do so in the fastest preset too, and nearly to its end.
+  for (const level of [1, 2, 3] as const) expect(budgetOf(level, 20_000, 2_000).scale).toBe(1);
+  expect(budgetOf(5, 180_000, 2_000).scale).toBeCloseTo(0.69, 2);
+  expect(budgetOf(5, 5_000, 2_000).scale).toBeLessThan(0.1);
 });

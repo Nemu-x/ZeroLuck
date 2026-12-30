@@ -1,6 +1,6 @@
 import { createTranslate } from '@zeroluck/localization';
 import { InMemoryHub } from '@zeroluck/network/memory';
-import type { GameRecord } from '@zeroluck/storage';
+import { type GameRecord, parseRecord, type TimeControl } from '@zeroluck/storage';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Game } from '../play/definition';
 import { rebuild } from '../play/timeline';
@@ -18,9 +18,9 @@ beforeAll(async () => {
 });
 afterEach(closeAll);
 
-async function pair(game = morris): Promise<[Device, Device]> {
+async function pair(game = morris, clock: TimeControl | null = null): Promise<[Device, Device]> {
   const hub = new InMemoryHub();
-  const host = new Device(game, hub, 'H', { variant: game.variants[0], side: 0 });
+  const host = new Device(game, hub, 'H', { variant: game.variants[0], side: 0, clock });
   const guest = new Device(game, hub, 'G');
   await host.enter();
   await guest.enter();
@@ -98,6 +98,35 @@ test('each finished round is archived once and a rematch swaps sides', async () 
   expect(host.table.record.id).not.toBe(host.archived[0]?.id);
   expect(host.table.record.result).toBeNull();
   expect(guest.table.canAct).toBe(true);
+});
+
+test('an online game with clocks keeps them in both records, over a reload and a rematch', async () => {
+  const control = { initial: 300, increment: 3 };
+  const [host, guest] = await pair(morris, control);
+  expect(guest.table.clock).toMatchObject({ control, left: [300_000, 300_000], running: null });
+  host.game.press(0);
+  await settled(host, guest);
+  expect(guest.table.clock?.running).toBe(1);
+  guest.crash();
+  await guest.enter();
+  await settled(host, guest);
+  guest.game.press(5);
+  await settled(host, guest);
+  expect(host.table.clock?.lefts[1]).toBeGreaterThan(295_000);
+  guest.game.resign();
+  await vi.waitFor(() => expect([host.archived.length, guest.archived.length]).toEqual([1, 1]));
+  const [mine, theirs] = [host.archived[0] as GameRecord, guest.archived[0] as GameRecord];
+  expect(mine).toMatchObject({ v: 2, clock: { control } });
+  expect(theirs.clock?.lefts).toEqual(mine.clock?.lefts);
+  for (const saved of [mine, theirs]) {
+    expect(parseRecord(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
+    expect(rebuild(morris, saved)).not.toBeNull();
+  }
+  host.game.rematch();
+  await vi.waitFor(() => expect(guest.match.offer?.kind).toBe('rematch'));
+  guest.game.rematch();
+  await vi.waitFor(() => expect([host.match.round, guest.match.round]).toEqual([1, 1]));
+  expect(host.table.record.clock).toEqual({ control, lefts: [], left: [300_000, 300_000] });
 });
 
 test('an agreed draw is archived as one', async () => {

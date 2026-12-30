@@ -4,6 +4,7 @@ import { InMemoryHub } from '@zeroluck/network/memory';
 import { computeStats, type GameRecord, parseRecord, type Room, RoomStore, sum, type Tally } from '@zeroluck/storage';
 import { afterEach, beforeAll, expect, test } from 'vitest';
 import morris from '../games/morris';
+import { loadGame } from '../games';
 import { rebuild, turnsOf } from '../play/timeline';
 import { closeAll, Device, settled } from './device';
 import { startEngine } from './engine';
@@ -109,3 +110,46 @@ test('the computer sees and plays the same', () => {
     expect(fresh().search(6, 100_000, 60_000).best).toBe(deep);
   }
 }, 60_000);
+
+/** Written by the first version with clocks. Never regenerate this file either. */
+interface Timed {
+  readonly export: { readonly games: readonly GameRecord[] };
+  readonly expected: Record<string, { hash: string; outcome: string }>;
+  readonly stats: Saved['stats'];
+  readonly rooms: readonly Room[];
+}
+const timed = async () =>
+  JSON.parse(await readFile(new URL('../../fixtures/v0.1-clocks.json', import.meta.url), 'utf8')) as Timed;
+
+test('games saved with a clock or an opening open unchanged and count the same', async () => {
+  const { export: file, expected, stats } = await timed();
+  expect(file.games.map((game) => game.id)).toHaveLength(5);
+  for (const row of file.games) {
+    expect(parseRecord(row)).toEqual(row);
+    expect(rebuild(await loadGame(row.game), row), row.id).not.toBeNull();
+    const engine = new Engine(row.game, row.variant);
+    for (const code of row.moves) engine.apply(code);
+    expect({ hash: engine.stateHash(), outcome: engine.outcome }).toEqual(expected[row.id]);
+  }
+  const { levels, online, shared } = computeStats(file.games);
+  expect({ levels: levels.map(sum), online: sum(online), shared }).toEqual(stats);
+});
+
+test('a running online match with clocks goes on with the time that was left', async () => {
+  const { rooms } = await timed();
+  const hub = new InMemoryHub();
+  const devices = rooms.map((room, i) => {
+    const device = new Device(morris, hub, `T${i}`);
+    device.room = room;
+    return device;
+  }) as [Device, Device];
+  for (const device of devices) await device.enter();
+  await settled(...devices);
+  for (const [i, { table }] of devices.entries()) {
+    const before = rooms[i]?.game?.clock;
+    expect(table.clock?.lefts).toEqual(before?.lefts);
+    expect(table.clock?.control).toEqual({ initial: 900, increment: 10 });
+    expect(table.clock?.running).not.toBeNull();
+    for (const side of [0, 1] as const) expect(table.clock?.left[side]).toBeLessThanOrEqual(before?.left[side] ?? 0);
+  }
+});

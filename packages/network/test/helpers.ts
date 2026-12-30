@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { vi } from 'vitest';
-import { MatchSession } from '../src/index';
+import { MatchSession, PROTOCOL_VERSION } from '../src/index';
 import type { GameAdapter, GameDefinition, HostOptions, SessionOptions } from '../src/index';
 import { InMemoryHub, InMemoryTransport } from '../src/memory';
 import type { Faults } from '../src/memory';
@@ -97,7 +97,7 @@ export class LabHub extends InMemoryHub {
       .filter((s) => s.from === from && s.message.link === last?.message.link && s.message.t !== 'ack')
       .map((s) => Number(s.message.seq ?? 0));
     super.route(
-      JSON.stringify({ v: 1, link: last?.message.link, seq: Math.max(0, ...seqs) + 1, ...body }),
+      JSON.stringify({ v: PROTOCOL_VERSION, link: last?.message.link, seq: Math.max(0, ...seqs) + 1, ...body }),
       from,
       to,
     );

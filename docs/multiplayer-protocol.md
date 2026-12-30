@@ -1,6 +1,6 @@
 # Multiplayer protocol
 
-Version 1. The code is in `packages/network`. What it cannot do is in [multiplayer-limitations.md](multiplayer-limitations.md).
+Version 2, which added [clocks](#clocks). The code is in `packages/network`. What it cannot do is in [multiplayer-limitations.md](multiplayer-limitations.md).
 
 Two browsers talk directly over WebRTC. Each runs its own copy of the rules engine. Only moves and match actions are sent, never positions, and both sides check everything they receive.
 
@@ -28,11 +28,11 @@ Every message has `v` (protocol version) and `t` (type). Unknown or missing fiel
 2. Each side answers with `hello-ack`, echoing the other's nonce and adding a proof of identity.
 3. The two nonces together name the link. Messages naming another link are ignored, so nothing left over from an earlier connection can be mistaken for current.
 
-Another `v` in a `hello`, another `gameId`, `rulesetVersion`, unknown variant or a different starting position ends the match with status `version-mismatch` and a typed reason. Future versions must keep `v` and `t: "hello"`. Once a match is paired, a foreign `v` is only shown as a hint, because it cannot be proven to come from the opponent.
+Another `v` in a `hello`, another `gameId`, `rulesetVersion`, unknown variant or a different starting position ends the match with status `version-mismatch` and a typed reason. Future versions must keep `v` and `t: "hello"`. Once a match is paired, a foreign `v` is only shown as a hint, because it cannot be proven to come from the opponent. Two players with different versions of the app cannot start a match. If only one of them reloads into a new version during a match, the match waits until the other has reloaded too.
 
 ### Pairing
 
-1. Host → `config`: match id, variant, side setting, SHA-256 of the host's seed, the host's player secret.
+1. Host → `config`: match id, variant, side setting, time control or `null`, SHA-256 of the host's seed, the host's player secret.
 2. Guest → `ready`: the guest's seed, player secret and the hash of its starting position.
 3. Host → `start`: the host's seed, the resulting side and the position hash.
 
@@ -42,21 +42,21 @@ For a random side, one bit of each seed is combined. The host is bound to its se
 
 The proof in `hello-ack` is an HMAC with the player's own secret over the match id, both transport peer ids and both nonces. The opponent received that secret during pairing. Naming the peer ids stops a third peer from relaying one player's proof as its own. A valid proof replaces an older connection of the same player, and anyone else is told `seat-taken`.
 
-`export()` returns plain JSON and `MatchSession.restore()` takes it back. Subscribers run before messages are sent, so an app that saves inside its subscriber never sends something it would forget after a reload.
+`export()` returns plain JSON and `MatchSession.restore()` takes it back. Subscribers run before messages are sent, so an app that saves inside its subscriber never sends something it would forget after a reload. The export has a `format` of its own. Format 1, from before clocks, is read as a match without a clock.
 
 ## Reliable messages
 
-After the link exists, these carry a sequence number per sender: `config`, `ready`, `start`, `sync`, `synced`, `move`, `offer`, `answer`, `commit`, `resign`, `result`.
+After the link exists, these carry a sequence number per sender: `config`, `ready`, `start`, `sync`, `synced`, `move`, `offer`, `answer`, `commit`, `resign`, `flag`, `result`.
 
 The receiver accepts only the next number. It answers each with `ack`, which holds the ply and state hash after processing, and is therefore also the move confirmation. Repeats get the same `ack` again. Unconfirmed messages are sent again after one second. `ping`, `pong`, `ack` and `error` are not numbered. A link that is silent for 20 seconds is given up.
 
 ## Moves
 
-`move` holds the match id, round, ply, move code, the hash before and the hash after. The receiver accepts it only if all of these hold: the game is running, it is the sender's turn, ply and previous hash match, the engine accepts the code, and the resulting hash matches. Otherwise the position stays as it was. Several moves in a row by one player are normal when a turn has several actions.
+`move` holds the match id, round, ply, move code, the hash before, the hash after, and the time the sender has left (`null` without clocks). The receiver accepts it only if all of these hold: the game is running, it is the sender's turn, ply and previous hash match, the engine accepts the code, and the resulting hash matches. Otherwise the position stays as it was. Several moves in a row by one player are normal when a turn has several actions.
 
 ## Resynchronizing
 
-After a reconnect, a rejected message or an unexpected hash, the peers make a new link and both send `sync` with their whole move list. Each side merges the two lists by the same rules and then compares `synced` fingerprints.
+After a reconnect, a rejected message or an unexpected hash, the peers make a new link and both send `sync` with their whole move list and, with clocks, the time left after each move and now. Each side merges the two lists by the same rules and then compares `synced` fingerprints.
 
 - One list must be the beginning of the other. Extra moves are replayed in a fresh engine and must all have been made by the peer's side.
 - An extra undo, draw or rematch counts only if this player had accepted it.
@@ -73,11 +73,27 @@ Such actions can cross moves on the way. One rule keeps both sides equal: whoeve
 - Two crossing resignations are a draw. A move that ends the game beats a resignation it crosses.
 - When a round ends, both send `result`. A difference leads to a resynchronization.
 
+## Clocks
+
+The rules for players are in [time-control.md](time-control.md). Without a clock all times are `null` or empty, and `flag` breaks the protocol.
+
+- **Each side is the authority on its own clock.** `left` in `move` is taken over as it is, except that it can never exceed what the sender had at the start of the action, plus the increment if the turn is over. A value more than 5 seconds above the receiver's own measurement sets `doubtful`. It never stops the match, and the clocks are not part of the state hashes, so they cannot cause a `desync`.
+- **Only the player whose time ran out says so**, with `flag`. It works like a resignation: that player makes no more moves, and the opponent settles it with `result` and the reason `time`. If the opponent sees the time run out and hears nothing for 5 seconds, `overdue` is set and nothing else happens.
+- The clocks run only while there is a link. When a link is lost, the player on move is charged for at most 20 seconds since the last message.
+- `sync` carries both: the sender's own times win over what the receiver measured, within the same limit.
+
+| Crossing on the way | What counts |
+| --- | --- |
+| `flag` and a move by the opponent | Cannot happen: it was not their turn |
+| `flag` and a resignation by the opponent | The resignation |
+| `flag` and an acceptance of a draw or an undo | The loss on time. The acceptance gets `commit` with `applied: false` |
+| A player accepted an offer, then their time ran out before `commit` | The offer. If the game goes on, `flag` follows |
+
 ## Protection against a hostile peer
 
 | Limit | Value |
 | --- | --- |
-| Message size | 2048 characters, `sync` 131072 |
+| Message size | 2048 characters, `sync` 196608 |
 | Moves per round | 8192 |
 | Message rate per peer | 40 per second, bursts of 80 |
 | Peers tracked | 8 |
@@ -98,7 +114,7 @@ Such actions can cross moves on the way. One rule keeps both sides equal: whoeve
 
 ## Tests
 
-`pnpm test` runs the protocol against a small game and the real Morris engine, including random runs with faults, drops and reloads. These use the in-memory transport and prove nothing about real networks.
+`pnpm test` runs the protocol against a small game and the real Morris engine, including random runs with faults, drops and reloads, with and without clocks. These use the in-memory transport and prove nothing about real networks.
 
 `pnpm --filter @zeroluck/network smoke:webrtc` plays between two headless Chromium contexts over real WebRTC and public relays. It is not part of `pnpm test`.
 

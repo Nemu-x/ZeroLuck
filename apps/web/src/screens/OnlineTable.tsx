@@ -10,6 +10,7 @@ import { problemOf } from '../online/problems';
 import type { TableState } from '../play/controller';
 import { selectedOf, targetsOf } from '../play/hand';
 import { BoardStage } from '../ui/BoardStage';
+import { ClockVoice } from '../ui/clock';
 import { Confirm, IconButton, type Question } from '../ui/controls';
 import { Mark } from '../ui/icons';
 import {
@@ -39,11 +40,12 @@ function promptOf(context: GameContextValue, match: MatchState, table: TableStat
     if (!live) return { title, text: problem?.title ?? t('online.reconnecting') };
     if (offer) return { title, text: t(offer.from === 'peer' ? 'online.rematch.offered' : 'online.rematch.sent') };
     if (declined === 'rematch') return { title, text: t('online.rematch.declined') };
-    return { title, text: resultReason(t, result) };
+    return { title, text: resultReason(t, table.record, result) };
   }
   if (!live) {
     if (!navigator.onLine) return { title: t('online.offline'), text: t('online.offline.text') };
-    return problem ?? { title: t('online.reconnecting'), text: t('online.reconnecting.text') };
+    const { title, text } = problem ?? { title: t('online.reconnecting'), text: t('online.reconnecting.text') };
+    return { title, text: match.clock && !problem?.final ? `${text} ${t('clock.stopped')}` : text };
   }
   if (match.resigning || offer?.accepted) return { title: t('online.wait'), text: '' };
   if (offer?.from === 'peer') {
@@ -54,9 +56,10 @@ function promptOf(context: GameContextValue, match: MatchState, table: TableStat
     : declined
       ? t(declined === 'undo' ? 'online.undo.declined' : 'online.draw.declined')
       : '';
-  if (!match.myTurn) return { title: t('online.turn'), text: news };
+  if (!match.myTurn) return { title: t('online.turn'), text: match.clock?.overdue ? t('clock.overdue') : news };
   const move = movePrompt(context, table);
-  return table.hand.notice || table.hand.aimed || !news ? move : { title: move.title, text: news };
+  const note = news || (match.clock?.doubtful ? t('clock.doubtful') : '');
+  return table.hand.notice || table.hand.aimed || !note ? move : { title: move.title, text: note };
 }
 
 /** True once `wrong` has lasted for a while. */
@@ -249,6 +252,7 @@ export function OnlineTable({
       <p className="sr-only" role="status">
         {[...sayLastTurn(context, table), prompt.title, prompt.text].filter(Boolean).join(' ')}
       </p>
+      <ClockVoice state={table} />
       <Confirm question={question} onClose={() => setQuestion(null)} />
     </div>
   );

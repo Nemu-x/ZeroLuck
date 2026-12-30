@@ -1,3 +1,4 @@
+import type { TimeControl } from '@zeroluck/clock';
 import { type GameRecord, parseRecord } from './record';
 
 /**
@@ -14,6 +15,8 @@ export interface Room {
   readonly hosting: {
     readonly variant: GameRecord['variant'];
     readonly side: 0 | 1 | 'random';
+    /** Absent without a clock. */
+    readonly clock?: TimeControl | null;
   } | null;
   /** The exported match session, opaque here. Null before the first connection. */
   readonly session: unknown;

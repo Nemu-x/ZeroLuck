@@ -128,6 +128,12 @@ main:focus-visible { outline: none; }
 .segment small { font-weight: 400; line-height: 1.3; }
 .segments input:checked + .segment { background: var(--surface); border-color: var(--accent); }
 .segments input:focus-visible + .segment { outline: 3px solid var(--accent); outline-offset: 2px; }
+.field { display: grid; gap: 10px; }
+.field > label { font-weight: 650; }
+select, .number-field input { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--control); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; }
+.numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.number-field { display: grid; gap: 4px; min-width: 0; }
+.number-field span { font-size: 0.95rem; }
 .side-choice { display: flex; align-items: center; gap: 8px; }
 .piece-icon { width: 30px; height: 31px; flex: none; overflow: visible; }
 /* Keeps a focused control clear of the fixed bar. */
@@ -215,17 +221,30 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 .seat.active { background: var(--surface); border-color: var(--line); }
 .seat-name { display: grid; line-height: 1.2; min-width: 0; }
 .to-move { padding: 2px 9px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 0.8rem; font-weight: 650; white-space: nowrap; }
-.seat-counts { margin-left: auto; display: grid; justify-items: end; gap: 5px; }
-.pips { display: flex; gap: 3px; }
+.clock { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-left: auto; padding: 3px 9px; border: 2px solid var(--line); border-radius: 10px; font-size: 1.25rem; font-weight: 650; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.seat-counts + .clock { margin-left: 0; }
+.clock.running { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.clock.low { border-color: var(--danger); color: var(--danger); }
+.clock.low.running { background: var(--danger); color: light-dark(#fff, #2b0a06); }
+.clock .icon { width: 18px; height: 18px; }
+.watch { display: grid; gap: 10px; margin-top: 8px; }
+.watch .button { flex: 1; gap: 8px; }
+.watch legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.watch .segment { min-height: 44px; padding: 4px; }
+.seat:has(.clock) .seat-name { flex: none; }
+.seat:has(.clock) .pips { margin-right: 0; padding-right: 4px; }
+.seat-counts { min-width: 0; margin-left: auto; display: grid; justify-items: end; gap: 5px; }
+/* The tracks give way when a wide font or a long clock needs the room, so the pieces overlap. */
+.pips, .captured { display: grid; grid-auto-flow: column; min-width: 0; }
+.pips { grid-auto-columns: minmax(0, 12px); margin-right: -3px; }
 .pip { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--control); opacity: 0.3; }
 .pip.side-0, .pip.side-1 { opacity: 1; }
 .pip.side-0 { background: #f3ecdb; }
 .pip.side-1 { background: #161b24; border-color: light-dark(#161b24, #c3cfdf); }
-.captured { display: flex; padding-left: 9px; }
-.captured i { display: flex; margin-left: -9px; }
+.captured { grid-auto-columns: minmax(0, 15px); padding-right: 5px; }
+.captured i { display: flex; }
 .captured .piece-icon { width: 20px; height: 21px; }
 .captured .missing { opacity: 0.22; filter: grayscale(1); }
-.captured i:has(~ .missing), .captured .missing { margin-left: -2px; }
 .tally { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .tally .piece-icon { width: 24px; height: 24px; }
 
@@ -352,6 +371,10 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
   .table:not(.finished, .lesson):has(.board.fine) .prompt { min-height: 162px; }
   .lesson:has(.board.fine) .prompt { min-height: 244px; }
 }
+/* A short phone: the board gives way, so that a watched game can be paused without scrolling. */
+@media (max-width: 559px) and (max-height: 640px) {
+  .table:has(.watch) { grid-template-rows: auto auto minmax(46dvh, 1fr) auto auto auto; }
+}
 @media (max-width: 599px), (max-height: 539px) {
   .coordinates { display: none; }
 }
@@ -364,6 +387,12 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
   .header .brand span { display: none; }
   .segments:has(> :nth-child(3):last-child) .segment { font-size: 0.9rem; }
   .pips { gap: 1px; }
+  .actions .icon-button { min-width: 40px; padding: 0 9px; }
+  .watch .button { padding: 0 8px; }
+  .numbers .button { padding: 0 8px; font-size: 0.95rem; }
+  .clock { font-size: 1.1rem; padding: 3px 7px; }
+  /* Beside a clock there is less room for the pieces. */
+  .seat:has(.clock) { gap: 8px; }
   .pip { width: 8px; height: 8px; }
   .prompt > .row > .button { padding: 0 10px; }
   .library li { column-gap: 10px; }

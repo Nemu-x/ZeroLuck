@@ -23,11 +23,14 @@ Only things that exist and were checked are listed as done.
 - Rules engines and AI for Hex and Fanorona, not in the app yet
 - 3D boards for Bagh-Chal and Gomoku in the app, not tried on a real phone
 - 3D boards for Hex, Hnefatafl and Fanorona, not in the app yet
+- Clocks on one device, against the computer and online, see `docs/time-control.md`
+- Games the computer plays against itself, with a repeatable opening
 
 ## Not done yet
 
 - Online play between different networks and on real phones is untested
 - TURN servers cannot be set in the app
+- Online clocks over real WebRTC, and the computer keeping its time on slow phones, are untested
 - Offline mode
 - Bagh-Chal, Gomoku and Twelve Men's Morris: Master against Expert at full thinking time is unmeasured
 - AI strength on phones, against people and against a solved database is unmeasured

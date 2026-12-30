@@ -1,3 +1,4 @@
+import { parseControl, type TimeControl } from '@zeroluck/clock';
 import { detectLocale, isLocale, type Locale } from '@zeroluck/localization';
 import { useSyncExternalStore } from 'react';
 
@@ -17,6 +18,10 @@ export interface Settings {
   readonly sound: boolean;
   readonly hints: boolean;
   readonly reduceMotion: boolean;
+  /** The time control chosen last. Null plays without a clock. */
+  readonly time: TimeControl | null;
+  /** The number of the last game the computer played against itself. */
+  readonly watched: number;
 }
 
 const KEY = 'zeroluck.settings';
@@ -27,6 +32,8 @@ const DEFAULTS: Settings = {
   sound: true,
   hints: true,
   reduceMotion: false,
+  time: null,
+  watched: 0,
 };
 
 /** Reads whatever is stored, replacing anything unusable with its default. */
@@ -48,6 +55,8 @@ export function parseSettings(text: string | null): Settings {
     sound: flag('sound'),
     hints: flag('hints'),
     reduceMotion: flag('reduceMotion'),
+    time: parseControl(raw.time),
+    watched: Number.isSafeInteger(raw.watched) && Number(raw.watched) >= 0 ? Number(raw.watched) : 0,
   };
 }
 

@@ -1,5 +1,7 @@
 import { loadEngine } from '@zeroluck/engine';
 import { createInvite, type Invite } from '@zeroluck/network/invite';
+import type { TimeControl } from '@zeroluck/clock';
+import { GameClock } from '@zeroluck/clock';
 import {
   type GameRecord,
   GameStore,
@@ -7,9 +9,11 @@ import {
   type Room,
   RoomStore,
   type Seat,
+  versioned,
 } from '@zeroluck/storage';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Game } from '../play/definition';
+import { openingOf } from '../play/opening';
 
 function disk(): Storage | null {
   try {
@@ -34,26 +38,35 @@ export function useLibrary(): Library | null {
   return library;
 }
 
-export type GameSetup = Pick<GameRecord, 'variant' | 'seats'>;
+export interface GameSetup extends Pick<GameRecord, 'variant' | 'seats'> {
+  /** Null without a clock. */
+  readonly control?: TimeControl | null;
+  /** For two computers: the number their first moves follow from. */
+  readonly seed?: number;
+}
 
 export const newId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-export async function createGame(game: Game, { variant, seats }: GameSetup): Promise<string> {
+export async function createGame(game: Game, { variant, seats, control, seed }: GameSetup): Promise<string> {
   const now = Date.now();
   const id = newId();
-  await store.save({
-    v: 1,
-    id,
-    game: game.id,
-    rules: game.ruleset,
-    variant,
-    seats,
-    moves: [],
-    result: null,
-    startedAt: now,
-    updatedAt: now,
-  });
+  const { moves = [], ...opened } = seed === undefined ? {} : openingOf(game, variant, seed);
+  await store.save(
+    versioned({
+      id,
+      game: game.id,
+      rules: game.ruleset,
+      variant,
+      seats,
+      moves,
+      result: null,
+      startedAt: now,
+      updatedAt: now,
+      ...opened,
+      ...(control ? { clock: new GameClock(control).save(0) } : {}),
+    }),
+  );
   return id;
 }
 
@@ -76,3 +89,6 @@ export function createRoom(game: Game, hosting: NonNullable<Room['hosting']>): I
 
 export const computerIn = (seats: GameRecord['seats']): Extract<Seat, { kind: 'computer' }> | null =>
   seats.find((s) => s.kind === 'computer') ?? null;
+
+/** Two computers play and nobody else. */
+export const isWatched = (seats: GameRecord['seats']): boolean => seats.every((s) => s.kind === 'computer');

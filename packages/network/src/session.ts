@@ -1,3 +1,4 @@
+import { type ClockView, GameClock, type TimeControl } from '@zeroluck/clock';
 import { digest, prove, randomToken, verifyProof } from './crypto';
 import {
   MAX_MOVES,
@@ -84,6 +85,16 @@ export interface Offer {
   readonly accepted: boolean;
 }
 
+export interface MatchClock extends ClockView {
+  /**
+   * After its latest move the opponent's clock showed more than `CLOCK_TOLERANCE_MS`
+   * above what passed here. A slow line or a falsified clock, nobody can tell.
+   */
+  readonly doubtful: boolean;
+  /** The opponent's time is long up here, but they have neither moved nor said so. */
+  readonly overdue: boolean;
+}
+
 /** An immutable snapshot. `getState` returns the same object until something changes. */
 export interface MatchState {
   readonly status: SessionStatus;
@@ -104,12 +115,14 @@ export interface MatchState {
   readonly declined: OfferKind | null;
   /** I resigned and the other player has not confirmed it yet. */
   readonly resigning: boolean;
+  /** Null in a match without clocks. */
+  readonly clock: MatchClock | null;
   readonly latency: number | null;
 }
 
 const text = fields.token;
 const snapshotSchema = object({
-  format: oneOf(1),
+  format: oneOf(2),
   role: oneOf('host', 'guest'),
   gameId: fields.name,
   rulesetVersion: fields.name,
@@ -125,12 +138,26 @@ const snapshotSchema = object({
   round: fields.count,
   undos: fields.count,
   moves: list(fields.code, MAX_MOVES),
+  /** Null without clocks. What was left after each move, and what both have now. */
+  clock: nullable(
+    object({ control: fields.control, lefts: list(fields.left, MAX_MOVES), left: list(fields.left, 2) }),
+  ),
   resigned: flag,
   resigning: flag,
   peerResigned: flag,
+  timedOut: flag,
+  flagging: flag,
+  peerTimedOut: flag,
   drawn: flag,
   consent: nullable(object({ kind: offerKind, toPly: nullable(fields.ply) })),
 });
+
+/** Matches saved before there were clocks go on without one. */
+function upgrade(snapshot: unknown): unknown {
+  const old = snapshot as { format?: unknown } | null;
+  if (typeof old !== 'object' || old?.format !== 1) return snapshot;
+  return { ...old, format: 2, clock: null, timedOut: false, flagging: false, peerTimedOut: false };
+}
 
 /**
  * Plain JSON that brings a match back after a page reload. It holds the player's
@@ -148,12 +175,16 @@ export interface SessionOptions<G extends GameAdapter> {
 export interface HostOptions<G extends GameAdapter> extends SessionOptions<G> {
   readonly variant: string;
   readonly side?: SidePreference;
+  /** Without one nobody's time is measured. */
+  readonly clock?: TimeControl | null;
 }
 
 const TICK_MS = 500;
 const RESEND_MS = 1_000;
 const PING_MS = 5_000;
 const SILENCE_MS = 20_000;
+/** How far the opponent's clock may be above mine before it is worth a remark. */
+export const CLOCK_TOLERANCE_MS = 5_000;
 const MAX_PEERS = 8;
 const MAX_QUEUED = 64;
 const MAX_OUTBOX = 64;
@@ -211,6 +242,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
       matchId: randomToken(16),
       variant: options.variant,
       sidePreference: options.side ?? 'random',
+      clock: options.clock ? freshClock(options.clock) : null,
     });
   }
 
@@ -221,8 +253,9 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
   /** Throws if the snapshot is damaged or belongs to other rules. */
   static restore<G extends GameAdapter>(
     options: SessionOptions<G>,
-    snapshot: unknown,
+    saved: unknown,
   ): MatchSession<G> {
+    const snapshot = upgrade(saved);
     if (!snapshotSchema(snapshot)) throw new Error('invalid session snapshot');
     const { gameId, rulesetVersion } = options.game;
     if (snapshot.gameId !== gameId || snapshot.rulesetVersion !== rulesetVersion) {
@@ -232,7 +265,9 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
       (snapshot.role === 'host' || snapshot.paired) &&
       (snapshot.matchId === null || snapshot.variant === null || snapshot.sidePreference === null);
     const unpaired = snapshot.paired && (snapshot.hostSide === null || !snapshot.peerSecret);
-    if (incomplete || unpaired) throw new Error('invalid session snapshot');
+    const { clock } = snapshot;
+    const mistimed = clock && (clock.lefts.length !== snapshot.moves.length || clock.left.length !== 2);
+    if (incomplete || unpaired || mistimed) throw new Error('invalid session snapshot');
     return new MatchSession(options, snapshot);
   }
 
@@ -259,8 +294,16 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
   #movers: number[] = [];
   #resigned: boolean;
   #peerResigned: boolean;
+  #timedOut: boolean;
+  #peerTimedOut: boolean;
   #drawn: boolean;
   #resigning: boolean;
+  /** My time is up and the other player has not confirmed it yet. */
+  #flagging: boolean;
+  /** Mine is the truth about my time. The opponent's is told with every move. */
+  #clock: GameClock | null = null;
+  #doubtful = false;
+  #overdue = false;
   #consent: SessionSnapshot['consent'];
   #offer: LiveOffer | null = null;
   #declined: OfferKind | null = null;
@@ -296,12 +339,20 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
     this.#resigned = from.resigned;
     this.#resigning = from.resigning;
     this.#peerResigned = from.peerResigned;
+    this.#timedOut = from.timedOut;
+    this.#flagging = from.flagging;
+    this.#peerTimedOut = from.peerTimedOut;
     this.#drawn = from.drawn;
     this.#consent = from.consent;
     if (from.variant !== null) {
       const replay = this.#replay(from.moves);
       if (!replay) throw new Error('the saved moves are not legal');
       this.#adopt(replay);
+    }
+    if (from.clock) {
+      const [mine = 0, theirs = 0] = from.clock.left;
+      const saved = { lefts: from.clock.lefts, left: [mine, theirs] as const };
+      this.#clock = new GameClock(from.clock.control, this.#line(), saved);
     }
     this.#state = this.#snapshotState();
   }
@@ -325,7 +376,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
 
   export(): SessionSnapshot {
     return {
-      format: 1,
+      format: 2,
       ...this.#identity,
       gameId: this.#definition.gameId,
       rulesetVersion: this.#definition.rulesetVersion,
@@ -339,9 +390,13 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
       round: this.#round,
       undos: this.#undos,
       moves: [...this.#moves],
+      clock: this.#clock?.save(performance.now()) ?? null,
       resigned: this.#resigned,
       resigning: this.#resigning,
       peerResigned: this.#peerResigned,
+      timedOut: this.#timedOut,
+      flagging: this.#flagging,
+      peerTimedOut: this.#peerTimedOut,
       drawn: this.#drawn,
       consent: this.#consent,
     };
@@ -407,13 +462,15 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
   /** Returns false if the move is illegal or not allowed now. */
   play(code: number): boolean {
     return this.#run(() => {
+      if (this.#checkSilence() || this.#checkFlag()) return false;
       if (!this.#canMove() || !fields.code(code) || !this.#game) return false;
       const prevHash = this.#game.stateHash();
       const ply = this.#moves.length;
       if (!this.#applyMove(code)) return false;
       if (this.#offer?.from === 'peer') this.#offer = null;
       const stateHash = this.#game.stateHash();
-      this.#send('move', { ...this.#ids(), ply, code, prevHash, stateHash });
+      const left = this.#clock?.lefts.at(-1) ?? null;
+      this.#send('move', { ...this.#ids(), ply, code, prevHash, stateHash, left });
       this.#afterMutation();
       return true;
     });
@@ -459,6 +516,9 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
   /** Runs a change, reports it, and only then lets messages out. */
   #run<T>(change: () => T): T {
     const result = change();
+    // Time passes only while both can play.
+    if (this.#link?.phase === 'playing' && this.#outcome() === ONGOING) this.#clock?.run(performance.now());
+    else this.#clock?.pause(performance.now());
     if (this.#changed) {
       this.#changed = false;
       this.#state = this.#snapshotState();
@@ -505,7 +565,12 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
         accepted: offer.accepted,
       },
       declined: this.#declined,
-      resigning: this.#resigning,
+      resigning: this.#resigning || this.#flagging,
+      clock: this.#clock && {
+        ...this.#clock.view(performance.now()),
+        doubtful: this.#doubtful,
+        overdue: this.#overdue,
+      },
       latency: this.#latency,
     });
   }
@@ -530,11 +595,14 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
     if (this.#resigned && this.#peerResigned) return 'draw:mutual-resignation';
     if (this.#resigned) return `win:${1 - this.#side()}:resignation`;
     if (this.#peerResigned) return `win:${this.#side()}:resignation`;
+    // A resignation that crosses the end of the other's time counts, so these come last.
+    if (this.#timedOut) return `win:${1 - this.#side()}:time`;
+    if (this.#peerTimedOut) return `win:${this.#side()}:time`;
     return this.#drawn ? 'draw:agreement' : ONGOING;
   }
 
   /**
-   * After accepting an offer or resigning, a player makes no more moves until the
+   * After accepting an offer, resigning or running out of time, a player makes no more moves until the
    * peer has settled it. So the peer always knows every move and has the last word.
    */
   #interactive(): boolean {
@@ -542,6 +610,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
       !this.#stopped &&
       this.#link?.phase === 'playing' &&
       !this.#resigning &&
+      !this.#flagging &&
       !this.#offer?.accepted
     );
   }
@@ -557,6 +626,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
 
   #stop(status: SessionStatus, reason: Reason | null): void {
     if (this.#stopped) return;
+    this.#pauseClock();
     this.#stopped = { status, reason };
     this.#link = null;
     this.#changed = true;
@@ -570,14 +640,45 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
 
   // --- Game ----------------------------------------------------------------
 
-  #applyMove(code: number): boolean {
+  /** `claim` is what the peer says it has left after its move. */
+  #applyMove(code: number, claim?: number): boolean {
     const mover = this.#game?.player ?? 0;
     if (this.#moves.length >= MAX_MOVES || !this.#game?.apply(code)) return false;
     this.#moves.push(code);
     this.#movers.push(mover);
+    this.#time(claim);
     this.#declined = null;
     this.#changed = true;
     return true;
+  }
+
+  #line(ply = this.#moves.length) {
+    return { movers: this.#movers.slice(0, ply), next: this.#movers[ply] ?? this.#game?.player ?? 0 };
+  }
+
+  /** Enters the latest move into the clock. */
+  #time(claim?: number): void {
+    if (!this.#clock) return;
+    const over = this.#naturalOutcome() !== ONGOING;
+    const above = this.#clock.act(performance.now(), this.#line().next, over, claim);
+    this.#overdue = false;
+    if (claim !== undefined) this.#doubtful = above > CLOCK_TOLERANCE_MS;
+  }
+
+  /** True if my time is up. Only my own clock can say so: my last move may still be under way. */
+  #checkFlag(): boolean {
+    if (!this.#clock || !this.#canMove() || this.#clock.overrun(performance.now()) === null) return false;
+    this.#flagging = true;
+    this.#offer = null;
+    this.#changed = true;
+    this.#send('flag', { round: this.#round, ply: this.#moves.length });
+    return true;
+  }
+
+  /** Up to the moment the line went silent for good, nobody could know that it had. */
+  #pauseClock(): void {
+    const now = performance.now();
+    this.#clock?.pause(this.#link ? Math.min(now, this.#link.heardAt + SILENCE_MS) : now);
   }
 
   /** Rebuilds a position from nothing but moves. Null if any of them is illegal. */
@@ -605,7 +706,10 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
 
   #truncate(ply: number): void {
     const replay = this.#replay(this.#moves.slice(0, ply));
-    if (replay) this.#adopt(replay);
+    if (!replay) return;
+    this.#adopt(replay);
+    this.#clock?.rewind(performance.now(), this.#line());
+    this.#doubtful = this.#overdue = false;
   }
 
   #newRound(): void {
@@ -613,6 +717,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
     this.#undos = this.#resyncs = 0;
     this.#consent = null;
     this.#resigned = this.#peerResigned = this.#drawn = this.#resigning = false;
+    this.#timedOut = this.#peerTimedOut = this.#flagging = false;
     this.#declined = null;
     this.#truncate(0);
   }
@@ -632,7 +737,8 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
     this.#changed = true;
     const outcome = this.#outcome();
     if (outcome === ONGOING) return;
-    this.#resigning = false;
+    this.#clock?.pause(performance.now());
+    this.#resigning = this.#flagging = false;
     this.#consent = null;
     if (this.#offer?.kind !== 'rematch') this.#offer = null;
     this.#send('result', {
@@ -724,6 +830,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
   #dropLink(): void {
     const link = this.#link;
     if (!link) return;
+    this.#pauseClock();
     link.peer.nonce = randomToken(16);
     link.peer.attempt = ++this.#attempts;
     this.#link = null;
@@ -745,11 +852,28 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
     this.#sendHello(peer);
   }
 
+  /** Gives up a link that said nothing for too long, also after this page itself was asleep. */
+  #checkSilence(): boolean {
+    if (!this.#link || performance.now() - this.#link.heardAt <= SILENCE_MS) return false;
+    this.#dropLink();
+    return true;
+  }
+
   #tick(): void {
     const now = performance.now();
+    this.#checkSilence();
+    this.#checkFlag();
+    const overdue =
+      this.#link?.phase === 'playing' &&
+      this.#outcome() === ONGOING &&
+      this.#game?.player !== this.#side() &&
+      (this.#clock?.overrun(now) ?? 0) > CLOCK_TOLERANCE_MS;
+    if (overdue !== this.#overdue) {
+      this.#overdue = overdue;
+      this.#changed = true;
+    }
     const link = this.#link;
-    if (link && now - link.heardAt > SILENCE_MS) this.#dropLink();
-    else if (link) {
+    if (link) {
       for (const sent of link.outbox) {
         if (now - sent.at < RESEND_MS) continue;
         sent.at = now;
@@ -757,7 +881,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
       }
       if (now - link.pingAt >= PING_MS) {
         link.pingAt = now;
-        this.#post(link.peer, { v: 1, t: 'ping', link: link.id, id: Math.floor(now) });
+        this.#post(link.peer, { v: PROTOCOL_VERSION, t: 'ping', link: link.id, id: Math.floor(now) });
       }
     }
     for (const peer of this.#peers.values()) {
@@ -789,7 +913,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
   #sendHello(peer: Peer): void {
     peer.helloAt = performance.now();
     this.#post(peer, {
-      v: 1,
+      v: PROTOCOL_VERSION,
       t: 'hello',
       role: this.#identity.role,
       nonce: peer.nonce,
@@ -803,7 +927,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
 
   #sendError(peer: Peer, code: ErrorCode): void {
     const link = this.#link?.peer === peer ? this.#link.id : null;
-    this.#post(peer, { v: 1, t: 'error', link, code });
+    this.#post(peer, { v: PROTOCOL_VERSION, t: 'error', link, code });
   }
 
   #refuse(peer: Peer): void {
@@ -870,7 +994,11 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
 
     const link = this.#link;
     if (!link || link.peer !== peer || message.link !== link.id) return;
+    // Messages that waited while this page slept come too late: the peer has given up too.
+    if (this.#run(() => this.#checkSilence())) return;
     link.heardAt = performance.now();
+    // Browsers slow down the timers of a page in the background, but not its messages.
+    this.#run(() => this.#checkFlag());
     switch (message.t) {
       case 'ping':
         return this.#run(() => this.#post(peer, { ...message, t: 'pong' }));
@@ -903,7 +1031,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
       if (!valid) return this.#reject(link, message.t);
       if (this.#link !== link) return;
       link.lastAck = {
-        v: 1,
+        v: PROTOCOL_VERSION,
         t: 'ack',
         link: link.id,
         seq: message.seq,
@@ -951,7 +1079,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
         )
       : null;
     if (this.#stopped || peer.nonce !== nonce) return;
-    this.#run(() => this.#post(peer, { v: 1, t: 'hello-ack', nonce, echo: hello.nonce, proof }));
+    this.#run(() => this.#post(peer, { v: PROTOCOL_VERSION, t: 'hello-ack', nonce, echo: hello.nonce, proof }));
   }
 
   async #onHelloAck(peer: Peer, ack: MessageOf<'hello-ack'>): Promise<void> {
@@ -1005,6 +1133,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
           matchId: this.#matchId ?? '',
           variant: this.#variant ?? '',
           hostSide: this.#sidePreference ?? 'random',
+          clock: this.#clock?.control ?? null,
           commitment: this.#commitment ?? '',
           playerSecret: this.#identity.playerSecret,
         });
@@ -1136,11 +1265,29 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
         if (this.#outcome() !== ONGOING) return true;
         this.#peerResigned = true;
         this.#resigned = this.#resigning;
+        this.#timedOut = this.#flagging;
+        this.#afterMutation();
+        return true;
+      case 'flag':
+        if (this.#outcome() !== ONGOING) return true;
+        if (!this.#peerMayTimeOut() || message.ply !== this.#moves.length) return false;
+        this.#peerTimedOut = true;
+        this.#resigned = this.#resigning;
+        this.#emptyPeerClock();
         this.#afterMutation();
         return true;
       case 'result':
         return this.#onResult(message);
     }
+  }
+
+  #peerMayTimeOut(): boolean {
+    return this.#clock !== null && this.#game?.player === 1 - this.#side();
+  }
+
+  #emptyPeerClock(): void {
+    this.#clock?.pause(performance.now());
+    this.#clock?.adjust((1 - this.#side()) as Side, 0);
   }
 
   #onConfig(config: MessageOf<'config'>): boolean {
@@ -1152,6 +1299,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
     try {
       const replay = this.#replay([]);
       if (replay) this.#adopt(replay);
+      this.#clock = config.clock && new GameClock(config.clock, this.#line());
     } catch {
       this.#matchId = this.#variant = null;
       this.#stop('version-mismatch', { code: 'unknown-variant', detail: config.variant });
@@ -1183,7 +1331,10 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
       ...this.#ids(),
       undos: this.#undos,
       moves: [...this.#moves],
+      lefts: [...(this.#clock?.lefts ?? [])],
+      left: this.#clock?.left(performance.now())[this.#side()] ?? null,
       resigned: this.#resigned || this.#resigning,
+      timedOut: this.#timedOut || this.#flagging,
       drawn: this.#drawn,
       stateHash: this.#hash(),
     });
@@ -1202,7 +1353,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
     }
     this.#offer = null;
     this.#consent = null;
-    this.#resigning = false;
+    this.#resigning = this.#flagging = false;
     this.#changed = true;
     const state = {
       round: this.#round,
@@ -1218,6 +1369,9 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
 
   #merge(sync: MessageOf<'sync'>): boolean {
     this.#resigned ||= this.#resigning;
+    this.#timedOut ||= this.#flagging;
+    if (sync.lefts.length !== (this.#clock ? sync.moves.length : 0)) return false;
+    if ((sync.left === null) !== (this.#clock === null)) return false;
     // The peer is one accepted step behind and will catch up from my list.
     if (sync.round + 1 === this.#round) return true;
     if (sync.round === this.#round + 1 && this.#consent?.kind === 'rematch') this.#newRound();
@@ -1241,12 +1395,30 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
         return false;
       }
       this.#adopt(replay);
+      this.#adoptTimes(sync.lefts);
     } else if (moves.length === this.#moves.length && sync.stateHash !== this.#hash()) return false;
 
     if (sync.drawn && !this.#drawn && this.#consent?.kind !== 'draw') return false;
     this.#drawn ||= sync.drawn;
     this.#peerResigned ||= sync.resigned;
+    if (sync.timedOut && !this.#peerTimedOut) {
+      if (this.#naturalOutcome() !== ONGOING || !this.#peerMayTimeOut()) return false;
+      this.#peerTimedOut = true;
+    }
+    // If the peer still lacks my last move, its clock has not started yet.
+    if (sync.left !== null && moves.length === this.#moves.length) {
+      this.#clock?.adjust((1 - this.#side()) as Side, sync.left);
+    }
     return true;
+  }
+
+  /** Enters the peer's moves that were lost with the last link. */
+  #adoptTimes(lefts: readonly number[]): void {
+    const clock = this.#clock;
+    for (let ply = clock?.lefts.length ?? 0; ply < this.#moves.length; ply++) {
+      const over = ply + 1 === this.#moves.length && this.#naturalOutcome() !== ONGOING;
+      clock?.act(performance.now(), this.#line(ply + 1).next, over, lefts[ply]);
+    }
   }
 
   #finishSync(link: Link): boolean {
@@ -1259,13 +1431,14 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
 
   #onMove(move: MessageOf<'move'>): boolean {
     const ply = this.#moves.length;
+    if ((move.left === null) !== (this.#clock === null)) return false;
     if (
       move.matchId !== this.#matchId ||
       this.#outcome() !== ONGOING ||
       this.#game?.player === this.#side() ||
       move.ply !== ply ||
       move.prevHash !== this.#hash() ||
-      !this.#applyMove(move.code)
+      !this.#applyMove(move.code, move.left ?? undefined)
     ) {
       return false;
     }
@@ -1284,7 +1457,7 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
     if (kind === 'rematch' && !over) return false;
     if (kind !== 'rematch') {
       // The offer crossed my last move, my resignation or the end of the game.
-      if (over || this.#resigning || this.#movers.lastIndexOf(this.#side()) >= ply) return true;
+      if (over || this.#resigning || this.#flagging || this.#movers.lastIndexOf(this.#side()) >= ply) return true;
       if (ply !== this.#moves.length || (toPly !== null && !this.#undoable(toPly))) return false;
     }
     const mine = this.#offer;
@@ -1337,8 +1510,9 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
   }
 
   #onResult(result: MessageOf<'result'>): boolean {
-    if (this.#resigning && this.#outcome() === ONGOING) {
-      this.#resigned = true;
+    if ((this.#resigning || this.#flagging) && this.#outcome() === ONGOING) {
+      this.#resigned = this.#resigning;
+      this.#timedOut = this.#flagging;
       this.#afterMutation();
     }
     return (
@@ -1350,9 +1524,13 @@ export class MatchSession<G extends GameAdapter = GameAdapter> {
   }
 }
 
+const freshClock = (control: TimeControl): SessionSnapshot['clock'] => ({
+  ...new GameClock(control).save(0),
+});
+
 function blank(role: Role, game: GameDefinition): SessionSnapshot {
   return {
-    format: 1,
+    format: 2,
     role,
     gameId: game.gameId,
     rulesetVersion: game.rulesetVersion,
@@ -1368,9 +1546,13 @@ function blank(role: Role, game: GameDefinition): SessionSnapshot {
     round: 0,
     undos: 0,
     moves: [],
+    clock: null,
     resigned: false,
     resigning: false,
     peerResigned: false,
+    timedOut: false,
+    flagging: false,
+    peerTimedOut: false,
     drawn: false,
     consent: null,
   };
