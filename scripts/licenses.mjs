@@ -22,8 +22,18 @@ const npm = Object.entries(json('pnpm licenses list --prod -r --json')).flatMap(
     .filter((p) => !p.name.startsWith('@types/') && p.name !== 'csstype')
     .flatMap((p) => p.paths.map((path, i) => ({ name: p.name, version: p.versions[i], licence, path }))),
 );
-const cargo = json('cargo metadata --locked --format-version 1 --filter-platform wasm32-unknown-unknown')
-  .packages.filter((p) => p.source)
+const { packages, resolve, workspace_members } = json(
+  'cargo metadata --locked --format-version 1 --filter-platform wasm32-unknown-unknown',
+);
+// Follows the dependencies without those only tests need.
+const reached = new Set(workspace_members);
+for (const id of reached) {
+  for (const { pkg, dep_kinds } of resolve.nodes.find((n) => n.id === id).deps) {
+    if (dep_kinds.some(({ kind }) => kind !== 'dev')) reached.add(pkg);
+  }
+}
+const cargo = packages
+  .filter((p) => p.source && reached.has(p.id))
   .map((p) => ({ name: p.name, version: p.version, licence: p.license, path: dirname(p.manifest_path) }));
 
 const bad = [...npm, ...cargo].filter(
