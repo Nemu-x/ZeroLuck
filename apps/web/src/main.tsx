@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App, isPlaying } from './app/App';
 import { openInvite } from './app/join';
-import { navigate, parseRoute } from './app/router';
+import { href, navigate, parseRoute } from './app/router';
 import { rooms } from './app/services';
 import './main.css';
 import { startOffline, updateOnStart } from './pwa/app';
@@ -13,7 +13,7 @@ listenForInstall();
 listenForLaunches((link) => {
   const { hash } = new URL(link);
   // An invite, or the shortcut in the menu of the icon.
-  if (!openInvite(hash) && parseRoute(hash).name === 'games') navigate(hash);
+  if (!openInvite(hash) && parseRoute(hash).name === 'games') navigate(href.games);
 });
 
 async function begin(): Promise<void> {
