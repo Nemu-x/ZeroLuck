@@ -7,7 +7,9 @@ import { LearnScreen } from '../screens/LearnScreen';
 import { RulesScreen } from '../screens/RulesScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { SetupScreen } from '../screens/SetupScreen';
+import { reloadFresh } from '../pwa/app';
 import { Message, Page } from '../ui/Page';
+import { UpdateNotice } from '../ui/UpdateNotice';
 import { WithGame } from '../ui/WithGame';
 import { I18nContext, useT } from './i18n';
 import { gameName } from './labels';
@@ -69,6 +71,9 @@ function Screen({ route }: { route: Route }) {
   }
 }
 
+/** Nothing may disturb a game, a lesson or an online match. */
+export const isPlaying = ({ name }: Route): boolean => name === 'game' || name === 'learn' || name === 'room';
+
 function gameScreen(route: Extract<Route, { name: 'setup' | 'rules' | 'game' | 'learn' }>): ReactNode {
   switch (route.name) {
     case 'setup':
@@ -86,8 +91,8 @@ function EngineFailed() {
   const t = useT();
   return (
     <Page back={href.home}>
-      <Message title={t('app.failed')} text={t('app.failed.text')}>
-        <button type="button" className="button primary" onClick={() => location.reload()}>
+      <Message title={t('app.failed')} text={t(navigator.onLine ? 'app.failed.text' : 'app.failed.offline')}>
+        <button type="button" className="button primary" onClick={() => void reloadFresh()}>
           {t('app.reload')}
         </button>
       </Message>
@@ -122,6 +127,7 @@ export function App() {
     html.dataset['motion'] = reduced ? 'reduced' : 'full';
     const background = getComputedStyle(document.body).backgroundColor;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
+    document.querySelector('link[rel="manifest"]')?.setAttribute('href', `./manifest.${locale}.webmanifest`);
   }, [locale, settings.theme, reduced]);
 
   useEffect(() => {
@@ -154,6 +160,7 @@ export function App() {
           <Screen route={route} />
         </Suspense>
       </Guard>
+      <UpdateNotice quiet={isPlaying(route) || route.name === 'setup'} />
     </I18nContext>
   );
 }
