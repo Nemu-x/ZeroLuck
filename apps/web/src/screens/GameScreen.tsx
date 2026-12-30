@@ -6,12 +6,14 @@ import { type GameContextValue, useGame } from '../app/game';
 import { opponentLabel, resultReason, resultTitle, sideName } from '../app/labels';
 import { href, navigate } from '../app/router';
 import { computerIn, createGame, isWatched, store } from '../app/services';
-import { updateSettings, useReducedMotion, useSettings } from '../app/settings';
+import { isSaving, updateSettings, useReducedMotion, useSettings } from '../app/settings';
 import { playSound } from '../app/sound';
 import { cardOf } from '../games';
 import { GameController, type GameState } from '../play/controller';
 import { selectedOf, targetsOf } from '../play/hand';
 import { MAX_SEED } from '../play/opening';
+import { markOf } from '../play/analysis';
+import { AnalysisPanel, sayPosition } from '../ui/Analysis';
 import { BoardStage } from '../ui/BoardStage';
 import { ClockVoice } from '../ui/clock';
 import { Confirm, IconButton, type Question } from '../ui/controls';
@@ -29,10 +31,13 @@ import {
   Seat,
   ViewButtons,
 } from '../ui/table';
+import { useAnalysis } from '../ui/useAnalysis';
 import { WATCH_PACE_MS, WatchControls } from '../ui/WatchControls';
 
 const NOTHING: ReadonlySet<number> = new Set();
 const COMPUTER_PACE_MS = 650;
+/** Share of its thinking time the computer keeps while the battery is spared. */
+const THRIFT = 0.4;
 
 export function GameScreen({ id }: { id: string }) {
   const { game, t } = useGame();
@@ -74,6 +79,7 @@ function SavedGame({ record }: { record: GameRecord }) {
       thinker: new AiClient(),
       save: (next) => void store.save(next),
       onEvent: playSound,
+      thrift: () => (isSaving() ? THRIFT : 1),
       pace: isWatched(record.seats) ? WATCH_PACE_MS : COMPUTER_PACE_MS,
     }),
   );
@@ -99,7 +105,11 @@ function promptOf(context: GameContextValue, state: GameState): Prompt {
   const { t } = context;
   const { record, thinking, computerFailed, paused } = state;
   const { result } = record;
-  if (result) return { title: resultTitle(t, record, result), text: resultReason(t, record, result) };
+  if (result) {
+    const reason = resultReason(t, record, result);
+    const text = record.takenBack ? `${reason}. ${t('game.takeBack.uncounted')}` : reason;
+    return { title: resultTitle(t, record, result), text };
+  }
   if (computerFailed) return { title: t('turn.failed'), text: '' };
   const text = record.opening ? t('watch.number', { number: record.opening.seed }) : '';
   if (paused) return { title: t('clock.paused'), text };
@@ -138,6 +148,8 @@ function Table({ controller }: { controller: GameController }) {
   const { record, plies, positions, hand } = state;
   const { result } = record;
   const shown = result ? (cursor ?? plies.length) : plies.length;
+  const control = useAnalysis(record);
+  const analysis = control.review.step === 'ready' ? control.review.analysis : null;
   const position = positions[shown] as (typeof positions)[number];
   const atEnd = shown === plies.length;
   const prompt = promptOf(context, state);
@@ -148,6 +160,18 @@ function Table({ controller }: { controller: GameController }) {
   const person: Side = computer && record.seats[1].kind === 'human' ? 1 : 0;
   const bottom: Side = computer ? person : flipped ? 1 : 0;
   const top: Side = bottom === 0 ? 1 : 0;
+
+  const takeBack = () => {
+    // Asked once in every game, because it decides about that game.
+    if (!computer || record.takenBack) return controller.takeBack();
+    setQuestion({
+      title: t('game.takeBack.ask'),
+      text: t('game.takeBack.text'),
+      action: t('game.takeBack'),
+      run: controller.takeBack,
+      harmless: true,
+    });
+  };
 
   const restart = async (seed = record.opening?.seed) => {
     const { variant, seats, clock } = record;
@@ -191,6 +215,7 @@ function Table({ controller }: { controller: GameController }) {
           showHints={settings.hints}
           lastMove={position.lastMove}
           winner={result && atEnd ? result.winner : null}
+          {...(analysis && markOf(game, position, analysis.best[shown] ?? null))}
           flipped={flipped}
           reducedMotion={reducedMotion}
           onPress={controller.press}
@@ -218,7 +243,13 @@ function Table({ controller }: { controller: GameController }) {
         )}
         {result && (
           <>
-            <Replay state={state} shown={shown} onShow={setCursor} />
+            <Replay
+              state={state}
+              shown={shown}
+              onShow={setCursor}
+              note={analysis ? sayPosition(context, analysis, shown) : ''}
+            />
+            <AnalysisPanel control={control} state={state} shown={shown} up={bottom} onShow={setCursor} />
             <div className="row">
               {!online && (
                 <button
@@ -260,9 +291,16 @@ function Table({ controller }: { controller: GameController }) {
         )}
         {!result && (
           <>
+            {!watched && (
+              <IconButton
+                icon="undo"
+                label={t('game.takeBack')}
+                disabled={!state.canTakeBack}
+                onClick={takeBack}
+              />
+            )}
             <IconButton
               icon="restart"
-              showLabel
               label={t('game.restart')}
               onClick={() =>
                 plies.length === 0 || watched

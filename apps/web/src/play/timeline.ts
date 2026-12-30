@@ -109,6 +109,14 @@ export class Timeline<V = unknown, M = unknown> {
   }
 }
 
+/** How a move is written. It need not be possible anywhere in particular. */
+export function notationOf(game: Game, code: number): string {
+  const engine = new Engine(game.id, game.variants[0]);
+  const text = engine.notation(code) ?? '';
+  engine.free();
+  return text;
+}
+
 /** Rebuilds a saved game and checks that its result is what the rules say. */
 export function rebuild(game: Game, record: GameRecord): Timeline | null {
   if (record.game !== game.id || record.rules !== game.ruleset) return null;

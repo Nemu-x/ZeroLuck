@@ -1,6 +1,7 @@
 import { parseControl, type TimeControl } from '@zeroluck/clock';
 import { detectLocale, isLocale, type Locale } from '@zeroluck/localization';
 import { useSyncExternalStore } from 'react';
+import { isBatteryLow, watchBattery } from './battery';
 
 export const THEMES = ['system', 'light', 'dark', 'oled'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -22,6 +23,8 @@ export interface Settings {
   readonly time: TimeControl | null;
   /** The number of the last game the computer played against itself. */
   readonly watched: number;
+  /** Null saves battery by itself when it runs low, if the browser can tell. */
+  readonly saver: boolean | null;
 }
 
 const KEY = 'zeroluck.settings';
@@ -34,6 +37,7 @@ const DEFAULTS: Settings = {
   reduceMotion: false,
   time: null,
   watched: 0,
+  saver: null,
 };
 
 /** Reads whatever is stored, replacing anything unusable with its default. */
@@ -57,6 +61,7 @@ export function parseSettings(text: string | null): Settings {
     reduceMotion: flag('reduceMotion'),
     time: parseControl(raw.time),
     watched: Number.isSafeInteger(raw.watched) && Number(raw.watched) >= 0 ? Number(raw.watched) : 0,
+    saver: typeof raw.saver === 'boolean' ? raw.saver : null,
   };
 }
 
@@ -107,6 +112,13 @@ export function useRoom(): Exclude<Theme, 'system'> {
   const { theme } = useSettings();
   const dark = useSyncExternalStore(subscribeDark, () => darkQuery().matches);
   return theme === 'system' ? (dark ? 'dark' : 'light') : theme;
+}
+
+/** Whether to save battery now. */
+export const isSaving = (): boolean => current.saver ?? isBatteryLow();
+export function useSaving(): boolean {
+  const low = useSyncExternalStore(watchBattery, isBatteryLow);
+  return useSettings().saver ?? low;
 }
 
 const motionQuery = () => matchMedia('(prefers-reduced-motion: reduce)');

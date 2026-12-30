@@ -35,6 +35,8 @@ export interface Tier {
   readonly sparks: number;
   readonly eventLight: boolean;
   readonly bloom: boolean;
+  /** Most frames per second while something moves. Null follows the screen. */
+  readonly fps: number | null;
 }
 
 export const TIERS: Record<Quality, Tier> = {
@@ -49,6 +51,7 @@ export const TIERS: Record<Quality, Tier> = {
     sparks: 0,
     eventLight: false,
     bloom: false,
+    fps: 30,
   },
   medium: {
     dpr: 1.75,
@@ -61,6 +64,7 @@ export const TIERS: Record<Quality, Tier> = {
     sparks: 36,
     eventLight: true,
     bloom: false,
+    fps: null,
   },
   high: {
     dpr: 2,
@@ -73,6 +77,7 @@ export const TIERS: Record<Quality, Tier> = {
     sparks: 72,
     eventLight: true,
     bloom: true,
+    fps: null,
   },
 };
 
