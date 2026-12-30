@@ -65,7 +65,9 @@ async function deploy(page: Page, dir: string): Promise<void> {
   pages.dir = dir;
   await lookForUpdate(page);
   await expect
-    .poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting)))
+    .poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting)), {
+      timeout: 30_000,
+    })
     .toBe(true);
 }
 

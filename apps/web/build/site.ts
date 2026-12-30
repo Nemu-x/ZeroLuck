@@ -31,7 +31,7 @@ function versionOf(): string {
 
 /** Everything is forbidden that the site does not do. docs/security.md explains each entry. */
 export function policyFor(html: string): string {
-  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code = '']) => `'sha256-${sha256(code)}'`);
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script\s*>/gi)].map(([, code = '']) => `'sha256-${sha256(code)}'`);
   return [
     "default-src 'none'",
     `script-src ${["'self'", "'wasm-unsafe-eval'", ...inline].join(' ')}`,
