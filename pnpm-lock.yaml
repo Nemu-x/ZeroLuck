@@ -38,6 +38,9 @@ importers:
       '@zeroluck/board-bagh-chal-3d':
         specifier: workspace:*
         version: link:../../packages/board-bagh-chal-3d
+      '@zeroluck/board-fanorona-3d':
+        specifier: workspace:*
+        version: link:../../packages/board-fanorona-3d
       '@zeroluck/board-gomoku-3d':
         specifier: workspace:*
         version: link:../../packages/board-gomoku-3d

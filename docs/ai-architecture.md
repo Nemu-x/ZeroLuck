@@ -67,6 +67,8 @@ Every game maps the five names to settings of its own in `crates/catalog`.
 
 **Hex** has its own Monte Carlo tree search, described in [games/hex.md](games/hex.md#computer-player). Even five playouts of it beat a newcomer almost always, so beginner and casual do not use it. They place one stone and count how many each side still needs if the other one passes. The beginner forgets to count for the other side in 65% of the positions, but neither level overlooks a win one stone away. Advanced plays 100 playouts, expert 3,000 and master 150,000 within 5 seconds.
 
+**Fanorona** uses the shared search. Its evaluation plays captures out, which sees a lot without any depth, so the two weakest levels only count men. The beginner searches one turn and picks a weaker move in half of the positions. Casual searches two turns, but in 40% of the positions forgets that the other side will answer. Advanced uses the full evaluation after one turn, expert after 4, and master searches as deep as 5 million nodes and 3 to 6 seconds allow. Within a turn that goes on, the time limits drop to 30%.
+
 ## Solved databases: research note
 
 Checked in December 2026.

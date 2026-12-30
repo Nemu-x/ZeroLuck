@@ -50,7 +50,7 @@ Then add one card to `GAMES` in `apps/web/src/games/index.ts`. The name and tagl
 
 - `[to]` places a piece, `[from, to]` moves one.
 - If two legal moves share the same path, add another press that tells them apart, such as the piece to be captured. Boards receive all presses so far as `picked`.
-- A list in place of a point, as in `[from, to, [a, b]]`, accepts a press on any point of the list.
+- A list in place of a point, as in `[from, to, [a, b]]`, accepts a press on any point of the list. Fanorona asks this way which of two groups a step takes.
 - `[]` is a move without a place on the board, such as ending the turn. It becomes a button labelled with the text key that `button(move)` returns. A move that does have a place gets a button too if `button` returns a key for it. Use that for moves that are easy to miss, such as the swap in Hex.
 - `turnText` joins the notations of several actions into one line of the history.
 

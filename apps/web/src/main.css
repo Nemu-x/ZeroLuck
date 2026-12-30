@@ -293,6 +293,10 @@ html:has(.setup-actions) { scroll-padding-block: 16px 104px; }
 .hex-cells { stroke: #c8d3e2; stroke-opacity: 0.55; stroke-width: 3; stroke-linejoin: round; }
 .chain { stroke: var(--jade); stroke-width: 18; stroke-linecap: round; opacity: 0.9; }
 .offer { stroke: var(--jade); stroke-width: 6; stroke-dasharray: 14 14; opacity: 0.8; }
+.ways line { stroke-width: 8; stroke-linecap: round; opacity: 0.9; }
+.ways .approach { stroke: #ffb3a6; }
+.ways .withdrawal { stroke: #ffb3a6; stroke-dasharray: 2 16; }
+.step { stroke: var(--jade); stroke-width: 9; stroke-linecap: round; fill: none; }
 .latest-stone { fill: none; stroke: var(--jade); stroke-width: 9; }
 .crosshair { stroke: var(--jade); stroke-width: 7; opacity: 0.8; }
 .five { stroke: var(--jade); stroke-width: 16; stroke-linecap: round; opacity: 0.9; }

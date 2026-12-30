@@ -52,6 +52,24 @@ function plate(shape: Shape, corner: number, height: number): string {
   return pathOf(points);
 }
 
+/** Men with a brass ring on the dark side, the hindmost first. `id` is the one of the board. */
+export function IsoMen({ id, r, men }: { id: string; r: number; men: readonly { spot: Point; white: boolean }[] }) {
+  const [ry, h] = [r * TILT, 8];
+  return [...men]
+    .sort((a, b) => a.spot[1] - b.spot[1])
+    .map(({ spot: [x, y], white }) => {
+      const tone = white ? 'ivory' : 'graphite';
+      return (
+        <g key={`${x} ${y}`} className={tone} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+          <ellipse className="hero-shadow" cx="5" cy="4" rx={r + 3} ry={ry + 3} />
+          <path className="piece-side" d={`M${-r} ${-h}V-1A${r} ${ry} 0 0 0 ${r} -1V${-h}Z`} />
+          <ellipse className="piece-face" cy={-h} rx={r} ry={ry} fill={`url(#${id}-${tone})`} />
+          {!white && <ellipse className="art-brass" cy={-h} rx={r * 0.55} ry={ry * 0.55} />}
+        </g>
+      );
+    });
+}
+
 /** The slab with its shadow. `id` keeps the gradients of several pictures on a page apart. */
 export function IsoBoard({ id, shape = SQUARE, children }: { id: string; shape?: Shape; children: ReactNode }) {
   const edges = Array.from({ length: 11 }, (_, i) => plate(shape, 29, i * 2 - 22));

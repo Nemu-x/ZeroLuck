@@ -227,6 +227,13 @@ test('lessons can be done only the way they teach', () => {
   expect(solutions('gomoku', 'answer').sort()).toEqual(['g10', 'g6']);
   expect(solutions('gomoku', 'four').sort()).toEqual(['f8', 'j8']);
   expect(solutions('gomoku', 'double')).toEqual(['h8']);
+  expect(solutions('fanorona', 'approach')).toEqual(['d2-d3A']);
+  expect(solutions('fanorona', 'withdrawal')).toEqual(['e3-f3W']);
+  expect(solutions('fanorona', 'choice')).toEqual(['e3-f3W']);
+  expect(solutions('fanorona', 'strong')).toEqual(['b2-c3A']);
+  expect(solutions('fanorona', 'chain')).toEqual(['b2-b3A']);
+  expect(solutions('fanorona', 'stop')).toEqual(['g2-f2A']);
+  expect(solutions('fanorona', 'win')).toEqual(['e2-e3A']);
   expect(solutions('hex', 'goal')).toEqual(['a5', 'b5']);
   expect(solutions('hex', 'across')).toEqual(['e2', 'e3']);
   expect(solutions('hex', 'block')).toEqual(['c3']);

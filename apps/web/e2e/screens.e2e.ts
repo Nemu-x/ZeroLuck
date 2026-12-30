@@ -16,11 +16,13 @@ const SCENES: Record<GameId, readonly [number, readonly [number, number], (moves
   // Some goat has been caught.
   'bagh-chal': [4, [3, 4], (moves) => moves.findIndex((code) => code >> 10 === 2) + 4],
   gomoku: [5, [4, 1], (moves) => moves.length - 1],
+  // A turn that may go on.
+  fanorona: [2, [4, 1], (moves) => moves.findIndex((code, i) => i > 8 && code >> 12 === 3)],
   // The offer to swap.
   hex: [3, [2, 1], () => 1],
 };
 
-const GAMES = ['morris', 'bagh-chal', 'gomoku', 'hex'] as const;
+const GAMES = ['morris', 'bagh-chal', 'gomoku', 'hex', 'fanorona'] as const;
 type Shoot = (name: string, fullPage?: boolean) => Promise<void>;
 
 /** A page of the given kind and a camera that also checks that nothing overflows. */

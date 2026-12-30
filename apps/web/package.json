@@ -15,6 +15,7 @@
     "@zeroluck/ai-worker": "workspace:*",
     "@zeroluck/board-morris-3d": "workspace:*",
     "@zeroluck/board-bagh-chal-3d": "workspace:*",
+    "@zeroluck/board-fanorona-3d": "workspace:*",
     "@zeroluck/board-gomoku-3d": "workspace:*",
     "@zeroluck/board-hex-3d": "workspace:*",
     "@zeroluck/engine": "workspace:*",

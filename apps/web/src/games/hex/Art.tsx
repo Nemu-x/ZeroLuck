@@ -1,4 +1,4 @@
-import { IsoBoard, pathOf, place, type Point, type Shape, TILT } from '../../ui/iso';
+import { IsoBoard, IsoMen, pathOf, place, type Point, type Shape } from '../../ui/iso';
 import { gridOf, ROW } from './points';
 
 const SIZE = 7;
@@ -28,8 +28,6 @@ const WHITE = ['e1', 'd2', 'd3', 'c4', 'c5', 'c6', 'b7'];
 const BLACK = ['c2', 'e3', 'e5', 'b4', 'f2', 'd6', 'b6', 'g4'];
 
 export default function Art() {
-  const [r, h] = [19, 8];
-  const ry = r * TILT;
   const cell = (name: string) => at(names.indexOf(name));
   return (
     <IsoBoard id="hex" shape={SHAPE}>
@@ -37,20 +35,7 @@ export default function Art() {
       <path className="art-edge black" d={BLACK_EDGES} />
       <path className="inlay" d={CELLS} />
       <path className="mill" fill="none" d={pathOf(WHITE.map(cell), false)} />
-      {[...WHITE, ...BLACK]
-        .map((name) => ({ name, spot: cell(name) }))
-        .sort((a, b) => a.spot[1] - b.spot[1])
-        .map(({ name, spot: [x, y] }) => {
-          const tone = WHITE.includes(name) ? 'ivory' : 'graphite';
-          return (
-            <g key={name} className={tone} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
-              <ellipse className="hero-shadow" cx="5" cy="4" rx={r + 3} ry={ry + 3} />
-              <path className="piece-side" d={`M${-r} ${-h}V-1A${r} ${ry} 0 0 0 ${r} -1V${-h}Z`} />
-              <ellipse className="piece-face" cy={-h} rx={r} ry={ry} fill={`url(#hex-${tone})`} />
-              {tone === 'graphite' && <ellipse className="art-brass" cy={-h} rx={r * 0.55} ry={ry * 0.55} />}
-            </g>
-          );
-        })}
+      <IsoMen id="hex" r={19} men={[...WHITE, ...BLACK].map((name) => ({ spot: cell(name), white: WHITE.includes(name) }))} />
     </IsoBoard>
   );
 }

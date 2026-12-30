@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { beforeAll, expect, test } from 'vitest';
 import {
   decodeBaghChalMove,
+  decodeFanoronaMove,
   decodeGomokuMove,
   decodeHexMove,
   decodeMorrisMove,
@@ -10,6 +11,7 @@ import {
   mirrorHexCell,
   MORRIS_MILLS,
   parseBaghChalView,
+  parseFanoronaView,
   parseGomokuView,
   parseHexView,
   parseMorrisView,
@@ -115,4 +117,42 @@ test('a Hex swap turns the stone over and moves it to the mirror cell', () => {
   game.apply(swap);
   const after = parseHexView(game.view());
   expect([after.cells[12], after.cells[28], after.canSwap]).toEqual([0, 2, false]);
+});
+
+test('Fanorona views follow the decoded moves, and the men they take are the right ones', () => {
+  const seen = new Set<string>();
+  let choices = 0;
+  for (let round = 0; round < 6; round++) {
+    const game = new Engine('fanorona', 'standard');
+    let before = parseFanoronaView(game.view());
+    for (let ply = 0; game.outcome === 'ongoing' && ply < 300; ply++) {
+      const codes = [...game.legalMoves()];
+      const code = codes[(ply * 7919 + round) % codes.length] as number;
+      const mover = game.player;
+      const move = decodeFanoronaMove(code, before);
+      game.apply(code);
+      const after = parseFanoronaView(game.view());
+      const points = [...before.points];
+      if (move.type !== 'end') {
+        points[move.from] = 0;
+        points[move.to] = mover + 1;
+        if (move.type === 'capture') {
+          expect(move.captured.length).toBeGreaterThan(0);
+          for (const p of move.captured) points[p] = 0;
+          const both = codes.filter((c) => c % 4096 === code % 4096).length === 2;
+          if (both) choices++;
+        }
+      }
+      expect(after.points).toEqual(points);
+      const goesOn = game.outcome === 'ongoing' && game.player === mover;
+      expect(after.moving).toBe(goesOn && move.type !== 'end' ? move.to : null);
+      if (goesOn && move.type !== 'end') {
+        expect([...after.visited].sort()).toEqual([...new Set([...before.visited, move.from, move.to])].sort());
+      } else expect(after.visited).toEqual([]);
+      seen.add(move.type === 'capture' ? move.by : move.type);
+      before = after;
+    }
+  }
+  expect([...seen].sort()).toEqual(['approach', 'end', 'step', 'withdrawal']);
+  expect(choices).toBeGreaterThan(0);
 });

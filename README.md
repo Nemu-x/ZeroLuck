@@ -4,7 +4,7 @@
 
 An open-source home for strategy board games with perfect information, played in the browser against a local AI or a friend. No accounts, no ads, no game server.
 
-> **Status: early development.** Nine Men's Morris, Bagh-Chal, Gomoku and Hex can be played against the computer, by two people on one device, or with a friend by invite link. Online play has only been tried between browsers on one computer so far, and [some networks will block it](docs/multiplayer-limitations.md). See [PROGRESS.md](PROGRESS.md) for what works and [ROADMAP.md](ROADMAP.md) for what comes next.
+> **Status: early development.** Nine Men's Morris, Bagh-Chal, Gomoku, Hex and Fanorona can be played against the computer, by two people on one device, or with a friend by invite link. Online play has only been tried between browsers on one computer so far, and [some networks will block it](docs/multiplayer-limitations.md). See [PROGRESS.md](PROGRESS.md) for what works and [ROADMAP.md](ROADMAP.md) for what comes next.
 
 Website: https://zeroluck.nemux.dev
 
@@ -14,7 +14,7 @@ Website: https://zeroluck.nemux.dev
 | --- | --- |
 | `crates/game-core` | The contract every rules engine implements |
 | `crates/ai-core` | Deterministic alpha-beta search shared by the games |
-| `crates/morris`, `bagh-chal`, `gomoku`, `hex`, `fanorona` | Rules and evaluation of each game. Fanorona and Twelve Men's Morris are not on the website yet |
+| `crates/morris`, `bagh-chal`, `gomoku`, `hex`, `fanorona` | Rules and evaluation of each game. Twelve Men's Morris is not on the website yet |
 | `crates/catalog` | The games on the website: variants, views and levels |
 | `crates/ai-lab` | Matches and measurements for the AI |
 | `crates/wasm-engine` | WebAssembly bindings |

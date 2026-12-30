@@ -9,6 +9,7 @@ export {
 export * from './board';
 // Each game in a file of its own, so that a page loads only the one it shows.
 export * from './bagh-chal';
+export * from './fanorona';
 export * from './gomoku';
 export * from './hex';
 export * from './morris';

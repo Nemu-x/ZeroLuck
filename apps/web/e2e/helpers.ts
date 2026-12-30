@@ -26,12 +26,17 @@ const PRESSES = {
     return (move.type === 'place' ? [move.to] : [move.from, move.to]).map((p) => BAGH_CHAL[p] as string);
   },
   gomoku: (code: number) => [GOMOKU[decodeGomokuMove(code).to] as string],
+  fanorona(code: number) {
+    const name = (p: number) => `${String.fromCharCode(97 + (p % 9))}${Math.floor(p / 9) + 1}`;
+    return code >> 12 === 3 ? [] : [name((code >> 6) & 63), name(code & 63)];
+  },
   hex: (code: number) => (code === HEX_SWAP ? [] : [`${String.fromCharCode(97 + (code & 15))}${(code >> 4) + 1}`]),
 } as const;
 export type GameId = keyof typeof PRESSES;
 
 /** The buttons of moves that need no press on the board. */
 const BUTTONS: Readonly<Record<string, RegExp>> = {
+  fanorona: /^(End turn|Закончить ход)$/,
   hex: /^(Swap: take the stone|Забрать камень)$/,
 };
 /** Games whose setup page suggests another variant than the first, which the tests play. */
@@ -52,6 +57,11 @@ export const point = (page: Page, name: string) =>
 export async function press(page: Page, code: number, game: GameId = 'morris'): Promise<void> {
   const names = PRESSES[game](code);
   for (const name of names) await point(page, name).click();
+  if (game === 'fanorona' && names.length > 0) {
+    // A step that would take men on both sides waits for a press on one of the groups.
+    const group = page.getByRole('button', { name: code >> 12 === 1 ? /by approach|сближением/ : /by withdrawal|отходом/ });
+    if ((await group.count()) > 0) await group.first().click();
+  }
   if (names.length === 0) await page.getByRole('button', { name: BUTTONS[game] as RegExp }).click();
 }
 
