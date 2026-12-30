@@ -1,9 +1,19 @@
-import { type Dissolve, dissolvable, Workshop } from '@zeroluck/board-kit-3d';
+import { type Dissolve, dissolvable, type SurfaceSource, WALNUT, Workshop } from '@zeroluck/board-kit-3d';
 import type { Quality } from '@zeroluck/engine';
 import { Color, type MeshStandardMaterial, type WebGLRenderer } from 'three';
-import { SLATE, WALNUT } from './surfaces';
 
 export const BACKGROUND = '#070a11';
+
+/** What sets the boards of the family apart. */
+export interface Dress {
+  readonly stone: SurfaceSource;
+  /** Tint of the walnut; none leaves it as it is. */
+  readonly wood?: Color;
+  /** Metal of lines and points instead of the brass that all boards share. */
+  readonly metal?: { readonly color: string; readonly roughness: number; readonly shine: number };
+  /** Ring in the second player's pieces. */
+  readonly inlay: string;
+}
 
 /** Materials of one player's pieces: `body`, plus the brass `inlay` of the second player. */
 export interface PieceLook {
@@ -12,25 +22,34 @@ export interface PieceLook {
 }
 
 export class Kit extends Workshop {
-  readonly slate: MeshStandardMaterial;
+  readonly stone: MeshStandardMaterial;
   readonly wood: MeshStandardMaterial;
   readonly table: MeshStandardMaterial;
-  readonly brass: MeshStandardMaterial;
+  readonly metal: MeshStandardMaterial;
   readonly recess: MeshStandardMaterial;
   readonly looks: readonly [PieceLook, PieceLook];
   readonly burning: readonly [PieceLook, PieceLook];
   readonly burn: readonly [Dissolve, Dissolve] = [{ value: 0 }, { value: 0 }];
 
-  constructor(gl: WebGLRenderer, quality: Quality) {
+  constructor(
+    gl: WebGLRenderer,
+    quality: Quality,
+    private readonly dress: Dress,
+  ) {
     super(gl, quality);
     const size = this.tier.texture;
-    this.slate = this.solid(this.surface(SLATE, 0.35));
-    this.wood = this.solid(this.surface(WALNUT, 0.3, size, size / 4), {
+    this.stone = this.solid(this.surface(dress.stone, 0.35));
+    this.wood = this.solid({ ...this.surface(WALNUT, 0.3, size, size / 4), ...(dress.wood && { color: dress.wood }) }, {
       clearcoat: 0.45,
       clearcoatRoughness: 0.22,
     });
     this.table = this.tableTop(new Color(0.0043, 0.0086, 0.0195));
-    this.brass = this.polishedBrass();
+    this.metal = this.polishedBrass();
+    if (dress.metal) {
+      this.metal.color.set(dress.metal.color);
+      this.metal.roughness = dress.metal.roughness;
+      this.metal.envMapIntensity = dress.metal.shine;
+    }
     this.recess = this.solid({ color: '#04060a', roughness: 0.75 });
     const still = { value: 0 };
     this.looks = [this.ivory(still), this.onyx(still)];
@@ -57,7 +76,7 @@ export class Kit extends Workshop {
         ),
         burn,
       ),
-      inlay: dissolvable(this.solid({ ...this.reflective, color: '#d3a35a', metalness: 1, roughness: 0.25 }), burn),
+      inlay: dissolvable(this.solid({ ...this.reflective, color: this.dress.inlay, metalness: 1, roughness: 0.25 }), burn),
     };
   }
 }
