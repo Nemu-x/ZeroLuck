@@ -1,0 +1,261 @@
+import type { Quality, Side } from '@zeroluck/engine';
+import {
+  BackSide,
+  BoxGeometry,
+  type BufferGeometry,
+  Color,
+  type Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  PMREMGenerator,
+  Scene,
+  SphereGeometry,
+  type Texture,
+  Vector2,
+  type WebGLRenderer,
+} from 'three';
+import { bakeSurface, LEATHER, type SurfaceSource } from './surfaces';
+
+/** Strength of the studio reflections. */
+export const ENVIRONMENT = 0.62;
+
+export interface Tier {
+  /** Upper bound for the device pixel ratio. */
+  readonly dpr: number;
+  /** Shadow map size; 0 means painted contact shadows only. */
+  readonly shadow: number;
+  readonly texture: number;
+  readonly normals: boolean;
+  readonly clearcoat: boolean;
+  readonly segments: number;
+  readonly environment: number;
+  readonly sparks: number;
+  readonly eventLight: boolean;
+  readonly bloom: boolean;
+}
+
+export const TIERS: Record<Quality, Tier> = {
+  low: {
+    dpr: 1.25,
+    shadow: 0,
+    texture: 512,
+    normals: false,
+    clearcoat: false,
+    segments: 28,
+    environment: 64,
+    sparks: 0,
+    eventLight: false,
+    bloom: false,
+  },
+  medium: {
+    dpr: 1.75,
+    shadow: 1024,
+    texture: 1024,
+    normals: true,
+    clearcoat: true,
+    segments: 56,
+    environment: 128,
+    sparks: 36,
+    eventLight: true,
+    bloom: false,
+  },
+  high: {
+    dpr: 2,
+    shadow: 2048,
+    texture: 2048,
+    normals: true,
+    clearcoat: true,
+    segments: 96,
+    environment: 256,
+    sparks: 72,
+    eventLight: true,
+    bloom: true,
+  },
+};
+
+/** A luminous rectangle around the board, facing it. */
+export interface StudioLamp {
+  readonly size: readonly [number, number];
+  readonly at: readonly [number, number, number];
+  readonly colour: string;
+  readonly power: number;
+}
+
+/** What polished surfaces reflect. */
+export interface Studio {
+  /** Linear colour of the unlit room. */
+  readonly room: readonly [number, number, number];
+  readonly lamps: readonly StudioLamp[];
+}
+
+/** A photographer's dark room: one large softbox above, strips at the sides, a cool rim behind. */
+export const DARK_ROOM: Studio = {
+  room: [0.03, 0.04, 0.058],
+  lamps: [
+    { size: [9, 6], at: [-8, 7, 3], colour: '#fff4e6', power: 5 },
+    { size: [9, 3], at: [3, 8, -7], colour: '#cfe2ff', power: 0.55 },
+    { size: [2, 9], at: [10, 4, -1], colour: '#ffd9a8', power: 4.5 },
+    { size: [2, 9], at: [-10, 3.5, 1], colour: '#a9cfff', power: 3.2 },
+    { size: [14, 1.6], at: [2, 2.4, -11], colour: '#bfe0ff', power: 4 },
+    { size: [6, 2], at: [1, 5, 10], colour: '#e6f1ff', power: 2.6 },
+  ],
+};
+
+function studio(gl: WebGLRenderer, size: number, { room: shade, lamps }: Studio) {
+  const room = new Scene();
+  const spare: (BufferGeometry | Material)[] = [];
+  const shell = new SphereGeometry(20, 24, 12);
+  const dark = new MeshBasicMaterial({ color: new Color(...shade), side: BackSide });
+  spare.push(shell, dark);
+  room.add(new Mesh(shell, dark));
+  for (const { size: [w, h], at, colour, power } of lamps) {
+    const geometry = new PlaneGeometry(w, h);
+    const material = new MeshBasicMaterial({ color: new Color(colour).multiplyScalar(power) });
+    spare.push(geometry, material);
+    const mesh = new Mesh(geometry, material);
+    mesh.position.set(...at);
+    mesh.lookAt(0, 0, 0);
+    room.add(mesh);
+  }
+  const generator = new PMREMGenerator(gl);
+  const target = generator.fromScene(room, 0.03, 0.1, 100, { size });
+  generator.dispose();
+  for (const item of spare) item.dispose();
+  return target;
+}
+
+export interface Dissolve {
+  value: number;
+}
+
+/** Burns a material away along a noise front. Pieces share the program whether or not they burn. */
+export function dissolvable<M extends MeshStandardMaterial>(material: M, amount: Dissolve): M {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uDissolve = amount;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `#include <common>
+        varying vec3 vLocal;
+        uniform float uDissolve;
+        float cell(vec3 p) {
+          p = fract(p * 0.3183 + 0.1); p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+        float cloud(vec3 p) {
+          vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(cell(i), cell(i + vec3(1,0,0)), f.x), mix(cell(i + vec3(0,1,0)), cell(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(cell(i + vec3(0,0,1)), cell(i + vec3(1,0,1)), f.x), mix(cell(i + vec3(0,1,1)), cell(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        /* glsl */ `#include <emissivemap_fragment>
+        if (uDissolve > 0.0) {
+          float n = 0.65 * cloud(vLocal * 11.0 + 20.0) + 0.35 * cloud(vLocal * 27.0 + 50.0);
+          float front = n - uDissolve * 1.12 + 0.06;
+          if (front < 0.0) discard;
+          totalEmissiveRadiance += vec3(4.2, 1.15, 0.28) * exp(-front * 22.0);
+        }`,
+      );
+  };
+  material.customProgramCacheKey = () => 'dissolve';
+  return material;
+}
+
+type Base = NonNullable<ConstructorParameters<typeof MeshStandardMaterial>[0]>;
+type Coat = NonNullable<ConstructorParameters<typeof MeshPhysicalMaterial>[0]>;
+
+/** Everything on the GPU that belongs to one mounted board, freed together. */
+export class Workshop {
+  readonly tier: Tier;
+  readonly environment: Texture;
+  private readonly owned: { dispose: () => void }[] = [];
+
+  constructor(
+    protected readonly gl: WebGLRenderer,
+    quality: Quality,
+    room: Studio = DARK_ROOM,
+  ) {
+    this.tier = TIERS[quality];
+    this.environment = this.own(studio(gl, this.tier.environment, room)).texture;
+  }
+
+  own<T extends { dispose: () => void }>(item: T): T {
+    this.owned.push(item);
+    return item;
+  }
+
+  box(x: number, y: number, z: number) {
+    return this.own(new BoxGeometry(x, y, z));
+  }
+
+  dispose() {
+    for (const item of this.owned) item.dispose();
+    this.owned.length = 0;
+  }
+
+  /** Clearcoat costs a second specular lobe, so the low tier falls back to the plain model. */
+  solid(base: Base, coat?: Coat): MeshStandardMaterial {
+    return this.own(
+      coat && this.tier.clearcoat
+        ? new MeshPhysicalMaterial({ ...base, ...coat })
+        : new MeshStandardMaterial(base),
+    );
+  }
+
+  /** An own reference to the environment lets one material dim or boost its reflections. */
+  get reflective() {
+    return { envMap: this.environment, envMapIntensity: ENVIRONMENT };
+  }
+
+  /** Material settings for a baked surface; `relief` scales its normals. */
+  surface(source: SurfaceSource, relief: number, width = this.tier.texture, height = width) {
+    const baked = this.own(bakeSurface(this.gl, source, this.tier.normals, width, height));
+    return {
+      map: baked.colour,
+      roughnessMap: baked.roughness,
+      roughness: 1,
+      ...(baked.normal && {
+        normalMap: baked.normal,
+        normalScale: new Vector2(relief, relief),
+      }),
+    };
+  }
+
+  /** Leather table top that fades out at the rim, for `tableDisc`. */
+  tableTop(colour: Color): MeshStandardMaterial {
+    const { tier } = this;
+    const leather = tier.normals
+      ? this.own(bakeSurface(this.gl, LEATHER, true, tier.texture))
+      : null;
+    return this.own(
+      new MeshStandardMaterial({
+        color: colour,
+        roughness: 0.66,
+        ...(leather && { normalMap: leather.normal, normalScale: new Vector2(0.2, 0.2) }),
+        vertexColors: true,
+        transparent: true,
+      }),
+    );
+  }
+
+  /** The brass that all boards share. */
+  polishedBrass() {
+    return this.solid({
+      ...this.reflective,
+      envMapIntensity: 2.1,
+      color: '#d6a75e',
+      metalness: 1,
+      roughness: 0.34,
+    });
+  }
+}
+
+export const otherSide = (side: Side): Side => (side === 0 ? 1 : 0);
