@@ -1,49 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import { type Browser, expect, type Page, test } from '@playwright/test';
-import { newEngine, noOverflow, point, press, selfPlay } from './helpers';
-import { Lab } from './lab';
+import { expect, type Page, test } from '@playwright/test';
+import { noOverflow, point, selfPlay } from './helpers';
+import { button, heading, invite, join, Lab, myTurn, pair, playOn } from './lab';
 
-const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { name });
-const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 const confirm = (page: Page, name: string) =>
   page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
-
-/** Creates a room as Ivory and returns the link the page shows. */
-async function invite(page: Page): Promise<string> {
-  await page.goto('/#/morris');
-  for (const name of [/^(Friend online|Друг по сети)/, /^(Ivory|Светлые)/]) {
-    await page.getByRole('radio', { name }).press('Space');
-  }
-  await button(page, /^(Create a link|Создать ссылку)$/).click();
-  return page.getByRole('textbox').inputValue();
-}
-
-async function join(page: Page, link: string): Promise<void> {
-  await page.goto(link);
-  await button(page, /^(Join the game|Вступить в игру)$/).click();
-}
-
-const myTurn = (page: Page) => expect(page.locator('.seat-bottom .seat.active')).toBeVisible();
-
-async function pair(browser: Browser): Promise<{ lab: Lab; host: Page; guest: Page; link: string }> {
-  const lab = new Lab(browser);
-  const [host, guest] = [await lab.visitor(), await lab.visitor()];
-  const link = await invite(host);
-  await join(guest, link);
-  await Promise.all([expect(guest.locator('.board')).toBeVisible(), myTurn(host)]);
-  return { lab, host, guest, link };
-}
-
-/** Plays a line of moves, each on the page of the player whose turn it is. */
-async function playOn(host: Page, guest: Page, before: readonly number[], moves: readonly number[]): Promise<void> {
-  const engine = await newEngine(before);
-  for (const code of moves) {
-    const page = engine.player === 0 ? host : guest;
-    await myTurn(page);
-    await press(page, code);
-    engine.apply(code);
-  }
-}
 
 test('a whole game by link, with reloads, history and statistics', async ({ browser }) => {
   const { moves, outcome } = await selfPlay([4, 1]);

@@ -5,6 +5,7 @@ Thank you for helping. Bug reports, rules corrections, translations and code are
 ## Before you start
 
 - For anything larger than a small fix, open an issue first, so nobody works in vain.
+- To add a game, follow [docs/contributing-games.md](docs/contributing-games.md).
 - Report security problems [privately](SECURITY.md).
 - [ROADMAP.md](ROADMAP.md) shows what is planned, [PROGRESS.md](PROGRESS.md) what works today.
 

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { Dexie } from 'dexie';
 import { expect, test, vi } from 'vitest';
-import { computeStats, type GameRecord, GameStore, ImportError, parseRecord } from '../src/index';
+import { computeStats, gamesIn, type GameRecord, GameStore, ImportError, parseRecord, sum } from '../src/index';
 
 const game = (id: string, over: Partial<GameRecord> = {}): GameRecord => ({
   v: 1,
@@ -92,6 +92,8 @@ test('rejects malformed records', () => {
   expect(parseRecord(game('ok'))).toEqual(game('ok'));
   const online = game('online', { seats: [{ kind: 'remote' }, { kind: 'human' }] });
   expect(parseRecord(online)).toEqual(online);
+  const other = game('other', { game: 'some-later-game', rules: '2.1', variant: 'any' });
+  expect(parseRecord(other)).toEqual(other);
   const bad = [
     { id: '../x' },
     { moves: [-1] },
@@ -103,7 +105,10 @@ test('rejects malformed records', () => {
     { seats: [{ kind: 'remote' }, { kind: 'remote' }] },
     { seats: [{ kind: 'computer', level: 1 }, { kind: 'remote' }] },
     { updatedAt: Number.NaN },
-    { variant: 'house' },
+    { variant: 'House rules' },
+    { game: 7 },
+    { game: '../x' },
+    { rules: '' },
   ];
   for (const over of bad) expect(parseRecord({ ...game('x'), ...over })).toBeNull();
 });
@@ -118,8 +123,10 @@ test('statistics count each level from the human side', () => {
     game('online', { result: { winner: 0, reason: 'resign' }, seats: [{ kind: 'remote' }, { kind: 'human' }] }),
     game('two', { result: { winner: 1, reason: 'resign' }, seats: [{ kind: 'human' }, { kind: 'human' }] }),
   ]);
-  expect(stats.levels[1]).toEqual({ won: 1, lost: 0, drawn: 0 });
-  expect(stats.levels[4]).toEqual({ won: 0, lost: 1, drawn: 1 });
-  expect(stats.online).toEqual({ won: 0, lost: 1, drawn: 0 });
+  const none = { won: 0, lost: 0, drawn: 0 };
+  expect(stats.levels[1]).toEqual([{ won: 1, lost: 0, drawn: 0 }, none]);
+  expect(stats.levels[4]).toEqual([none, { won: 0, lost: 1, drawn: 1 }]);
+  expect(stats.online).toEqual([none, { won: 0, lost: 1, drawn: 0 }]);
   expect(stats.shared).toBe(1);
+  expect(gamesIn(sum(stats.levels.flat()))).toBe(3);
 });

@@ -4,7 +4,7 @@
 
 An open-source home for strategy board games with perfect information, played in the browser against a local AI or a friend. No accounts, no ads, no game server.
 
-> **Status: early development.** Nine Men's Morris can be played against the computer, by two people on one device, or with a friend by invite link. Online play has only been tried between browsers on one computer so far, and [some networks will block it](docs/multiplayer-limitations.md). See [PROGRESS.md](PROGRESS.md) for what works and [ROADMAP.md](ROADMAP.md) for what comes next.
+> **Status: early development.** Nine Men's Morris, Bagh-Chal and Gomoku can be played against the computer, by two people on one device, or with a friend by invite link. Online play has only been tried between browsers on one computer so far, and [some networks will block it](docs/multiplayer-limitations.md). See [PROGRESS.md](PROGRESS.md) for what works and [ROADMAP.md](ROADMAP.md) for what comes next.
 
 Website: https://zeroluck.nemux.dev
 
@@ -14,7 +14,9 @@ Website: https://zeroluck.nemux.dev
 | --- | --- |
 | `crates/game-core` | The contract every rules engine implements |
 | `crates/ai-core` | Deterministic alpha-beta search shared by the games |
-| `crates/morris` | Nine Men's Morris rules and evaluation |
+| `crates/morris`, `bagh-chal`, `gomoku`, `hex`, `fanorona` | Rules and evaluation of each game. Hex, Fanorona and Twelve Men's Morris are not on the website yet |
+| `crates/catalog` | The games on the website: variants, views and levels |
+| `crates/ai-lab` | Matches and measurements for the AI |
 | `crates/wasm-engine` | WebAssembly bindings |
 | `packages/engine` | TypeScript entry point to the engine |
 | `packages/board-kit-3d` | What all 3D boards share: stage, camera, materials, input |
@@ -23,7 +25,7 @@ Website: https://zeroluck.nemux.dev
 | `packages/network` | Peer-to-peer matches |
 | `packages/storage` | Saved games and statistics |
 | `packages/localization` | English and Russian texts |
-| `apps/web` | The website (React, Vite) |
+| `apps/web` | The website (React, Vite), with one folder per game in `src/games` |
 
 The interface, the AI, replays and online play all use the same rules engine.
 
@@ -40,7 +42,7 @@ pnpm test && cargo test --workspace
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems [privately](SECURITY.md). What the site stores and who can see it is in [docs/privacy.md](docs/privacy.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/contributing-games.md](docs/contributing-games.md) for adding a game. Please report security problems [privately](SECURITY.md). What the site stores and who can see it is in [docs/privacy.md](docs/privacy.md).
 
 ## License
 

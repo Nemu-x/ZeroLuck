@@ -15,15 +15,21 @@ Only things that exist and were checked are listed as done.
 - Online play by invite link: draw offers, undo, rematch, reconnecting, resuming after a reload, history and statistics of its own
 - Browser tests in Chromium, with online games over a simulated network
 - One whole game in the app over real WebRTC and public relays, between two browser contexts on one machine
-- Rules engines and AI for Bagh-Chal, Gomoku, Hex, Fanorona and Twelve Men's Morris, not in the app yet
-- 3D boards for Bagh-Chal, Gomoku, Hex, Hnefatafl and Fanorona, not in the app yet and not tried on a real phone
+- One definition per game that all screens, saves, statistics and online play work from, see `docs/contributing-games.md`
+- Bagh-Chal and Gomoku in the app: computer, one device, online, tutorial, rules, replays
+- Five levels each for Bagh-Chal and Gomoku, measured with the sides swapped
+- Games, statistics and online matches saved by the first version still open, covered by fixtures
+- Rules engines and AI for Hex, Fanorona and Twelve Men's Morris, not in the app yet
+- 3D boards for Bagh-Chal and Gomoku in the app, not tried on a real phone
+- 3D boards for Hex, Hnefatafl and Fanorona, not in the app yet
 
 ## Not done yet
 
 - Online play between different networks and on real phones is untested
 - TURN servers cannot be set in the app
 - Offline mode
+- Bagh-Chal and Gomoku: Master against Expert at full thinking time is unmeasured
 - AI strength on phones, against people and against a solved database is unmeasured
 - Master against Expert at full thinking time rests on only 32 games at a fifth of that time
 - Real phones, Firefox, Safari and real screen readers are untested
-- Property-based tests, benchmarks, security workflows, community files
+- Property-based tests

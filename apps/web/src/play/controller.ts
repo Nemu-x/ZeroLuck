@@ -1,6 +1,6 @@
 import type { GameRecord, Seat } from '@zeroluck/storage';
-import type { TableState } from '../ui/table';
-import { type Notice, tap } from './input';
+import type { Game, Sound } from './definition';
+import { EMPTY_HAND, freshHand, type Hand, tap } from './hand';
 import { rebuild, type Timeline } from './timeline';
 
 export interface Thinker {
@@ -9,7 +9,25 @@ export interface Thinker {
   dispose(): void;
 }
 
-export type GameEvent = 'place' | 'slide' | 'mill' | 'capture' | 'won' | 'lost' | 'drawn' | 'refused';
+export type GameEvent = Sound | 'won' | 'lost' | 'drawn' | 'refused';
+
+/** What every table shows, whoever the players are. */
+export interface TableState {
+  readonly record: GameRecord;
+  readonly plies: Timeline['plies'];
+  readonly positions: Timeline['positions'];
+  readonly hand: Hand;
+  /** The person at this device may act now. */
+  readonly canAct: boolean;
+}
+
+/** How a table is played, on this device or online. */
+export interface TableInput {
+  /** With `aim`, a single press only proposes a move. */
+  readonly press: (point: number, aim?: boolean) => void;
+  /** Plays a legal move directly: a confirmed one, or one without a place on the board. */
+  readonly act: (code: number) => void;
+}
 
 export interface GameDeps {
   readonly thinker: Thinker;
@@ -26,30 +44,32 @@ export interface GameState extends TableState {
 }
 
 /** One game on this device. Knows nothing about React or the DOM. */
-export class GameController {
+export class GameController implements TableInput {
+  readonly game: Game;
   readonly #timeline: Timeline;
   readonly #deps: GameDeps;
   readonly #listeners = new Set<() => void>();
   #record: GameRecord;
-  #selected: number | null = null;
-  #notice: Notice | null = null;
+  #hand: Hand;
   #thinking = false;
   #failed = false;
   /** Grows with every change, so an answer to an old question is recognisable. */
   #epoch = 0;
   #state: GameState;
 
-  constructor(record: GameRecord, timeline: Timeline, deps: GameDeps) {
+  constructor(game: Game, record: GameRecord, timeline: Timeline, deps: GameDeps) {
+    this.game = game;
     this.#record = record;
     this.#timeline = timeline;
     this.#deps = deps;
+    this.#hand = freshHand(game, timeline.current);
     this.#state = this.#snapshot();
   }
 
   /** Null when the record does not describe a legal game. */
-  static open(record: GameRecord, deps: GameDeps): GameController | null {
-    const timeline = rebuild(record);
-    return timeline && new GameController(record, timeline, deps);
+  static open(game: Game, record: GameRecord, deps: GameDeps): GameController | null {
+    const timeline = rebuild(game, record);
+    return timeline && new GameController(game, record, timeline, deps);
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -73,20 +93,20 @@ export class GameController {
     this.#emit();
   };
 
-  readonly press = (point: number): void => {
+  readonly press = (point: number, aim = false): void => {
     if (!this.#canAct()) return;
-    const action = tap(this.#timeline.current, this.#selected, point);
-    this.#notice = null;
+    const action = tap(this.game, this.#timeline.current, this.#hand, point, aim);
     if (action.type === 'play') {
       this.#play(action.code);
       return;
     }
-    if (action.type === 'select') this.#selected = action.point;
-    else {
-      this.#notice = action.why;
-      this.#deps.onEvent?.('refused');
-    }
+    this.#hand = action.hand;
+    if (action.type === 'refuse') this.#deps.onEvent?.('refused');
     this.#emit();
+  };
+
+  readonly act = (code: number): void => {
+    if (this.#canAct()) this.#play(code);
   };
 
   readonly resign = (): void => {
@@ -111,17 +131,15 @@ export class GameController {
   #play(code: number): boolean {
     if (!this.#timeline.play(code)) return false;
     this.#epoch++;
-    this.#selected = null;
-    this.#notice = null;
-    const { result, view, lastMove } = this.#timeline.current;
+    const { current } = this.#timeline;
+    this.#hand = freshHand(this.game, current);
     this.#record = {
       ...this.#record,
       moves: [...this.#record.moves, code],
       updatedAt: this.#now(),
     };
-    if (view.capturing) this.#deps.onEvent?.('mill');
-    else if (lastMove) this.#deps.onEvent?.(lastMove.type);
-    if (result) this.#finish(result);
+    this.#deps.onEvent?.(this.game.sound(current));
+    if (current.result) this.#finish(current.result);
     else {
       this.#deps.save(this.#record);
       this.#askComputer();
@@ -132,8 +150,7 @@ export class GameController {
 
   #finish(result: NonNullable<GameRecord['result']>): void {
     this.#epoch++;
-    this.#selected = null;
-    this.#notice = null;
+    this.#hand = EMPTY_HAND;
     this.#failed = false;
     this.#record = { ...this.#record, result, updatedAt: this.#now() };
     this.#deps.save(this.#record);
@@ -147,7 +164,7 @@ export class GameController {
     const epoch = ++this.#epoch;
     this.#thinking = true;
     const pause = new Promise((done) => setTimeout(done, this.#deps.pace ?? 0));
-    const answer = this.#deps.thinker.think('morris', this.#timeline.serialize(), seat.level);
+    const answer = this.#deps.thinker.think(this.game.id, this.#timeline.serialize(), seat.level);
     Promise.all([answer, pause]).then(
       ([code]) => {
         if (epoch !== this.#epoch) return;
@@ -175,8 +192,7 @@ export class GameController {
       record: this.#record,
       plies: this.#timeline.plies,
       positions: this.#timeline.positions,
-      selected: this.#selected,
-      notice: this.#notice,
+      hand: this.#hand,
       canAct: this.#canAct(),
       thinking: this.#thinking,
       computerFailed: this.#failed,

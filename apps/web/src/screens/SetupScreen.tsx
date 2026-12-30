@@ -1,57 +1,54 @@
 import { type Level, LEVELS } from '@zeroluck/ai-worker';
-import type { GameRecord } from '@zeroluck/storage';
 import { useState } from 'react';
-import { useT } from '../app/i18n';
+import { useGame } from '../app/game';
 import { sideName } from '../app/labels';
 import { href, navigate } from '../app/router';
 import { createGame, createRoom } from '../app/services';
-import { PieceIcon } from '../ui/Board2D';
 import { Choices } from '../ui/controls';
-import { HeroBoard } from '../ui/HeroBoard';
+import { GameArt } from '../ui/GameArt';
 import { Page } from '../ui/Page';
 
 const ALL_LEVELS = Object.keys(LEVELS).map(Number) as Level[];
 
 function SideLabel({ side }: { side: 0 | 1 }) {
-  const t = useT();
+  const { game, t } = useGame();
   return (
     <span className="side-choice">
-      <PieceIcon side={side} />
+      <game.Piece side={side} />
       {sideName(t, side)}
     </span>
   );
 }
 
 export function SetupScreen() {
-  const t = useT();
+  const { game, name, t } = useGame();
   const [opponent, setOpponent] = useState<'computer' | 'shared' | 'online'>('computer');
   const [side, setSide] = useState<0 | 1>(0);
   const [onlineSide, setOnlineSide] = useState<0 | 1 | 'random'>('random');
   const [level, setLevel] = useState<Level>(2);
-  const [variant, setVariant] = useState<GameRecord['variant']>('standard');
+  const [variant, setVariant] = useState(game.variants[0]);
 
   const start = async () => {
     if (opponent === 'online') {
-      navigate(href.room(createRoom({ variant, side: onlineSide })));
+      navigate(href.room(game.id, createRoom(game, { variant, side: onlineSide })));
       return;
     }
     const human = { kind: 'human' } as const;
     const other = opponent === 'computer' ? ({ kind: 'computer', level } as const) : human;
-    navigate(href.game(await createGame({ variant, seats: side === 0 ? [human, other] : [other, human] })));
+    const seats = side === 0 ? ([human, other] as const) : ([other, human] as const);
+    navigate(href.game(game.id, await createGame(game, { variant, seats })));
   };
 
   return (
     <Page back={href.home} className="setup">
-      <div className="setup-art">
-        <HeroBoard />
-      </div>
+      <GameArt id={game.id} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void start();
         }}
       >
-        <h1>{t('morris.name')}</h1>
+        <h1>{name}</h1>
         <Choices
           legend={t('setup.opponent')}
           value={opponent}
@@ -107,20 +104,23 @@ export function SetupScreen() {
             ]}
           />
         )}
-        <Choices
-          legend={t('setup.rules')}
-          value={variant}
-          onChange={setVariant}
-          choices={[
-            { value: 'standard', label: t('setup.standard'), hint: t('setup.standard.hint') },
-            { value: 'no-flying', label: t('setup.noFlying'), hint: t('setup.noFlying.hint') },
-          ]}
-        />
+        {game.variants.length > 1 && (
+          <Choices
+            legend={t('setup.rules')}
+            value={variant}
+            onChange={setVariant}
+            choices={game.variants.map((value) => ({
+              value,
+              label: t(`variant.${value}`),
+              hint: t(`variant.${value}.hint`),
+            }))}
+          />
+        )}
         <div className="row setup-actions">
           <button type="submit" className="button primary large">
             {t(opponent === 'online' ? 'setup.invite' : 'setup.start')}
           </button>
-          <a className="text-link" href={href.rules}>
+          <a className="text-link" href={href.rules(game.id)}>
             {t('setup.readRules')}
           </a>
         </div>

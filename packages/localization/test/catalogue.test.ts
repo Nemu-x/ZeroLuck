@@ -33,7 +33,12 @@ test('fills parameters and picks Russian plurals', () => {
     '11 ходов',
     '25 ходов',
   ]);
-  expect(t('say.slide', { side: 'X', from: 'a7', to: 'd7' })).toBe('X: ход a7 — d7.');
+  expect(t('replay.position', { move: 3, total: 9 })).toBe('Ход 3 из 9');
+});
+
+test('a game adds texts and may replace common ones', () => {
+  const t = createTranslate('en', { 'side.first': 'Goats', 'game.new': 'Another hunt' });
+  expect([t('side.first'), t('game.new'), t('game.close')]).toEqual(['Goats', 'Another hunt', 'Close']);
 });
 
 test('detects a supported language', () => {

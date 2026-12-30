@@ -18,7 +18,7 @@ A game plugs in as a `GameDefinition`: `gameId`, `rulesetVersion` and `create(va
 
 ## Invitation
 
-`createInvite()` makes a 128-bit room id and a 256-bit secret with Web Crypto. Both go in the URL fragment (`#/morris/room/<id>/<secret>` in the app), which browsers do not send to the web server. The secret is the Trystero password, so relays see only encrypted connection offers and a hashed room topic.
+`createInvite()` makes a 128-bit room id and a 256-bit secret with Web Crypto. Both go in the URL fragment (`#/<game>/room/<id>/<secret>` in the app), which browsers do not send to the web server. The secret is the Trystero password, so relays see only encrypted connection offers and a hashed room topic.
 
 ## Establishing a link
 

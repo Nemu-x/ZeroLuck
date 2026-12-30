@@ -14,6 +14,7 @@ name = "ai-lab"
 version = "0.1.0"
 dependencies = [
  "ai-core",
+ "catalog",
  "game-core",
  "morris",
 ]
@@ -31,6 +32,17 @@ name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
+
+[[package]]
+name = "catalog"
+version = "0.1.0"
+dependencies = [
+ "ai-core",
+ "bagh-chal",
+ "game-core",
+ "gomoku",
+ "morris",
+]
 
 [[package]]
 name = "cfg-if"
@@ -162,8 +174,7 @@ dependencies = [
 name = "wasm-engine"
 version = "0.1.0"
 dependencies = [
- "ai-core",
+ "catalog",
  "game-core",
- "morris",
  "wasm-bindgen",
 ]

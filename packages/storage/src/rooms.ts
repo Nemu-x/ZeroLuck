@@ -8,6 +8,8 @@ export interface Room {
   readonly v: 1;
   readonly roomId: string;
   readonly secret: string;
+  /** The game played here. Rooms saved before there was a choice hold Morris. */
+  readonly gameId: string;
   /** What the host offered. Null for a guest. */
   readonly hosting: {
     readonly variant: GameRecord['variant'];
@@ -33,7 +35,8 @@ function parseRoom(text: string | null): Room | null {
     if (!Number.isFinite(room.updatedAt) || !Number.isInteger(room.round)) return null;
     const game = room.game && parseRecord(room.game);
     if (room.game && !game) return null;
-    return { ...room, game };
+    const gameId = typeof room.gameId === 'string' ? room.gameId : (game?.game ?? 'morris');
+    return { ...room, gameId, game };
   } catch {
     return null;
   }

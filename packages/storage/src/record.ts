@@ -19,9 +19,10 @@ export interface GameResult {
 export interface GameRecord {
   readonly v: typeof RECORD_VERSION;
   readonly id: string;
-  readonly game: 'morris';
-  readonly rules: '1.0';
-  readonly variant: 'standard' | 'no-flying';
+  /** Which game, under which version of its rules and in which variant. */
+  readonly game: string;
+  readonly rules: string;
+  readonly variant: string;
   readonly seats: readonly [Seat, Seat];
   readonly moves: readonly number[];
   /** Null while the game is unfinished. */
@@ -33,6 +34,7 @@ export interface GameRecord {
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 const isTime = (x: unknown): x is number =>
   typeof x === 'number' && Number.isSafeInteger(x) && x >= 0 && x <= 8.64e15;
+const isName = (x: unknown): x is string => typeof x === 'string' && /^[a-z0-9][a-z0-9.-]{0,31}$/.test(x);
 const isMove = (x: unknown): x is number =>
   typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 0xffff_ffff;
 
@@ -55,13 +57,15 @@ function parseResult(x: unknown): GameResult | null | undefined {
   return { winner, reason };
 }
 
-/** Checks the shape only. Whether the moves are legal is for the engine to say. */
+/**
+ * Checks the shape only. Which games exist is for the app to know, and whether the
+ * moves are legal is for the engine to say.
+ */
 export function parseRecord(x: unknown): GameRecord | null {
   if (!isObject(x) || x['v'] !== RECORD_VERSION) return null;
   const { id, game, rules, variant, seats, moves, startedAt, updatedAt } = x;
   if (typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id)) return null;
-  if (game !== 'morris' || rules !== '1.0') return null;
-  if (variant !== 'standard' && variant !== 'no-flying') return null;
+  if (!isName(game) || !isName(rules) || !isName(variant)) return null;
   if (!Array.isArray(seats) || seats.length !== 2) return null;
   const [first, second] = [parseSeat(seats[0]), parseSeat(seats[1])];
   if (!first || !second) return null;

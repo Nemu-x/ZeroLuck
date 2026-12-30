@@ -1,0 +1,71 @@
+import type { Locale } from '@zeroluck/localization';
+import { type ComponentType, lazy } from 'react';
+import type { Game } from '../play/definition';
+
+/**
+ * What the library knows about a game before anyone opens it. Everything else,
+ * its texts included, is fetched by `load` and `Art` when needed.
+ */
+export interface Card {
+  readonly id: string;
+  readonly name: Readonly<Record<Locale, string>>;
+  readonly tagline: Readonly<Record<Locale, string>>;
+  /** The picture on the home page. */
+  readonly Art: ComponentType;
+  readonly load: () => Promise<{ readonly default: Game }>;
+}
+
+/** Every game of the site, in the order the library shows them. */
+export const GAMES: readonly [Card, ...Card[]] = [
+  {
+    id: 'morris',
+    name: { en: 'Nine Men’s Morris', ru: 'Мельница' },
+    tagline: {
+      en: 'Line up three. Take one. Leave no way out.',
+      ru: 'Собери три в ряд. Сними фишку. Не оставь выхода.',
+    },
+    Art: lazy(() => import('./morris/Art')),
+    load: () => import('./morris'),
+  },
+  {
+    id: 'bagh-chal',
+    name: { en: 'Bagh-Chal', ru: 'Багх-Чал' },
+    tagline: {
+      en: 'Four tigers hunt. Twenty goats close the circle.',
+      ru: 'Четыре тигра охотятся. Двадцать коз смыкают круг.',
+    },
+    Art: lazy(() => import('./bagh-chal/Art')),
+    load: () => import('./bagh-chal'),
+  },
+  {
+    id: 'gomoku',
+    name: { en: 'Gomoku', ru: 'Гомоку' },
+    tagline: {
+      en: 'Five in a row. Easy to learn, hard to stop.',
+      ru: 'Пять в ряд. Легко понять, трудно остановить.',
+    },
+    Art: lazy(() => import('./gomoku/Art')),
+    load: () => import('./gomoku'),
+  },
+];
+
+export const cardOf = (id: string): Card | undefined => GAMES.find((card) => card.id === id);
+
+const loading = new Map<string, Promise<Game>>();
+
+/**
+ * The same promise every time, so a component can `use` it. A fetch that fails is
+ * tried once more. After that the failure stays, and the page offers to reload.
+ */
+export function loadGame(id: string): Promise<Game> {
+  const known = loading.get(id);
+  if (known) return known;
+  const card = cardOf(id);
+  if (!card) throw new Error(`unknown game ${id}`);
+  const game = card
+    .load()
+    .catch(card.load)
+    .then((module) => module.default);
+  loading.set(id, game);
+  return game;
+}

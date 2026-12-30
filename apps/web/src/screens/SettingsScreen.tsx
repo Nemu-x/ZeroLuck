@@ -1,11 +1,12 @@
 import { type Locale, LOCALE_NAMES, LOCALES } from '@zeroluck/localization';
-import { ImportError } from '@zeroluck/storage';
+import { type GameRecord, ImportError } from '@zeroluck/storage';
 import { useRef, useState } from 'react';
 import { useI18n } from '../app/i18n';
 import { href } from '../app/router';
 import { engineReady, rooms, store } from '../app/services';
 import { BOARDS, boardOf, THEMES, updateSettings, useSettings } from '../app/settings';
-import { rebuild } from '../morris/timeline';
+import { cardOf, loadGame } from '../games';
+import { rebuild } from '../play/timeline';
 import { Choices, Confirm, type Question, Switch } from '../ui/controls';
 import { Page } from '../ui/Page';
 
@@ -18,6 +19,10 @@ function download(text: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
+/** Whether the engine agrees with every move and the result. */
+const verify = async (record: GameRecord) =>
+  cardOf(record.game) !== undefined && rebuild(await loadGame(record.game), record) !== null;
+
 export function SettingsScreen() {
   const { t, locale } = useI18n();
   const settings = useSettings();
@@ -28,7 +33,7 @@ export function SettingsScreen() {
   const importFile = async (chosen: File) => {
     try {
       await engineReady();
-      const result = await store.import(await chosen.text(), (record) => rebuild(record) !== null);
+      const result = await store.import(await chosen.text(), verify);
       setReport(t('settings.imported', { ...result }));
     } catch (error) {
       if (!(error instanceof ImportError)) console.error(error);

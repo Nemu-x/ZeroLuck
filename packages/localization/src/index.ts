@@ -25,12 +25,20 @@ export function detectLocale(preferred: readonly string[]): Locale {
   return 'en';
 }
 
+/** Texts a game brings along. They may also replace common ones for that game. */
+export type Messages = Readonly<Record<string, string | Plural>>;
+/** Knows the common texts and those of one game, whose keys only the game can check. */
+export type GameTranslate = (key: string, params?: Params) => string;
+
 /** Plural messages choose their form by the `count` parameter. */
-export function createTranslate(locale: Locale): Translate {
-  const catalogue: Catalogue = CATALOGUES[locale];
+export function createTranslate(locale: Locale): Translate;
+export function createTranslate(locale: Locale, own: Messages): GameTranslate;
+export function createTranslate(locale: Locale, own: Messages = {}): GameTranslate {
+  const common: Messages = CATALOGUES[locale];
   const rules = new Intl.PluralRules(locale);
   return (key, params = {}) => {
-    const message: string | Plural = catalogue[key];
+    // An unknown key shows itself. The tests make sure that no game has one.
+    const message = own[key] ?? common[key] ?? key;
     const text =
       typeof message === 'string'
         ? message

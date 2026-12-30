@@ -4,6 +4,8 @@ Measured on 30 December 2026 on a shared 28-thread desktop, Rust 1.94.1, four ga
 
 Every opening is a fixed sequence of placements, all different under the symmetries of the board, and is played twice with the sides swapped. The score counts a draw as half a point. The error is a 95% interval over opening pairs. "Within noise" means that the interval contains 50%.
 
+The tables down to "Tactics" are about Nine Men's Morris. [Bagh-Chal](#bagh-chal) and [Gomoku](#gomoku) follow after that.
+
 There were no illegal moves, timeouts or unfinished games in any of these matches.
 
 ## Levels
@@ -82,6 +84,42 @@ Phones were not measured.
 ## Tactics
 
 `crates/morris/tests/ai.rs` holds 29 forced wins of one to five turns and 16 positions where at most a quarter of the moves avoids a loss within two to four turns. It also derives lost positions that can only be saved by a third repetition or by the quiet-move limit. The expected answers are checked at test time by an exhaustive search over the rules, without table, pruning or evaluation. The engine solves all of them within 300,000 nodes. "Avoids a loss" is only checked up to the stated number of turns.
+
+## Bagh-Chal
+
+The two sides play different roles, so the results of the first player are also given for each side, as wins / draws / losses. 200 openings of four random actions, each played twice: `ai-lab bagh-chal match casual beginner --pairs 200 --plies 4`
+
+| First | Second | Games | All | As goats | As tigers |
+| --- | --- | --- | --- | --- | --- |
+| beginner | newcomer | 400 | 91 / 126 / 183 | 3 / 65 / 132 | 88 / 61 / 51 |
+| beginner | random | 400 | 258 / 104 / 38 | 58 / 104 / 38 | 200 / 0 / 0 |
+| casual | beginner | 400 | 351 / 41 / 8 | 152 / 40 / 8 | 199 / 1 / 0 |
+| advanced | casual | 400 | 259 / 130 / 11 | 66 / 125 / 9 | 193 / 5 / 2 |
+| expert | advanced | 400 | 212 / 173 / 15 | 55 / 135 / 10 | 157 / 38 / 5 |
+| master | expert | 200 | 158 / 42 / 0 | 61 / 39 / 0 | 97 / 3 / 0 |
+
+Master against expert ran at a twentieth of the real thinking time, in five separate parts.
+
+`newcomer` is a small program that sees captures and threats already on the board and otherwise plays anywhere. It stands in for a person who has just read the rules. No people were measured.
+
+## Gomoku
+
+200 openings of three stones, by turns under the freestyle and the standard rules, each played twice: `ai-lab gomoku match casual beginner --pairs 200 --plies 3`
+
+| First | Second | Games | W / D / L |
+| --- | --- | --- | --- |
+| beginner | newcomer | 400 | 223 / 0 / 177 |
+| beginner | learner | 400 | 156 / 3 / 241 |
+| beginner | random | 400 | 400 / 0 / 0 |
+| casual | learner | 400 | 392 / 0 / 8 |
+| casual | beginner | 400 | 398 / 0 / 2 |
+| advanced | casual | 400 | 389 / 5 / 6 |
+| expert | advanced | 400 | 332 / 8 / 60 |
+| master | expert | 120 | 107 / 0 / 13 |
+
+Master against expert ran at a fifth of the real thinking time, in five separate parts. `learner` is a newcomer that also answers rows of three.
+
+**Not proven for either game:** master against expert at full thinking time, and strength against people.
 
 ## Running it
 
