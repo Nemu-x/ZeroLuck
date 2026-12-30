@@ -33,6 +33,9 @@ fn profile(level: Level, side: Player) -> Profile {
             p.quiescence = true;
             p.slip = slip(10, 30);
         }
+        // With the time it has elsewhere it plays as well as Master: beyond a few hundred
+        // thousand positions the side decides the game more often than the level does.
+        (Level::Expert, _) => p.limits.max_nodes = 400_000,
         _ => (),
     }
     p
