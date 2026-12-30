@@ -1,4 +1,4 @@
-import { initEngine } from '@zeroluck/engine';
+import { loadEngine } from '@zeroluck/engine';
 import { createInvite, type Invite } from '@zeroluck/network/invite';
 import {
   type GameRecord,
@@ -25,7 +25,7 @@ export const useRooms = (): readonly Room[] => useSyncExternalStore(rooms.subscr
 
 let engine: Promise<unknown> | undefined;
 /** Loads the rules engine once. Suspend on it with `use`. */
-export const engineReady = (): Promise<unknown> => (engine ??= initEngine());
+export const engineReady = (): Promise<unknown> => (engine ??= loadEngine());
 
 /** Null until the saved games have been read. */
 export function useLibrary(): Library | null {
