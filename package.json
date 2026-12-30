@@ -14,7 +14,9 @@
     "build": "pnpm --filter @zeroluck/web build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "licenses:write": "node scripts/licenses.mjs",
+    "licenses:check": "node scripts/licenses.mjs --check"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
